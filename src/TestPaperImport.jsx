@@ -1,0 +1,96 @@
+import React, { useState } from 'react';
+import { ImagePlus, UploadCloud, X } from 'lucide-react';
+
+export default function TestPaperImport({ client, categories, versions, onImported, onClose }) {
+  const [file, setFile] = useState(null);
+  const [versionId, setVersionId] = useState(versions.find(v => ['draft','review'].includes(v.status))?.id || '');
+  const [categoryId, setCategoryId] = useState(categories[0]?.id || '');
+  const [rows, setRows] = useState([]);
+  const [title, setTitle] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const [message, setMessage] = useState('');
+
+  async function extract(selected) {
+    setFile(selected || null); setRows([]); setError(''); setMessage('');
+    if (!selected) return;
+    if (selected.type !== 'application/pdf' && !selected.name.toLowerCase().endsWith('.pdf')) {
+      setError('Please save your Word paper as a PDF first, then upload the PDF.'); return;
+    }
+    if (selected.size > 15 * 1024 * 1024) { setError('Maximum PDF size is 15 MB.'); return; }
+    if (!versionId || !categoryId) { setError('Choose a draft content version and category first.'); return; }
+    setBusy(true);
+    try {
+      const dataUrl = await new Promise((resolve, reject) => {
+        const reader = new FileReader(); reader.onload = () => resolve(String(reader.result || ''));
+        reader.onerror = () => reject(new Error('Could not read this PDF.')); reader.readAsDataURL(selected);
+      });
+      const { data, error: invokeError } = await client.functions.invoke('k53-ai-import-test', {
+        body: { file_name: selected.name, mime_type: 'application/pdf', file_base64: String(dataUrl).split(',')[1] || '', category: categories.find(c => c.id === categoryId)?.name || 'K53' }
+      });
+      if (invokeError) throw invokeError;
+      if (!data?.questions?.length) throw new Error(data?.error || 'No questions were extracted.');
+      setTitle(data.document_title || selected.name);
+      setRows(data.questions.map((q, i) => ({ ...q, id: 'extract-' + i, selected: true, correct: q.correct_option || '', options: q.options || [] })));
+      setMessage('OpenAI extracted ' + data.questions.length + ' question(s). Review every red-highlighted answer before saving.');
+    } catch (e) { setError(e.message || 'Unable to extract this PDF.'); }
+    finally { setBusy(false); }
+  }
+
+  function change(id, key, value) { setRows(old => old.map(q => q.id === id ? { ...q, [key]: value } : q)); }
+  function changeOption(id, key, value) {
+    setRows(old => old.map(q => q.id === id ? { ...q, options: q.options.map(o => o.option_key === key ? { ...o, option_text: value } : o) } : q));
+  }
+
+  async function save() {
+    const selected = rows.filter(q => q.selected);
+    if (!selected.length) { setError('Select at least one question.'); return; }
+    setSaving(true); setError(''); let saved = 0; const failures = [];
+    for (const q of selected) {
+      const code = ('IMP-' + String(q.question_number || saved + 1).replace(/[^A-Za-z0-9-]/g, '')).slice(0, 40);
+      if (!q.prompt?.trim() || q.options.length !== 4 || !['A','B','C','D'].includes(q.correct) || q.options.some(o => !o.option_text?.trim())) {
+        failures.push('Question ' + q.question_number + ': needs a prompt, four options and a verified correct answer.'); continue;
+      }
+      const duplicate = await client.rpc('k53_admin_find_question_duplicates', { p_prompt: q.prompt.trim(), p_question_code: code, p_exclude_question_id: null });
+      if (duplicate.error) { failures.push('Question ' + q.question_number + ': duplicate check failed.'); continue; }
+      if ((duplicate.data || []).length) { failures.push('Question ' + q.question_number + ': possible duplicate of ' + duplicate.data[0].question_code + '.'); continue; }
+      const options = q.options.map(o => ({ option_key: o.option_key, option_text: o.option_text.trim(), is_correct: o.option_key === q.correct }));
+      const explanation = q.explanation?.trim() || 'No explanation was present in the source paper. Add and verify an explanation before approval.';
+      const { error: createError } = await client.rpc('k53_admin_create_question', {
+        p_content_version_id: versionId, p_category_id: categoryId, p_question_code: code,
+        p_prompt: q.prompt.trim(), p_explanation: explanation, p_options: options
+      });
+      if (createError) failures.push('Question ' + q.question_number + ': ' + createError.message); else saved++;
+    }
+    setSaving(false); if (saved) await onImported?.();
+    setMessage(saved + ' question(s) saved as drafts.' + (failures.length ? ' ' + failures.length + ' need attention.' : ''));
+    if (failures.length) setError(failures.slice(0, 8).join(' | '));
+    if (saved === selected.length) setRows([]);
+  }
+
+  return <section className="surface csv-import-panel">
+    <div className="section-heading"><div><p className="eyebrow">OPENAI TEST PAPER IMPORT</p><h2>Upload a marked test paper</h2><p className="muted">OpenAI reads the PDF, extracts questions and options, and identifies answers highlighted red.</p></div><button className="secondary" type="button" onClick={onClose}><X size={15}/> Close</button></div>
+    <div className="csv-format-note"><b>Import rules</b><small>PDF only · Maximum 15 MB · up to 200 questions · all imported questions are drafts until you review and approve them.</small></div>
+    <div className="form-grid">
+      <label>Content version<select value={versionId} onChange={e => setVersionId(e.target.value)}><option value="">Choose draft version</option>{versions.filter(v => ['draft','review'].includes(v.status)).map(v => <option key={v.id} value={v.id}>{v.title}</option>)}</select></label>
+      <label>Question category<select value={categoryId} onChange={e => setCategoryId(e.target.value)}><option value="">Choose category</option>{categories.filter(c => c.is_active).map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
+    </div>
+    <label className="csv-file-picker"><UploadCloud size={18}/> Choose marked test PDF<input type="file" accept="application/pdf,.pdf" onChange={e => extract(e.target.files?.[0])}/></label>
+    {file && <p className="muted">Selected: {file.name}</p>}
+    {busy && <div className="notice">OpenAI is examining the PDF pages, question text, diagrams and red answer highlights…</div>}
+    {error && <div className="notice error">{error}</div>}
+    {message && <div className="notice success">{message}</div>}
+    {rows.length > 0 && <><div className="section-heading"><h3>{title}</h3><span className="tag">{rows.filter(q => q.selected).length} selected / {rows.length}</span></div>
+      {rows.map(q => <article className="surface" key={q.id} style={{ marginBottom: 12, padding: 16 }}>
+        <div className="section-heading"><label className="correct-choice"><input type="checkbox" checked={q.selected} onChange={e => change(q.id, 'selected', e.target.checked)}/> Question {q.question_number}</label><span className={'tag ' + (q.answer_key_confidence === 'high' ? 'green' : 'amber')}>{q.answer_key_confidence} · PDF page {q.source_page || '?'}</span></div>
+        <label>Question<textarea rows="3" value={q.prompt} onChange={e => change(q.id, 'prompt', e.target.value)}/></label>
+        {q.image_description && <p className="muted"><ImagePlus size={14}/> Illustration detected: {q.image_description}. After saving, open Images on this question to upload your own picture.</p>}
+        <div className="author-options">{q.options.map(o => <div className="author-option" key={o.option_key}><span className="option-key">{o.option_key}</span><input value={o.option_text} onChange={e => changeOption(q.id, o.option_key, e.target.value)}/><label className="correct-choice"><input type="radio" name={'correct-' + q.id} checked={q.correct === o.option_key} onChange={() => change(q.id, 'correct', o.option_key)}/> Correct</label></div>)}</div>
+        <label>Explanation<textarea rows="2" value={q.explanation || ''} onChange={e => change(q.id, 'explanation', e.target.value)} placeholder="Add an explanation if the source does not provide one."/></label>
+        {q.review_flags?.length > 0 && <div className="notice error"><b>Review required</b>{q.review_flags.map((flag, i) => <div key={i}>{flag}</div>)}</div>}
+      </article>)}
+      <div className="form-actions"><button className="primary" disabled={saving || !rows.some(q => q.selected)} onClick={save}>{saving ? 'Saving drafts…' : 'Save selected questions as drafts'}</button><button className="secondary" type="button" onClick={() => setRows(old => old.map(q => ({ ...q, selected: true })))}>Select all</button></div>
+    </>}
+  </section>;
+}
