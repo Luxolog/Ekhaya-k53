@@ -28,7 +28,7 @@ export default function ContentManager({client}) {
   const [c,v,q,h]=await Promise.all([
    client.from('content_categories').select('id,code,name,is_active').order('name'),
    client.from('content_versions').select('id,version_code,title,status').order('created_at',{ascending:false}),
-   client.from('questions').select('id,question_code,prompt,status,category_id,explanation,content_versions(title),content_categories(name),question_options(id,option_key,option_text),question_media(id,storage_path,alt_text,caption,media_type,display_order)').order('created_at',{ascending:false}).range(0,99),
+   client.from('questions').select('id,question_code,prompt,status,category_id,explanation,content_versions(title),content_categories(name),question_options(id,option_key,option_text),question_media(id,storage_path,alt_text,caption,media_type,display_order)').order('created_at',{ascending:false}).order('id',{ascending:false}).range(0,99),
    client.from('k53_question_import_batches').select('id,file_name,total_rows,valid_rows,imported_rows,failed_rows,failures,created_at').order('created_at',{ascending:false}).limit(20)
   ]);
   if(c.error||v.error||q.error)setError(c.error?.message||v.error?.message||q.error?.message);
@@ -42,7 +42,7 @@ export default function ContentManager({client}) {
   if(!hasMoreQuestions||questionsLoadingMore)return;
   setQuestionsLoadingMore(true);
   const start=questions.length;
-  const {data,error}=await client.from('questions').select('id,question_code,prompt,status,category_id,explanation,content_versions(title),content_categories(name),question_options(id,option_key,option_text),question_media(id,storage_path,alt_text,caption,media_type,display_order)').order('created_at',{ascending:false}).range(start,start+99);
+  const {data,error}=await client.from('questions').select('id,question_code,prompt,status,category_id,explanation,content_versions(title),content_categories(name),question_options(id,option_key,option_text),question_media(id,storage_path,alt_text,caption,media_type,display_order)').order('created_at',{ascending:false}).order('id',{ascending:false}).range(start,start+99);
   if(error)setError(error.message);
   else{setQuestions(old=>[...old,...(data||[])]);setHasMoreQuestions((data||[]).length===100);}
   setQuestionsLoadingMore(false);
