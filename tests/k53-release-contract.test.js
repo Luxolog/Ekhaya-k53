@@ -256,3 +256,11 @@ test("CSV question imports allow missing answer keys and preserve source provena
   assert.ok(importFn.includes("p_explanation:r.explanation?.trim()||null"));
   assert.ok(manager.includes("Leave correct_option blank when the source does not clearly identify the answer"));
 });
+
+
+test("content manager renders a single CSV import history panel with failure exports", async () => {
+  const manager = await read("src/ContentManager.jsx");
+  assert.equal(manager.split("<h2>Recent CSV imports</h2>").length - 1, 1);
+  assert.ok(manager.includes("downloadHistoryFailures(batch)"));
+  assert.ok(manager.includes("Failure report"));
+});
