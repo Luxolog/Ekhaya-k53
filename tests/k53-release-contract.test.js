@@ -82,7 +82,7 @@ test("school owners with multiple workspaces can switch between them", async () 
 
 test("practice test release gate validates complete questions and category/version consistency", async () => {
   const migration = await read("supabase/migrations/20261216184000_k53_variable_question_option_counts.sql");
-  assert.ok(migration.includes("p_question_ids is null or cardinality(p_question_ids)<1"));
+  assert.ok(migration.includes("p_question_ids is null or cardinality(p_question_ids)<>70"));
   assert.ok(migration.includes("count(*) from public.question_options o where o.question_id=q.id) between 2 and 6"));
   assert.ok(migration.includes("A,B,C,D,E,F"));
   assert.ok(migration.includes("q.category_id=v_template.category_id"));
@@ -267,16 +267,45 @@ test("content manager renders a single CSV import history panel with failure exp
 });
 
 
-test("PDF import extraction uses red markings only and leaves uncertain answers blank", async () => {
+test("PDF extraction never infers correct answers from red markings or any other source marks", async () => {
   const edge = await read("supabase/functions/k53-ai-import-test/index.ts");
-  assert.ok(edge.includes("correct answer is indicated by red highlighting"));
-  assert.ok(edge.includes("Do not solve the question yourself"));
-  assert.ok(edge.includes("set correct_option null"));
-  assert.ok(edge.includes("No clearly verified red-highlighted answer was detected"));
+  assert.ok(edge.includes("Do NOT identify, solve, infer, transcribe, or return correct answers"));
+  assert.ok(edge.includes("even if the source uses red highlighting or other answer marks"));
+  assert.ok(edge.includes("The correct_option field must always be null"));
+  assert.ok(edge.includes("const key = null"));
+  assert.ok(edge.includes("Answer key intentionally omitted"));
   assert.ok(edge.includes('ready_to_save: Boolean(String(q.prompt || "").trim()) && options.length >= 2 && options.length <= 6 && keys.join(",") === expectedKeys.join(",")'));
   assert.ok(edge.includes("Do not claim content is official or legally verified"));
 });
 
+
+test("learner assessments show one question at a time with image media and explicit next navigation", async () => {
+  const learner = await read("src/LearnerPortal.jsx");
+  assert.ok(learner.includes("currentQuestionIndex"));
+  assert.ok(learner.includes("Question {currentQuestionIndex+1} of"));
+  assert.ok(learner.includes("question_media(id,storage_path,alt_text,caption,media_type,display_order)"));
+  assert.ok(learner.includes("createSignedUrl(item.storage_path,3600)"));
+  assert.ok(learner.includes("className=\"question-illustrations\""));
+  assert.ok(learner.includes(">Next question"));
+  assert.ok(learner.includes("Finish and submit"));
+});
+
+test("question authoring provides image yes/no and a single correct-answer checkbox", async () => {
+  const manager = await read("src/ContentManager.jsx");
+  assert.ok(manager.includes("Does this question need an image?"));
+  assert.ok(manager.includes("value={hasImage?'yes':'no'}"));
+  assert.ok(manager.includes('type="checkbox" checked={o.is_correct}'));
+  assert.ok(manager.includes("if(hasImage&&createdQuestionId)await openMedia"));
+  assert.ok(manager.includes("const blankOptions=()=>[{option_key:'A'"));
+});
+
+test("practice tests require exactly 70 questions in both UI and database release gates", async () => {
+  const manager = await read("src/TestTemplateManager.jsx");
+  const migration = await read("supabase/migrations/20261216184000_k53_variable_question_option_counts.sql");
+  assert.ok(manager.includes("selected.length!==70"));
+  assert.ok(migration.includes("cardinality(p_question_ids)<>70"));
+  assert.ok(migration.includes("v_total<>70"));
+});
 
 test("question bank can page through records beyond the initial 100", async () => {
   const manager = await read("src/ContentManager.jsx");
