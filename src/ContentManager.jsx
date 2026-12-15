@@ -81,8 +81,12 @@ export default function ContentManager({client}) {
    const {error}=await client.rpc('k53_admin_create_question',{p_content_version_id:versionId,p_category_id:categoryId,p_question_code:r.question_code,p_prompt:r.prompt,p_explanation:r.explanation,p_options:r._options});
    if(error)failed.push(r._row+': '+error.message);else success++;
   }
-  setImportReport(success+' question(s) imported as drafts.'+(failed.length?' '+failed.length+' failed: '+failed.slice(0,4).join(' | '):''));
-  setImportBusy(false);if(success){await load();setImportRows(importRows.filter(r=>r._errors.length||failed.some(x=>x.startsWith(r._row+':'))))}
+  const failedRows=failed.map(message=>{const rowNumber=Number(message.split(':')[0]);const source=valid.find(r=>r._row===rowNumber);return source?{...source,_errors:[message.slice(message.indexOf(':')+1).trim()]}:null}).filter(Boolean);
+  const retained=[...importRows.filter(r=>r._errors.length),...failedRows];setImportRows(retained);
+  const failureDetails=retained.map(r=>({row:r._row,question_code:r.question_code||'',errors:r._errors}));
+  const historyResult=await client.rpc('k53_admin_record_question_import',{p_file_name:importFileName||'unknown.csv',p_total_rows:importRows.length,p_valid_rows:valid.length,p_imported_rows:success,p_failed_rows:retained.length,p_failures:failureDetails});
+  setImportReport(success+' question(s) imported as drafts.'+(retained.length?' '+retained.length+' row(s) need correction.':'')+(historyResult.error?' Import history save failed: '+historyResult.error.message:''));
+  setImportBusy(false);await load();
  }
  async function downloadFailedRows(){
   const failed=importRows.filter(r=>r._errors.length);if(!failed.length)return;
