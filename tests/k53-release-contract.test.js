@@ -134,10 +134,11 @@ test("service-role invitation acceptance RPC pins an empty search path", async (
 
 test("school email sender trigger uses valid dollar quoting and schema-qualified pgcrypto", async () => {
   const migration = await read("supabase/migrations/20261216130000_k53_school_email_identity.sql");
-  assert.ok(migration.includes("as $" + String.fromCharCode(10) + "begin"));
+  const nl = String.fromCharCode(10);
+  assert.ok(migration.includes("as $$" + nl + "begin"));
   assert.ok(migration.includes("extensions.gen_random_bytes(18)"));
-  assert.ok(migration.includes(String.fromCharCode(10) + "$;" + String.fromCharCode(10) + "drop trigger"));
-  assert.ok(!migration.includes("as $\\nbegin"));
+  assert.ok(migration.includes(nl + "$$;" + nl + "drop trigger"));
+  assert.ok(!migration.includes("as $" + nl + "begin"));
 });
 
 
