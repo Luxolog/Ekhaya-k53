@@ -25,7 +25,7 @@ Deno.serve(async(req:Request)=>{
   if(!allowed)return reply({error:"Only school managers can invite members"},403);
   const {data:school}=await user.from("schools").select("id,status").eq("id",schoolId).maybeSingle();
   if(!school||school.status!=="active")return reply({error:"School workspace must be active before invitations can be issued"},409);
-   const {data:pending}=await admin.from("school_invitations").select("id").eq("school_id",schoolId).eq("email",email).eq("status","pending").gt("expires_at",new Date().toISOString()).maybeSingle();
+   // Expire stale pending rows before checking for a duplicate; the partial unique index includes all pending rows.\n  const {error:expireError}=await admin.from("school_invitations").update({status:"expired"}).eq("school_id",schoolId).eq("email",email).eq("status","pending").lte("expires_at",new Date().toISOString());\n  if(expireError)return reply({error:"Could not refresh invitation status. Please retry."},500);\n  const {data:pending}=await admin.from("school_invitations").select("id").eq("school_id",schoolId).eq("email",email).eq("status","pending").gt("expires_at",new Date().toISOString()).maybeSingle();
   if(pending)return reply({error:"An active invitation already exists for this email address"},409);
   const origin=(req.headers.get("Origin")||"").replace(/\/$/,"");
   if(!/^https:\/\//i.test(origin)&&!/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin))return reply({error:"Invitation links must use the current secure application origin"},400);
