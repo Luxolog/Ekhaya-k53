@@ -18,7 +18,7 @@ export default function SchoolDashboard({client,school}){
   const learnerIds=rows.filter(x=>x.role==='learner'&&x.status==='active').map(x=>x.user_id);
   if(learnerIds.length){
    const [{data:s,error:se},{data:t,error:te}]=await Promise.all([
-    client.from('test_submissions').select('id,learner_user_id,session_id,total_questions,correct_answers,score_percent,passed,completed_at').in('learner_user_id',learnerIds).order('completed_at',{ascending:false}).limit(300),
+    client.from('test_submissions').select('id,learner_user_id,session_id,total_questions,correct_answers,score_percent,passed,completed_at,test_sessions!inner(school_id)').in('learner_user_id',learnerIds).eq('test_sessions.school_id',school.id).order('completed_at',{ascending:false}).limit(300),
     client.from('test_sessions').select('id,learner_user_id,test_template_id,status,created_at').eq('school_id',school.id).order('created_at',{ascending:false}).limit(300)
    ]);
    if(se||te)setError(se?.message||te?.message);setSubmissions(s||[]);setTests(t||[]);
