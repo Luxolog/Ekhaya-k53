@@ -25,7 +25,10 @@ begin
  if auth.uid() is null or not private.is_platform_admin() then
   raise exception 'Platform administrator access required' using errcode='42501';
  end if;
- if jsonb_typeof(p_options)<>'array' or jsonb_array_length(p_options)<>4 then
+ if nullif(trim(coalesce(p_question_code,'')),'') is null or nullif(trim(coalesce(p_prompt,'')),'') is null then
+  raise exception 'Question code and prompt are required';
+ end if;
+ if p_options is null or jsonb_typeof(p_options)<>'array' or jsonb_array_length(p_options)<>4 then
   raise exception 'Exactly four answer options are required';
  end if;
  select count(*) into v_correct_count
