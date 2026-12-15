@@ -13,6 +13,7 @@ export default function ContentManager({client}) {
  const [questionCode,setQuestionCode]=useState(''),[prompt,setPrompt]=useState(''),[explanation,setExplanation]=useState('');
  const [options,setOptions]=useState(blankOptions),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');
  const [aiTopic,setAiTopic]=useState(''),[aiInstruction,setAiInstruction]=useState(''),[aiBusy,setAiBusy]=useState(false),[aiNote,setAiNote]=useState('');
+ const [batchCount,setBatchCount]=useState(5),[batchDrafts,setBatchDrafts]=useState([]),[batchProgress,setBatchProgress]=useState('');
  const [mediaQuestion,setMediaQuestion]=useState(null),[media,setMedia]=useState([]),[mediaBusy,setMediaBusy]=useState(false);
  const [imageFile,setImageFile]=useState(null),[imageAlt,setImageAlt]=useState(''),[imageCaption,setImageCaption]=useState('');
 
@@ -49,6 +50,31 @@ export default function ContentManager({client}) {
    setNotice('OpenAI draft loaded into the editor. Review and edit it before saving.');
   }catch(e){setError(e.message||'Unable to generate a draft.')}
   finally{setAiBusy(false)}
+ }
+ async function generateBatch(){
+  if(!aiTopic.trim()){setError('Enter a topic before generating a batch.');return}
+  if(!categoryId){setError('Choose a category first.');return}
+  setAiBusy(true);setError('');setNotice('');setBatchDrafts([]);
+  const drafts=[];const total=Math.min(10,Math.max(1,Number(batchCount)||1));
+  try{
+   for(let i=0;i<total;i++){
+    setBatchProgress('Generating draft '+(i+1)+' of '+total+'…');
+    const {data,error}=await client.functions.invoke('k53-ai-draft-question',{body:{topic:aiTopic.trim(),instruction:aiInstruction.trim()+' Create a distinct question. Avoid repeating earlier questions in this batch. This is item '+(i+1)+' of '+total+'.',category:categories.find(c=>c.id===categoryId)?.name||'K53'}});
+    if(error)throw error;
+    if(!data?.draft)throw new Error(data?.error||'OpenAI did not return draft '+(i+1)+'.');
+    drafts.push({...data.draft,batchId:'batch-'+Date.now()+'-'+i,sourceTopic:aiTopic.trim()});
+    setBatchDrafts([...drafts]);
+   }
+   setNotice(drafts.length+' AI drafts generated. Review each one and load it into the editor to save as a draft.');
+  }catch(e){setError((e.message||'Batch generation failed.')+' '+drafts.length+' draft(s) were generated before the error.');}
+  finally{setAiBusy(false);setBatchProgress('');}
+ }
+ function loadBatchDraft(d){
+  setPrompt(d.prompt||'');setExplanation(d.explanation||'');setOptions(d.options||blankOptions());
+  setQuestionCode('AI-'+Date.now().toString().slice(-8));
+  setAiNote(d.review_note||'AI-generated draft: verify every road rule and answer before approval.');
+  setNotice('Selected AI draft loaded into the editor. Verify and save it as a draft.');
+  setBatchDrafts(old=>old.filter(x=>x.batchId!==d.batchId));
  }
  async function addQuestion(e){
   e.preventDefault();setBusy(true);setError('');setNotice('');
@@ -117,7 +143,7 @@ export default function ContentManager({client}) {
   {showCategory&&<form className="surface form-grid" onSubmit={addCategory}><div className="form-heading"><h2>Create category</h2><span className="tag">Content taxonomy</span></div><label>Category code<input required value={categoryCode} onChange={e=>setCategoryCode(e.target.value)} placeholder="ROAD_SIGNS"/></label><label>Category name<input required value={categoryName} onChange={e=>setCategoryName(e.target.value)} placeholder="Road signs"/></label><div className="form-actions"><button className="primary" disabled={busy}>Save category</button><button type="button" className="secondary" onClick={()=>setShowCategory(false)}>Cancel</button></div></form>}
   {showQuestion&&<form className="surface question-form" onSubmit={addQuestion}>
    <div className="section-heading"><div><p className="eyebrow">QUESTION AUTHORING</p><h2>New K53 question</h2></div><span className="tag amber">Saved as draft</span></div>
-   <section className="ai-draft-panel"><div className="ai-panel-title"><span className="ai-icon"><Sparkles size={17}/></span><div><b>Draft with OpenAI</b><small>Generate a starting point, then verify it yourself.</small></div></div><label>Topic<input value={aiTopic} onChange={e=>setAiTopic(e.target.value)} placeholder="e.g. Meaning of a stop sign at an intersection"/></label><label>Extra instructions<textarea rows="2" value={aiInstruction} onChange={e=>setAiInstruction(e.target.value)} placeholder="e.g. Make it scenario-based and suitable for a learner preparing for a light motor vehicle test."/></label><button type="button" className="secondary" disabled={aiBusy||!categoryId} onClick={generateWithAI}>{aiBusy?'Generating draft…':<><Sparkles size={15}/> Generate question draft</>}</button>{aiNote&&<p className="ai-review-note"><ShieldCheck size={14}/>{aiNote}</p>}</section>
+   <section className="ai-draft-panel"><div className="ai-panel-title"><span className="ai-icon"><Sparkles size={17}/></span><div><b>Draft with OpenAI</b><small>Generate a starting point, then verify it yourself.</small></div></div><label>Topic<input value={aiTopic} onChange={e=>setAiTopic(e.target.value)} placeholder="e.g. Meaning of a stop sign at an intersection"/></label><label>Extra instructions<textarea rows="2" value={aiInstruction} onChange={e=>setAiInstruction(e.target.value)} placeholder="e.g. Make it scenario-based and suitable for a learner preparing for a light motor vehicle test."/></label><div className="button-row"><button type="button" className="secondary" disabled={aiBusy||!categoryId} onClick={generateWithAI}>{aiBusy?'Generating…':<><Sparkles size={15}/> Generate one draft</>}</button><label className="batch-count-label">Batch size<input type="number" min="1" max="10" value={batchCount} onChange={e=>setBatchCount(e.target.value)}/></label><button type="button" className="primary" disabled={aiBusy||!categoryId} onClick={generateBatch}>{aiBusy?(batchProgress||'Generating…'):<><Sparkles size={15}/> Generate batch</>}</button></div>{batchDrafts.length>0&&<div className="batch-draft-list"><div className="options-heading"><b>Generated draft queue</b><small>{batchDrafts.length} waiting for review · each draft must be loaded, checked and saved separately</small></div>{batchDrafts.map((d,i)=><div className="batch-draft-item" key={d.batchId}><div><b>Draft {i+1}</b><p>{d.prompt}</p></div><button type="button" className="mini-approve" onClick={()=>loadBatchDraft(d)}>Load into editor</button></div>)}</div>}{aiNote&&<p className="ai-review-note"><ShieldCheck size={14}/>{aiNote}</p>}</section>
    <div className="form-grid"><label>Content version<select required value={versionId} onChange={e=>setVersionId(e.target.value)}><option value="">Choose a draft version</option>{versions.filter(v=>['draft','review'].includes(v.status)).map(v=><option key={v.id} value={v.id}>{v.title} · {v.version_code}</option>)}</select></label><label>Category<select required value={categoryId} onChange={e=>setCategoryId(e.target.value)}><option value="">Choose category</option>{categories.filter(c=>c.is_active).map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label><label>Question reference<input required value={questionCode} onChange={e=>setQuestionCode(e.target.value)} placeholder="RS-001"/></label><label className="span-two">Question text<textarea required rows="3" value={prompt} onChange={e=>setPrompt(e.target.value)} placeholder="Enter the question exactly as it should appear to learners."/></label><label className="span-two">Explanation<textarea rows="2" value={explanation} onChange={e=>setExplanation(e.target.value)} placeholder="Explain why the correct answer is correct."/></label></div>
    <div className="options-heading"><b>Answer options</b><small>Select exactly one correct answer. The answer key is stored privately.</small></div>
    <div className="author-options">{options.map((o,i)=><div className="author-option" key={o.option_key}><span className="option-key">{o.option_key}</span><input required value={o.option_text} onChange={e=>updateOption(i,'option_text',e.target.value)} placeholder={'Option '+o.option_key}/><label className="correct-choice"><input type="radio" name="correct" checked={o.is_correct} onChange={()=>setOptions(old=>old.map((v,index)=>({...v,is_correct:index===i})))}/> Correct</label></div>)}</div>
