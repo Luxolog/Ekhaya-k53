@@ -7,16 +7,40 @@ const HEX=/^#[0-9a-fA-F]{6}$/;
 export default function SchoolBranding({client,school,onSaved}){
  const [branding,setBranding]=useState({...DEFAULTS,...(school.branding||{})});
  const [domains,setDomains]=useState([]);
+ const [availableTests,setAvailableTests]=useState([]);
+ const [assignedTests,setAssignedTests]=useState([]);
  const [domain,setDomain]=useState('');
  const [busy,setBusy]=useState(false);
  const [message,setMessage]=useState('');
  const [error,setError]=useState('');
  const [logoBusy,setLogoBusy]=useState(false);
 
- useEffect(()=>{setBranding({...DEFAULTS,...(school.branding||{})});loadDomains()},[school.id]);
+ useEffect(()=>{setBranding({...DEFAULTS,...(school.branding||{})});loadDomains();loadTests()},[school.id]);
  async function loadDomains(){
   const {data,error}=await client.from('school_domains').select('id,domain,verification_token,status,verified_at,created_at').eq('school_id',school.id).order('created_at',{ascending:false});
   if(error)setError(error.message);else setDomains(data||[]);
+ }
+ async function loadTests(){
+  const [{data:all,error:aError},{data:assigned,error:sError}]=await Promise.all([
+   client.from('test_templates').select('id,code,title,status,content_version_id,content_versions(status)').eq('status','published').order('title'),
+   client.from('school_test_templates').select('id,test_template_id,created_at').eq('school_id',school.id).order('created_at',{ascending:false})
+  ]);
+  if(aError||sError){setError(aError?.message||sError?.message);return}
+  const valid=(all||[]).filter(t=>t.content_versions?.status==='published');
+  setAvailableTests(valid);setAssignedTests((assigned||[]).map(a=>({...a,test:valid.find(t=>t.id===a.test_template_id)})).filter(a=>a.test));
+ }
+ async function assignTest(e){
+  e.preventDefault();const form=new FormData(e.currentTarget);const testId=form.get('test_template_id');if(!testId)return;
+  const {data:user}=await client.auth.getUser();
+  const {error}=await client.from('school_test_templates').insert({school_id:school.id,test_template_id:testId,assigned_by:user.user.id});
+  if(error)setError(error.message);else{setMessage('Practice test assigned to this school.');loadTests()}
+ }
+ async function removeTest(id){const {error}=await client.from('school_test_templates').delete().eq('id',id);if(error)setError(error.message);else loadTests()}
+ async function verifyDomain(id){
+  setBusy(true);setError('');setMessage('Checking DNS TXT record…');
+  const {data,error}=await client.functions.invoke('k53-verify-school-domain',{body:{domain_id:id}});
+  if(error)setError(error.message);else if(data?.verified)setMessage(data.message);else setMessage(data?.message||'Domain is not verified yet.');
+  await loadDomains();setBusy(false);
  }
  function update(key,value){setBranding(old=>({...old,[key]:value}))}
  async function save(e){
@@ -67,12 +91,17 @@ export default function SchoolBranding({client,school,onSaved}){
    <div className="form-actions"><button className="primary" disabled={busy}><Save size={16}/>{busy?'Saving…':'Save branding'}</button></div>
   </form>
   <section className="surface table-surface">
+   <div className="section-heading"><div><h2><ShieldCheck size={17}/> School practice tests</h2><p className="muted">Choose which centrally approved practice tests learners in this school can access.</p></div><span className="tag">{assignedTests.length} assigned</span></div>
+   <form className="domain-add-row" onSubmit={assignTest}><select name="test_template_id" required defaultValue=""><option value="" disabled>Select a published practice test</option>{availableTests.filter(t=>!assignedTests.some(a=>a.test_template_id===t.id)).map(t=><option key={t.id} value={t.id}>{t.title}</option>)}</select><button className="primary" disabled={!availableTests.some(t=>!assignedTests.some(a=>a.test_template_id===t.id))}>Assign test</button></form>
+   {assignedTests.length===0?<p className="muted domain-empty">No practice tests assigned. Learners from this school will not see central tests until the school is assigned one.</p>:assignedTests.map(a=><div className="list-row" key={a.id}><span><b>{a.test.title}</b><small className="mono">{a.test.code}</small></span><button type="button" className="secondary small-button" onClick={()=>removeTest(a.id)}>Remove</button></div>)}
+  </section>
+  <section className="surface table-surface">
    <div className="section-heading"><div><h2><Globe size={17}/> Custom domains</h2><p className="muted">Connect the school's own domain or subdomain.</p></div><span className="tag">{domains.length} domains</span></div>
    <form className="domain-add-row" onSubmit={addDomain}><input value={domain} onChange={e=>setDomain(e.target.value)} placeholder="learn.yourdrivingschool.co.za" aria-label="Custom domain" required/><button className="primary" disabled={busy}>Add domain</button></form>
    {domains.length===0?<p className="muted domain-empty">No custom domain added yet. The school can use its Ekhaya K53 workspace while a domain is configured.</p>:domains.map(d=><article className="domain-record" key={d.id}>
     <div className="domain-record-head"><div><b>{d.domain}</b><small>{d.status==='verified'?'Domain verified':d.status==='disabled'?'Domain disabled':'Waiting for DNS verification'}</small></div><span className={'tag '+(d.status==='verified'?'green':'amber')}>{d.status}</span></div>
     <div className="dns-instructions"><p>Add this TXT record at your domain provider:</p><div><small>HOST / NAME</small><code>_ekhaya-k53</code></div><div><small>VALUE</small><code>{d.verification_token}</code></div></div>
-    {d.status==='verified'?<p className="domain-verified"><CheckCircle2 size={15}/> Verified on {new Date(d.verified_at).toLocaleDateString()}</p>:<p className="muted domain-note"><ShieldCheck size={14}/> Verification and live domain routing are completed by Ekhaya after DNS checks and hosting configuration.</p>}
+    {d.status==='verified'?<p className="domain-verified"><CheckCircle2 size={15}/> DNS verified on {new Date(d.verified_at).toLocaleDateString()}. Live routing and SSL are still separate setup steps.</p>:<><p className="muted domain-note"><ShieldCheck size={14}/> Add the TXT record, allow DNS to propagate, then check ownership here.</p><button type="button" className="secondary small-button" disabled={busy} onClick={()=>verifyDomain(d.id)}>Verify DNS ownership</button></>}
    </article>)}
   </section>
  </div>;
