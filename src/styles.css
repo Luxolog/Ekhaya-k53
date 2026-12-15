@@ -94,3 +94,5 @@
 
 .domain-add-row select{height:43px;flex:1;min-width:0;border:1px solid #dce4ea;border-radius:9px;padding:0 12px;font:12px 'DM Sans',sans-serif;background:#fff;color:#405168}
 @media(max-width:720px){.domain-add-row select{width:100%}}
+
+.school-dash-stats{grid-template-columns:repeat(4,1fr)}.school-dash-stats span{display:flex;align-items:center;gap:6px}.toolbar-row{display:flex;justify-content:flex-end;margin:-4px 0 12px}.toolbar-row label,.inline-controls{display:flex;align-items:center;gap:8px}.toolbar-row select,.inline-controls select{width:auto;min-width:115px;padding:8px 10px;font-size:10px}.inline-controls{flex-wrap:wrap}.fine-print{font-size:9px;color:#98a4b2;line-height:1.6;margin-top:14px}@media(max-width:720px){.school-dash-stats{grid-template-columns:repeat(2,1fr)}.inline-controls{align-items:stretch;flex-direction:column}.inline-controls select{width:100%}}
