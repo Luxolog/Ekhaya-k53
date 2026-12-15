@@ -25,7 +25,7 @@ create or replace function private.k53_reset_school_email_verification_on_sender
 returns trigger
 language plpgsql
 set search_path = ''
-as $
+as $$
 begin
   if split_part(old.sender_email, '@', 2) is distinct from split_part(new.sender_email, '@', 2) then
     new.verification_token := 'ekhaya-k53-mail=' || encode(extensions.gen_random_bytes(18), 'hex');
@@ -35,7 +35,7 @@ begin
   new.updated_at := now();
   return new;
 end;
-$;
+$$;
 
 drop trigger if exists k53_school_email_sender_change on public.school_email_settings;
 create trigger k53_school_email_sender_change
