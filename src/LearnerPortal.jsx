@@ -46,7 +46,7 @@ export default function LearnerPortal({ client, user, onSignOut, branding }) {
     setProfile(p.data);setEntitlement(e.data);setTests((t.data||[]).filter(x=>(x.test_template_questions||[]).length>0).map(x=>({...x,test_template_questions:[...x.test_template_questions].sort((a,b)=>a.display_order-b.display_order)})));
     setBusy(false);
   }
-  useEffect(()=>{refresh()},[]);
+  useEffect(()=>{refresh()},[branding?.school_id]);
   useEffect(()=>{
     if(!sessionId||!activeTest)return;
     const tick=()=>setRemaining(Math.max(0,Math.floor((new Date(activeTest.expires_at).getTime()-Date.now())/1000)));
