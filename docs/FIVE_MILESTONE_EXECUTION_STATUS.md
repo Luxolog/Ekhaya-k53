@@ -12,7 +12,7 @@ Supabase project: `uokpkonbobxsmhfkdxug`
 - Latest GitHub K53 CI passed: 24/24 Node tests, Vite production build and Deno type-check of all six Edge Functions.
 - Latest GitHub security scanning passed for branch head `3a1f837cb9152a5d87487c816692a83ab0362541`.
 - The connected project currently records 16 applied migrations.
-- The development branch now contains 26 migration files.
+- The development branch now contains 28 migration files.
 - The connected project currently exposes one active Edge Function: `k53-ai-draft-question`.
 - The database currently has two schools, two school memberships, one content version, three categories, one question, four question options, zero test templates, zero sessions and zero submissions.
 - The private answer-key table has RLS enabled and is not exposed in the public table listing.
@@ -20,7 +20,7 @@ Supabase project: `uokpkonbobxsmhfkdxug`
 
 ## Migration reconciliation — open issue
 
-The 26 repository migration files comprise 15 foundation/content migrations and 11 additional school/assessment/security hardening migrations. The database history reports 16 applied migrations. The database history includes a separately named `restrict_platform_owner_bootstrap` migration, while the repository's foundation migration filenames do not provide a one-to-one filename/name match for every recorded migration (including `k53_rls_policy_lint_cleanup` versus `k53_policy_hardening`).
+The 28 repository migration files comprise 15 foundation/content migrations and 13 additional school/assessment/security hardening migrations. The database history reports 16 applied migrations. The database history includes a separately named `restrict_platform_owner_bootstrap` migration, while the repository's foundation migration filenames do not provide a one-to-one filename/name match for every recorded migration (including `k53_rls_policy_lint_cleanup` versus `k53_policy_hardening`).
 
 Do not infer that the repository and database histories are reconciled from counts alone. Before any migration execution, compare the SQL effects and schema state for every baseline migration, identify the extra historical migration, and prepare an explicit reconciliation map. No migration was applied during this audit.
 
@@ -37,6 +37,8 @@ The eleven repository feature/security migrations not represented in the databas
 9. `20261216180000_k53_imported_question_drafts.sql`
 10. `20261216181000_k53_school_membership_role_hardening.sql`
 11. `20261216182000_k53_admin_update_question_answer_key_upsert.sql`
+12. `20261216183000_k53_instructor_assessment_scope_hardening.sql`
+13. `20261216184000_k53_variable_question_option_counts.sql`
 
 These remain prepared in GitHub only. Their associated school tables/functions are not yet present in the live schema. One separately recorded database migration (`restrict_platform_owner_bootstrap`) has no standalone same-named file in the current repository; reconcile its effects against `20261215191000_k53_policy_hardening.sql` before any migration application.
 
@@ -113,7 +115,7 @@ No migrations were applied. No Edge Functions were deployed. No preview or produ
 
 ## Follow-up audit — 2026-12-15
 
-The migration-history analysis is now recorded in `docs/MIGRATION_HISTORY_RECONCILIATION.md`. The repository has 27 migration files: 15 foundation-era files and 12 later school/security/assessment files. The live database still reports 16 applied migration records. Fifteen foundation files map by migration name or a likely policy-hardening alias; the additional live-only record `restrict_platform_owner_bootstrap` has no matching repository SQL file. The alias and live-only migration require further effect-level verification. No migration ledger repair or migration execution has been performed.
+The migration-history analysis is now recorded in `docs/MIGRATION_HISTORY_RECONCILIATION.md`. The repository has 28 migration files: 15 foundation-era files and 13 later school/security/assessment files. The live database still reports 16 applied migration records. Fifteen foundation files map by migration name or a likely policy-hardening alias; the additional live-only record `restrict_platform_owner_bootstrap` has no matching repository SQL file. The alias and live-only migration require further effect-level verification. No migration ledger repair or migration execution has been performed.
 
 A further RLS gap was found in the existing instructor-assignment work: instructors could still read all school test sessions and answer rows through the original policies even though profile and submission visibility had been narrowed. Added development migration `20261216183000_k53_instructor_assessment_scope_hardening.sql` to restrict both assessment paths to explicitly assigned learners while retaining learner self-access, school-manager access and platform-admin access. Added a regression test to `tests/k53-release-contract.test.js`.
 
@@ -165,3 +167,21 @@ Milestones remain:
 - Milestone 5: Blocked by milestones 1–4.
 
 No live Supabase data, migration ledger, Auth settings, Edge Functions, preview deployment or production deployment was changed.
+
+
+## Variable K53 option-count correction — 2026-12-15
+
+The candidate source paper inspected for the content audit uses three answer options (A–C). Earlier development migrations and UI gates incorrectly required exactly four in editing, import and assessment publishing. This has been corrected in the new development migration `20261216184000_k53_variable_question_option_counts.sql`:
+
+- Questions may contain 2–6 sequential options (A–F).
+- Exactly one correct answer is required for approval and publication.
+- An imported draft may have no answer key until a reviewer verifies it.
+- The question editor now starts with three options and allows adding/removing options within the supported range.
+- CSV and PDF import validation now accepts 2–6 options and preserves supplied option labels.
+- Test-template creation and publication validate variable option counts at the database boundary.
+
+The migration supersedes earlier fixed-four-option functions; no historical migration was edited. The new migration is prepared only and has not been applied to Supabase.
+
+The initial CI run for the intermediate PDF-only commit `6f66f73c79f04c918baa38fc831cf91c10d99b43` failed because two tests still asserted the old fixed-four-option contract. The tests were updated in `fb4ff882ed7d879e353dd5f51c53f3a1556465ae`; the latest full CI result for the branch must be checked before this work is considered verified.
+
+The repository now contains 28 migration files (15 baseline + 13 pending). No live migrations, Edge Functions or deployments were performed.
