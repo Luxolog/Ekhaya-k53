@@ -285,3 +285,9 @@ test("question bank can page through records beyond the initial 100", async () =
   assert.ok(manager.includes("setQuestions(old=>[...old,...(data||[])])"));
   assert.ok(manager.includes("Load 100 more questions"));
 });
+
+
+test("question bank pagination uses a stable secondary sort", async () => {
+  const manager = await read("src/ContentManager.jsx");
+  assert.equal(manager.split(".order('id',{ascending:false}).range(").length - 1, 2);
+});
