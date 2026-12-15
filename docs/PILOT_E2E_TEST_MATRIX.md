@@ -1,0 +1,79 @@
+# Ekhaya K53 — Pilot End-to-End Test Matrix
+
+Status: Prepared; live end-to-end execution is blocked pending approved migrations, Edge Function release and verified K53 content.
+
+## Test environment
+
+- Project: `uokpkonbobxsmhfkdxug`
+- Repository: `Luxolog/Ekhaya-k53`
+- Branch: `foundation/supabase-central-k53`
+- Use isolated pilot accounts and synthetic test data.
+- Do not use real learner records for destructive tests.
+- Do not mark a test passed based on code inspection alone.
+
+## Role-based journeys
+
+| ID | Role | Scenario | Expected result | Status |
+|---|---|---|---|---|
+| ADM-01 | Platform admin | Sign in | Admin dashboard loads for authorised role | Not run |
+| ADM-02 | Platform admin | Open school list | Only permitted school records are shown | Not run |
+| ADM-03 | Platform admin | Activate a pending school | Platform-admin-only RPC changes status | Blocked: migration pending |
+| ADM-04 | Platform admin | Publish content version | Only fully approved and valid questions are released | Blocked: verified content needed |
+| ADM-05 | Platform admin | Publish practice test | Test and linked content version pass database release gates | Blocked: migration/content pending |
+| OWN-01 | School owner | Register school | Pending workspace and owner membership are created atomically | Blocked: live role test pending |
+| OWN-02 | School owner | Configure branding | Logo, colours and contact details are saved for own school | Blocked: migrations/functions pending |
+| OWN-03 | School owner | Invite admin/instructor/learner | Secure single-use link is created for active school | Blocked: function/migration pending |
+| OWN-04 | School owner | Assign instructor to learner | Only active members in same school can be assigned | Blocked: migration pending |
+| OWN-05 | School owner | Assign published test | Only centrally published tests can be assigned | Blocked: migration pending |
+| ADM2-01 | School admin | Manage school team | Allowed role/status changes work; owner role cannot be assigned | Blocked: hardening migration pending |
+| INS-01 | Instructor | Open instructor workspace | Only explicitly assigned learners are visible | Blocked: RLS migration pending |
+| INS-02 | Instructor | Query another learner's results directly | RLS denies access | Blocked: RLS migration pending |
+| LRN-01 | Learner | Register and verify email | Confirmed account can sign in | Not run |
+| LRN-02 | Learner | Accept invitation | Exact invited email, verified account, active school and valid token required | Blocked: function/migration pending |
+| LRN-03 | Learner | Open assigned test | Only tests assigned to active school are available | Blocked: migration/content pending |
+| LRN-04 | Learner | Start timed test | Session starts with correct school and entitlement context | Blocked: migration/content pending |
+| LRN-05 | Learner | Submit test | Score and pass/fail are calculated once | Not run |
+| LRN-06 | Learner | Retrieve answer key before submission | Private key remains inaccessible | Not run |
+| LRN-07 | Learner | Review completed test | Permitted answer review appears only after completion | Not run |
+
+## Negative and boundary scenarios
+
+| ID | Scenario | Expected result | Status |
+|---|---|---|---|
+| NEG-01 | Expired invitation | Acceptance denied; invitation marked expired | Blocked |
+| NEG-02 | Revoked invitation | Acceptance denied | Blocked |
+| NEG-03 | Wrong invited email | Acceptance denied | Blocked |
+| NEG-04 | Unverified invited account | Acceptance denied | Blocked |
+| NEG-05 | Suspended school | New invitations and school test sessions denied | Blocked |
+| NEG-06 | Instructor requests unassigned learner | No membership/profile/submission data returned | Blocked |
+| NEG-07 | Learner belongs to two schools | Results and sessions remain filtered by selected school | Not run |
+| NEG-08 | Repeated test submission | No duplicate score or entitlement consumption | Not run |
+| NEG-09 | Expired test session | Submission rejected safely | Not run |
+| NEG-10 | Missing answer key | Question cannot be approved or published | Not run |
+| NEG-11 | Duplicate question assignment | Duplicate rejected | Not run |
+| NEG-12 | Unpublished content version | Test publication rejected | Not run |
+| NEG-13 | Non-admin changes school status | Denied by privileges and RLS | Blocked: hardening migration pending |
+| NEG-14 | Owner promotes own membership to school_owner | Denied | Blocked: hardening migration pending |
+
+## Evidence required for each passed test
+
+Record:
+- Test ID and date.
+- Account role (never store passwords or tokens).
+- Exact action and test data identifiers.
+- Expected result.
+- Actual result.
+- Relevant screenshot or sanitized log.
+- Database/RLS evidence where applicable.
+- Pass/fail/blocker.
+- Defect issue and fixing commit, if any.
+
+## Release prerequisites
+
+1. Reconcile migration history before running any migration push.
+2. Review and approve the pending migration sequence.
+3. Apply migrations only after explicit approval.
+4. Configure `K53_ALLOWED_ORIGINS`, `OPENAI_API_KEY`, and `RESEND_API_KEY` where required.
+5. Deploy Edge Functions only after explicit approval.
+6. Verify official K53 content provenance and answer keys.
+7. Run this matrix against the approved pilot environment.
