@@ -185,3 +185,22 @@ test("AI draft Edge Function is version-controlled and uses the shared CORS allo
   assert.ok(edge.includes("corsHeadersFor(req)"));
   assert.ok(!edge.includes('Access-Control-Allow-Origin": "*"'));
 });
+
+
+test("signed-in users without school membership can register a pending school workspace", async () => {
+  const app = await read("src/main.jsx");
+  assert.ok(app.includes("function SchoolRegistration"));
+  assert.ok(app.includes("owner_user_id:user.id,status:'pending'"));
+  assert.ok(app.includes("if(!admin)return <><SchoolRegistration"));
+  assert.ok(app.includes("awaiting Ekhaya activation"));
+});
+
+test("school owners can access branding and contact settings from their workspace", async () => {
+  const dashboard = await read("src/SchoolDashboard.jsx");
+  const branding = await read("src/SchoolBranding.jsx");
+  assert.ok(dashboard.includes("Branding & school settings"));
+  assert.ok(dashboard.includes("<SchoolBranding"));
+  assert.ok(branding.includes("contact_email:contactEmail.trim()||null"));
+  assert.ok(branding.includes("contact_phone:contactPhone.trim()||null"));
+  assert.ok(branding.includes("Back to school dashboard"));
+});
