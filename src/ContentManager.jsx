@@ -24,7 +24,7 @@ export default function ContentManager({client}) {
   const [c,v,q]=await Promise.all([
    client.from('content_categories').select('id,code,name,is_active').order('name'),
    client.from('content_versions').select('id,version_code,title,status').order('created_at',{ascending:false}),
-   client.from('questions').select('id,question_code,prompt,status,content_versions(title),content_categories(name),question_options(id,option_key,option_text),question_media(id,storage_path,alt_text,caption,media_type,display_order)').order('created_at',{ascending:false}).limit(100)
+   client.from('questions').select('id,question_code,prompt,status,category_id,explanation,content_versions(title),content_categories(name),question_options(id,option_key,option_text),question_media(id,storage_path,alt_text,caption,media_type,display_order)').order('created_at',{ascending:false}).limit(100)
   ]);
   if(c.error||v.error||q.error)setError(c.error?.message||v.error?.message||q.error?.message);
   setCategories(c.data||[]);setVersions(v.data||[]);setQuestions(q.data||[]);
