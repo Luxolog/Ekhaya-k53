@@ -124,7 +124,7 @@ export default function ContentManager({client}) {
    const uploaded=await client.storage.from('k53-content').upload(path,file,{contentType:file.type,upsert:false});
    if(uploaded.error){setError(file.name+': '+uploaded.error.message);break}
    const fallbackAlt=file.name.replace(/\\.[^.]+$/,'').replace(/[_-]+/g,' ').trim();
-   const inserted=await client.from('question_media').insert({question_id:mediaQuestion.id,storage_path:path,alt_text:imageAlt.trim()||fallbackAlt||'Question illustration',caption:null,media_type:'image',display_order:nextOrder++}).select('id,storage_path,alt_text,caption,media_type,display_order').single();
+   const inserted=await client.from('question_media').insert({question_id:mediaQuestion.id,storage_path:path,alt_text:imageAlt.trim()||fallbackAlt||'Question illustration',caption:imageCaption.trim()||null,media_type:'image',display_order:nextOrder++}).select('id,storage_path,alt_text,caption,media_type,display_order').single();
    if(inserted.error){await client.storage.from('k53-content').remove([path]);setError(file.name+': '+inserted.error.message);break}
    const {data:signed}=await client.storage.from('k53-content').createSignedUrl(path,3600);
    added.push({...inserted.data,previewUrl:signed?.signedUrl||null});
