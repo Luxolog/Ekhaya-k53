@@ -42,8 +42,8 @@ export default function SchoolBranding({client,school,onSaved}){
  }
  async function addDomain(e){
   e.preventDefault();setError('');setMessage('');
-  const clean=domain.trim().toLowerCase().replace(/^https?:\\/\\//,'').replace(/\\/$/,'');
-  if(!/^(?=.{4,253}$)([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,63}$/.test(clean)){setError('Enter a valid domain name without https:// or a path.');return}
+  const clean=domain.trim().toLowerCase().replace(/^https?:\/\//,'').replace(/\/$/,'');
+  if(!/^(?=.{4,253}$)([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(clean)){setError('Enter a valid domain name without https:// or a path.');return}
   setBusy(true);
   const {data:user}=await client.auth.getUser();
   const {error}=await client.from('school_domains').insert({school_id:school.id,domain:clean,created_by:user.user.id});
