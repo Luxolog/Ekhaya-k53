@@ -8,6 +8,7 @@ import {
 import { isSupabaseConfigured, supabase } from './supabase';
 import './styles.css';
 import LearnerPortal from './LearnerPortal';
+import ContentManager from './ContentManager';
 
 const sections = [
   { id: 'overview', label: 'Overview', icon: LayoutDashboard },
@@ -186,7 +187,7 @@ function App() {
     {error&&<div className="notice error global-error">{error}</div>}
     {section==='overview'&&<Overview stats={stats} email={session.user.email}/>}
     {section==='schools'&&<Schools client={supabase}/>}
-    {section==='content'&&<Content client={supabase}/>}
+    {section==='content'&&<ContentManager client={supabase}/>}
     {section==='versions'&&<Versions client={supabase}/>}
     {section==='learners'&&<Learners client={supabase}/>}
     <footer className="app-footer">Ekhaya Technologies · K53 Platform <span>Development workspace · Not a production deployment</span></footer>
