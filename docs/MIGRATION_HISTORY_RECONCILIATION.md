@@ -1,0 +1,77 @@
+# K53 Migration History Reconciliation
+
+Audit date: 2026-12-15  
+Repository: `Luxolog/Ekhaya-k53`  
+Branch: `foundation/supabase-central-k53`  
+Supabase project: `uokpkonbobxsmhfkdxug` (Ekhaya Central Platform)
+
+## Executive result
+
+- Supabase reports 16 applied migration records.
+- The repository currently contains 27 migration files: 15 foundation-era files and 12 later school/security/assessment files.
+- The 15 repository foundation-era migrations have corresponding live migration records by name or a documented likely name alias.
+- One additional live record, `restrict_platform_owner_bootstrap`, has no same-named repository migration file.
+- The live migration versions differ from the repository filenames. A normal `supabase db push` would therefore risk treating already-installed foundation SQL as pending.
+- **No migration was applied, repaired, renamed, or marked applied during this audit. Do not run `supabase db push` until the baseline has been independently reconciled.**
+
+## Foundation migration mapping
+
+| Repository migration file | Live version | Live migration name | Assessment |
+|---|---:|---|---|
+| `20261215190000_k53_platform_foundation.sql` | `20261215174942` | `k53_platform_foundation` | Name match; version differs |
+| `20261215191000_k53_policy_hardening.sql` | `20261215175005` | `k53_rls_policy_lint_cleanup` | Likely alias; current policy names/effects align with repository intent, but original applied SQL is not available for byte-level comparison |
+| — | `20261215175029` | `restrict_platform_owner_bootstrap` | Live-only record; no matching repository file |
+| `20261215192000_protect_k53_answer_keys.sql` | `20261215175051` | `protect_k53_answer_keys` | Name match; version differs |
+| `20261215200000_k53_test_session_rpc.sql` | `20261215175412` | `k53_test_session_rpc` | Name match; version differs |
+| `20261215203000_k53_content_authoring_rpcs.sql` | `20261215175528` | `k53_content_authoring_rpcs` | Name match; version differs |
+| `20261215204500_k53_completed_test_review.sql` | `20261215175640` | `k53_completed_test_review` | Name match; version differs |
+| `20261215210000_k53_admin_content_grants.sql` | `20261215175749` | `k53_admin_content_grants` | Name match; version differs |
+| `20261215211000_k53_test_template_admin.sql` | `20261215175807` | `k53_test_template_admin` | Name match; version differs |
+| `20261215220000_k53_question_media_captions.sql` | `20261215180257` | `k53_question_media_captions` | Name match; version differs |
+| `20261215230000_k53_admin_question_editing.sql` | `20261215182110` | `k53_admin_question_editing` | Name match; version differs |
+| `20261215231000_k53_admin_question_answer_key_read.sql` | `20261215182114` | `k53_admin_question_answer_key_read` | Name match; version differs |
+| `20261215232000_k53_question_import_history.sql` | `20261215182119` | `k53_question_import_history` | Name match; version differs |
+| `20261215234000_k53_question_quality_gates.sql` | `20261215182123` | `k53_question_quality_gates` | Name match; version differs |
+| `20261215235000_k53_submission_answer_integrity.sql` | `20261215184016` | `k53_submission_answer_integrity` | Name match; version differs |
+| `20261215235500_k53_foreign_key_indexes.sql` | `20261215184240` | `k53_foreign_key_indexes` | Name match; version differs |
+
+## Evidence inspected
+
+1. Supabase migration history was read directly and contains the 16 records listed above.
+2. Current public RLS policies were inspected. The live policy set includes the split admin policies present in `20261215191000_k53_policy_hardening.sql`; this supports, but does not prove byte-for-byte, the likely alias to `k53_rls_policy_lint_cleanup`.
+3. `public.platform_user_roles` has RLS enabled. The live grants inspected show no authenticated INSERT, UPDATE, or DELETE privileges on this table; this is consistent with a bootstrap-hardening effect. The original `restrict_platform_owner_bootstrap` SQL is not present in the repository, so its exact original implementation remains unverified.
+4. The connected database currently contains the K53 foundation tables, one question, four options, two schools, and no test templates or test sessions.
+
+## Later migrations not yet installed
+
+The following 12 files exist only in the development branch and are not represented in the live migration ledger:
+
+- `20261216090000_k53_school_white_label.sql`
+- `20261216093000_k53_school_test_assignments.sql`
+- `20261216110000_k53_instructor_learner_assignments.sql`
+- `20261216130000_k53_school_email_identity.sql`
+- `20261216150000_k53_school_invitations.sql`
+- `20261216153000_k53_atomic_invitation_acceptance.sql`
+- `20261216160000_k53_test_template_release_hardening.sql`
+- `20261216170000_k53_invitation_rpc_search_path.sql`
+- `20261216180000_k53_imported_question_drafts.sql`
+- `20261216181000_k53_school_membership_role_hardening.sql`
+- `20261216182000_k53_admin_update_question_answer_key_upsert.sql`
+- `20261216183000_k53_instructor_assessment_scope_hardening.sql`
+
+## Required safe resolution
+
+1. Preserve the current live migration ledger unchanged.
+2. Retrieve or reconstruct the original SQL/effect for the live-only `restrict_platform_owner_bootstrap` record from an authoritative backup or deployment artifact. Do not replace it with a guessed no-op.
+3. Compare each of the 15 foundation SQL files against live schema objects, function definitions, grants, RLS policies, indexes, triggers and constraints. Record a per-file evidence checklist.
+4. Confirm the alias mapping for `k53_policy_hardening` versus `k53_rls_policy_lint_cleanup` by comparing all effects, not only policy names.
+5. Only after review, prepare a migration-ledger repair plan that records the existing live versions as applied without executing the foundation SQL again. Review that plan separately before any ledger mutation.
+6. Review the 12 pending migrations in dependency order. Obtain explicit approval before applying any migration.
+
+## Guardrails
+
+- No SQL migration was applied.
+- No migration history was modified.
+- No Edge Function was deployed.
+- No preview or production deployment was made.
+- This document is an audit record, not authorization to mutate the live database.
