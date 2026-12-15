@@ -130,3 +130,12 @@ test("service-role invitation acceptance RPC pins an empty search path", async (
   const migration = await read("supabase/migrations/20261216170000_k53_invitation_rpc_search_path.sql");
   assert.match(migration, /alter function public\.k53_accept_school_invitation\(text,uuid,text\) set search_path = ''/i);
 });
+
+
+test("school email sender trigger uses valid dollar quoting and schema-qualified pgcrypto", async () => {
+  const migration = await read("supabase/migrations/20261216130000_k53_school_email_identity.sql");
+  assert.ok(migration.includes("as $$\\nbegin"));
+  assert.ok(migration.includes("extensions.gen_random_bytes(18)"));
+  assert.ok(migration.includes("\\n$$;"));
+  assert.ok(!migration.includes("as $\\nbegin"));
+});
