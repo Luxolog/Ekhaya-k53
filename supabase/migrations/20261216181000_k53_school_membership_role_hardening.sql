@@ -18,7 +18,7 @@ begin
  if auth.uid() is null or not private.is_platform_admin() then
   raise exception 'Platform administrator access required' using errcode='42501';
  end if;
- if p_status not in ('pending','active','suspended','closed') then
+ if p_status is null or p_status not in ('pending','active','suspended','closed') then
   raise exception 'Invalid school status';
  end if;
  update public.schools set status=p_status,updated_at=now() where id=p_school_id;
