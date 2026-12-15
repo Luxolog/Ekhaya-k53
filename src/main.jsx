@@ -164,6 +164,29 @@ function PendingAdmin({ email, onSignOut }) {
  return <main className="pending-shell"><div className="pending-card"><div className="brand-mark">E</div><span className="tag amber">ACCESS NOT YET ASSIGNED</span><h1>You're signed in.</h1><p className="muted">The account <b>{email}</b> is authenticated, but it does not yet have an Ekhaya platform administrator role.</p><p className="muted">For security, administrator privileges cannot be self-assigned. The Ekhaya owner must approve the first platform-owner account in the database.</p><button className="secondary" onClick={onSignOut}><LogOut size={16}/> Sign out</button></div></main>;
 }
 
+function SchoolRegistration({ client, user }) {
+  const [name,setName]=useState(''),[slug,setSlug]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState('');
+  function updateName(value){setName(value);if(!slug)setSlug(value.toLowerCase().trim().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''))}
+  async function submit(e){
+    e.preventDefault();setError('');
+    const clean=slug.toLowerCase().trim();
+    if(!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(clean)){setError('Use letters, numbers and single hyphens in the workspace address.');return}
+    setBusy(true);
+    const {error}=await client.from('schools').insert({name:name.trim(),slug:clean,owner_user_id:user.id,status:'pending',branding:{primary_color:'#0b1726',secondary_color:'#16a477',accent_color:'#e4f6ef'}});
+    if(error)setError(error.code==='23505'?'That workspace address is already taken. Choose another.':error.message);else window.location.reload();
+    setBusy(false);
+  }
+  return <section className="surface form-grid" style={{maxWidth:760,margin:'24px auto',padding:24}}>
+    <div><p className="eyebrow">DRIVING SCHOOL ONBOARDING</p><h2>Register your driving school</h2><p className="muted">Create your school's workspace. New registrations start pending and must be activated by an Ekhaya platform administrator before invitations and learner test assignments are enabled.</p></div>
+    <form className="form-grid" onSubmit={submit}>
+      <label>Driving school name<input required maxLength={120} value={name} onChange={e=>updateName(e.target.value)} placeholder="e.g. City Driving Academy"/></label>
+      <label>Workspace address<input required maxLength={80} value={slug} onChange={e=>setSlug(e.target.value)} placeholder="city-driving-academy"/><small className="muted">Unique workspace slug. You can connect a custom domain later.</small></label>
+      {error&&<div className="notice error">{error}</div>}
+      <div className="form-actions"><button className="primary" disabled={busy||!name.trim()||!slug.trim()}>{busy?'Submitting…':'Create school workspace'}</button></div>
+    </form>
+  </section>;
+}
+
 function App() {
  const [session,setSession]=useState(null),[loading,setLoading]=useState(true),[schoolBranding,setSchoolBranding]=useState(null),[section,setSection]=useState('overview'),[stats,setStats]=useState({schools:0,learners:0,questions:0,versions:0}),[admin,setAdmin]=useState(false),[schoolAccess,setSchoolAccess]=useState(null),[schoolChoices,setSchoolChoices]=useState([]),[mobileOpen,setMobileOpen]=useState(false),[recovery,setRecovery]=useState(false),[error,setError]=useState(''),[inviteNotice,setInviteNotice]=useState('');
  useEffect(()=>{
@@ -211,7 +234,7 @@ function App() {
  if(recovery)return <PasswordUpdate client={supabase} onDone={async()=>{setRecovery(false);await supabase.auth.signOut()}}/>;
  if(!admin && schoolAccess?.my_role==='learner')return <><LearnerPortal client={supabase} user={session.user} onSignOut={signOut} branding={{...(schoolAccess.branding||{}),school_id:schoolAccess.id,school_name:schoolAccess.name}}/>{inviteNotice&&<div className="notice success">{inviteNotice}</div>}</>;
  if(!admin && schoolAccess)return <div className="app-shell"><aside className="sidebar"><div className="side-brand"><div className="brand-mark small">E</div><span><b>{schoolAccess.name}</b><small>K53 SCHOOL WORKSPACE</small>{schoolChoices.length>1&&<select aria-label="Switch driving school" className="school-switcher" value={schoolAccess.id} onChange={e=>setSchoolAccess(schoolChoices.find(s=>s.id===e.target.value)||schoolAccess)}>{schoolChoices.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select>}</span></div><div className="side-label">SCHOOL</div><nav><div className="nav-item active">{schoolAccess.my_role==='instructor'?<Users size={18}/>:<School size={18}/>}{schoolAccess.my_role==='instructor'?'Instructor workspace':'Owner dashboard'}</div></nav><div className="sidebar-bottom"><div className="side-user"><span className="avatar">{session.user.email.slice(0,1).toUpperCase()}</span><span><b>{session.user.email}</b><small>{schoolAccess.my_role.replace('_',' ')}</small></span></div><button className="nav-item" onClick={signOut}><LogOut size={18}/> Sign out</button></div></aside><main className="main-area"><header className="topbar"><div className="breadcrumbs">Ekhaya K53 <ChevronRight size={14}/><b>School dashboard</b></div><span className="live-indicator">● Connected</span></header>{inviteNotice&&<div className="notice success">{inviteNotice}</div>}{schoolAccess.my_role==='instructor'?<InstructorWorkspace client={supabase} school={schoolAccess} user={session.user}/>:<SchoolDashboard client={supabase} school={schoolAccess}/>}<footer className="app-footer">Ekhaya K53 · School workspace <span>Development workspace · Not a production deployment</span></footer></main></div>;
- if(!admin)return <><LearnerPortal client={supabase} user={session.user} onSignOut={signOut} branding={schoolBranding}/>{inviteNotice&&<div className="notice success">{inviteNotice}</div>}</>
+ if(!admin)return <><SchoolRegistration client={supabase} user={session.user}/><LearnerPortal client={supabase} user={session.user} onSignOut={signOut} branding={schoolBranding}/>{inviteNotice&&<div className="notice success">{inviteNotice}</div>}</>
  const current=sections.find(s=>s.id===section)||sections[0];
  return <div className="app-shell">
    <aside className={'sidebar '+(mobileOpen?'open':'')}><div className="side-brand"><div className="brand-mark small">E</div><span><b>EKHAYA</b><small>K53 PLATFORM</small></span><button className="mobile-close" onClick={()=>setMobileOpen(false)}><X size={18}/></button></div>
