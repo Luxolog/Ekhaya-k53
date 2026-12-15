@@ -40,6 +40,44 @@ with check(
 );
 
 
+
+-- Narrow instructor directory access to learners explicitly assigned to them.
+-- School managers and platform admins retain their existing school-wide access.
+drop policy if exists school_memberships_select_school on public.school_memberships;
+create policy school_memberships_select_school on public.school_memberships
+for select to authenticated
+using (
+ user_id=(select auth.uid())
+ or private.can_manage_school(school_id)
+ or private.is_platform_admin()
+ or exists (
+  select 1 from public.school_instructor_learners il
+  where il.school_id=school_memberships.school_id
+   and il.instructor_user_id=(select auth.uid())
+   and il.learner_user_id=school_memberships.user_id
+ )
+);
+
+drop policy if exists profiles_select_self_or_admin on public.profiles;
+create policy profiles_select_self_or_admin on public.profiles
+for select to authenticated
+using (
+ id=(select auth.uid())
+ or private.is_platform_admin()
+ or exists (
+  select 1 from public.school_memberships mine
+  join public.school_memberships theirs on theirs.school_id=mine.school_id
+  where mine.user_id=(select auth.uid()) and mine.status='active'
+   and mine.role in ('school_owner','school_admin')
+   and theirs.user_id=profiles.id and theirs.status='active'
+ )
+ or exists (
+  select 1 from public.school_instructor_learners il
+  where il.instructor_user_id=(select auth.uid())
+   and il.learner_user_id=profiles.id
+ )
+);
+
 -- Instructors can read only submissions from learners assigned to them.
 drop policy if exists submissions_select_learner_school_or_admin on public.test_submissions;
 create policy submissions_select_learner_school_or_admin on public.test_submissions
