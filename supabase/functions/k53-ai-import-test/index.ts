@@ -87,7 +87,7 @@ Deno.serve(async (req: Request) => {
     const questions = Array.isArray(extracted.questions) ? extracted.questions : [];
     if (!questions.length) return respond(req, 422, { error: "No multiple-choice questions could be identified in this PDF." });
     const normalized = questions.slice(0, 200).map((q: any, i: number) => {
-      const options = Array.isArray(q.options) ? q.options.filter((o: any) => ["A","B","C","D","E","F"].includes(o.option_key) && String(o.option_text || "").trim()).slice(0,6) : [];
+      const options = Array.isArray(q.options) ? q.options.filter((o: any) => ["A","B","C","D","E","F"].includes(o.option_key) && String(o.option_text || "").trim()).slice(0,6).sort((a: any,b: any) => a.option_key.localeCompare(b.option_key)) : [];
       const keys = options.map((o: any) => o.option_key);
       const expectedKeys = ["A","B","C","D","E","F"].slice(0, options.length);
       const key = ["A","B","C","D","E","F"].includes(q.correct_option) && keys.includes(q.correct_option) ? q.correct_option : null;
