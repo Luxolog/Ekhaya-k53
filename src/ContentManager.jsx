@@ -95,6 +95,12 @@ export default function ContentManager({client}) {
   const lines=['question_code,prompt,explanation,option_a,option_b,option_c,option_d,correct_option,validation_errors,source_row',...failed.map(r=>[r.question_code,r.prompt,r.explanation,r.option_a||r.a,r.option_b||r.b,r.option_c||r.c,r.option_d||r.d,r.correct_option||r.correct_answer,r._errors.join('; '),r._row].map(quote).join(','))];
   const blob=new Blob([lines.join(String.fromCharCode(13,10))],{type:'text/csv;charset=utf-8;'});const url=URL.createObjectURL(blob);const link=document.createElement('a');link.href=url;link.download='k53-question-import-failed-rows.csv';link.click();URL.revokeObjectURL(url);
  }
+ async function downloadHistoryFailures(batch){
+  const rows=Array.isArray(batch.failures)?batch.failures:[];if(!rows.length)return;
+  const quote=value=>'"'+String(value??'').replace(/"/g,'""')+'"';
+  const lines=['source_row,question_code,validation_errors',...rows.map(r=>[r.row,r.question_code,(r.errors||[]).join('; ')].map(quote).join(','))];
+  const blob=new Blob([lines.join(String.fromCharCode(13,10))],{type:'text/csv;charset=utf-8;'});const url=URL.createObjectURL(blob);const link=document.createElement('a');link.href=url;link.download='k53-import-failures-'+batch.id+'.csv';link.click();URL.revokeObjectURL(url);
+ }
  async function addCategory(e){
   e.preventDefault();setBusy(true);setError('');setNotice('');
   const {error}=await client.from('content_categories').insert({code:categoryCode.trim().toUpperCase().replace(/[^A-Z0-9_-]/g,'_'),name:categoryName.trim()});
@@ -258,6 +264,9 @@ export default function ContentManager({client}) {
   </section>
   <section className="surface table-surface"><div className="section-heading"><div><p className="eyebrow">IMPORT AUDIT</p><h2>Recent CSV imports</h2></div><span className="tag">{importHistory.length} shown</span></div>
    {importHistory.length===0?<p className="muted">No import history recorded yet.</p>:<div className="table-wrap"><table><thead><tr><th>File</th><th>Date</th><th>Total</th><th>Imported</th><th>Failed</th></tr></thead><tbody>{importHistory.map(batch=><tr key={batch.id}><td>{batch.file_name}</td><td>{new Date(batch.created_at).toLocaleString()}</td><td>{batch.total_rows}</td><td>{batch.imported_rows}</td><td>{batch.failed_rows}</td></tr>)}</tbody></table></div>}
+  </section>
+  <section className="surface table-surface"><div className="section-heading"><div><p className="eyebrow">IMPORT AUDIT</p><h2>Recent CSV imports</h2></div><span className="tag">{importHistory.length} shown</span></div>
+   {importHistory.length===0?<p className="muted">No import history recorded yet.</p>:<div className="table-wrap"><table><thead><tr><th>File</th><th>Date</th><th>Total</th><th>Imported</th><th>Failed</th><th>Failure report</th></tr></thead><tbody>{importHistory.map(batch=><tr key={batch.id}><td>{batch.file_name}</td><td>{new Date(batch.created_at).toLocaleString()}</td><td>{batch.total_rows}</td><td>{batch.imported_rows}</td><td>{batch.failed_rows}</td><td>{batch.failed_rows>0?<button type="button" className="mini-approve" onClick={()=>downloadHistoryFailures(batch)}>Download CSV</button>:'—'}</td></tr>)}</tbody></table></div>}
   </section>
   <section className="surface table-surface"><div className="section-heading"><div><p className="eyebrow">RELEASE CONTROL</p><h2>Content versions</h2></div><span className="tag">{versions.length}</span></div>
    {versions.map(v=><div className="list-row" key={v.id}><div className="category-icon"><BookOpen size={17}/></div><span><b>{v.title}</b><small className="mono">{v.version_code}</small></span><span className="tag">{v.status}</span>{['draft','review'].includes(v.status)&&<button className="mini-approve" disabled={busy} onClick={()=>publishVersion(v.id)}>Publish</button>}</div>)}
