@@ -55,9 +55,14 @@ export default function LearnerPortal({ client, user, onSignOut }) {
     setError('');setResult(null);setBusy(true);
     const {data,error}=await client.rpc('k53_start_test_session',{p_test_template_id:test.id});
     if(error){setError(error.message);setBusy(false);return}
+    if(!data){setError('The server did not return a test session. Please refresh your practice library and try again.');setBusy(false);return}
     const {data:session,error:sessionError}=await client.from('test_sessions').select('id,expires_at').eq('id',data).single();
-    if(sessionError){setError(sessionError.message);setBusy(false);return}
-    setSessionId(data);setActiveTest({...test,expires_at:session.expires_at});setAnswers({});setBusy(false);
+    // Keep the learner moving if the session was created but its metadata read briefly fails.
+    // The server remains authoritative for expiry and submission validation.
+    const fallbackExpiresAt=new Date(Date.now()+Math.max(1,Number(test.duration_minutes)||1)*60000).toISOString();
+    const expiresAt=session?.expires_at||fallbackExpiresAt;
+    setSessionId(data);setActiveTest({...test,expires_at:expiresAt});setAnswers({});setBusy(false);
+    if(sessionError)setError('Your test session was created, but its timer could not be confirmed. The on-screen timer is an estimate; the server will enforce the official test expiry.');
   }
   async function submitTest() {
     if(!sessionId||submitting)return;
