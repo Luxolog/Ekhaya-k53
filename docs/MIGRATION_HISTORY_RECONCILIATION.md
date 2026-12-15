@@ -8,7 +8,7 @@ Supabase project: `uokpkonbobxsmhfkdxug` (Ekhaya Central Platform)
 ## Executive result
 
 - Supabase reports 16 applied migration records.
-- The repository currently contains 27 migration files: 15 foundation-era files and 12 later school/security/assessment files.
+- The repository currently contains 28 migration files: 15 foundation-era files and 13 later school/security/assessment files.
 - The 15 repository foundation-era migrations have corresponding live migration records by name or a documented likely name alias.
 - One additional live record, `restrict_platform_owner_bootstrap`, has no same-named repository migration file.
 - The live migration versions differ from the repository filenames. A normal `supabase db push` would therefore risk treating already-installed foundation SQL as pending.
@@ -44,7 +44,7 @@ Supabase project: `uokpkonbobxsmhfkdxug` (Ekhaya Central Platform)
 
 ## Later migrations not yet installed
 
-The following 12 files exist only in the development branch and are not represented in the live migration ledger:
+The following 13 files exist only in the development branch and are not represented in the live migration ledger:
 
 - `20261216090000_k53_school_white_label.sql`
 - `20261216093000_k53_school_test_assignments.sql`
@@ -58,6 +58,7 @@ The following 12 files exist only in the development branch and are not represen
 - `20261216181000_k53_school_membership_role_hardening.sql`
 - `20261216182000_k53_admin_update_question_answer_key_upsert.sql`
 - `20261216183000_k53_instructor_assessment_scope_hardening.sql`
+- `20261216184000_k53_variable_question_option_counts.sql`
 
 ## Required safe resolution
 
