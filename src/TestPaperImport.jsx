@@ -51,8 +51,10 @@ export default function TestPaperImport({ client, categories, versions, onImport
     setSaving(true); setError(''); let saved = 0; const failures = [];
     for (const q of selected) {
       const code = (importBatchCode + '-' + String(q.question_number || saved + 1).replace(/[^A-Za-z0-9-]/g, '')).slice(0, 40);
-      if (!q.prompt?.trim() || q.options.length !== 4 || q.options.some(o => !o.option_text?.trim()) || (q.correct && !['A','B','C','D'].includes(q.correct))) {
-        failures.push('Question ' + q.question_number + ': needs a prompt and four complete options; any answer key must be clearly verified.'); continue;
+      const optionKeys = q.options.map(o => o.option_key);
+      const expectedKeys = ['A','B','C','D','E','F'].slice(0, optionKeys.length);
+      if (!q.prompt?.trim() || q.options.length < 2 || q.options.length > 6 || optionKeys.join(',') !== expectedKeys.join(',') || q.options.some(o => !o.option_text?.trim()) || (q.correct && (!['A','B','C','D','E','F'].includes(q.correct) || !optionKeys.includes(q.correct)))) {
+        failures.push('Question ' + q.question_number + ': needs 2–6 consecutive options (A–F) with complete text; any answer key must match a supplied option.'); continue;
       }
       const duplicate = await client.rpc('k53_admin_find_question_duplicates', { p_prompt: q.prompt.trim(), p_question_code: code, p_exclude_question_id: null });
       if (duplicate.error) { failures.push('Question ' + q.question_number + ': duplicate check failed.'); continue; }
