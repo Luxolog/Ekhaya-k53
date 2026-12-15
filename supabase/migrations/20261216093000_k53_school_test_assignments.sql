@@ -77,3 +77,37 @@ $$;
 
 revoke all on function public.k53_start_school_test_session(uuid,uuid) from public;
 grant execute on function public.k53_start_school_test_session(uuid,uuid) to authenticated;
+
+
+-- Learners who register or sign in through a verified, active school domain are
+-- enrolled into that school workspace idempotently. Existing school roles are preserved.
+create or replace function public.k53_join_school_by_domain(p_domain text)
+returns uuid
+language plpgsql
+security definer
+set search_path=''
+as $$
+declare
+  v_user_id uuid:=auth.uid();
+  v_school_id uuid;
+begin
+  if v_user_id is null then raise exception 'Authentication required' using errcode='28000'; end if;
+  select s.id into v_school_id
+  from public.school_domains d
+  join public.schools s on s.id=d.school_id
+  where d.domain=lower(trim(p_domain))
+    and d.status='verified'
+    and s.status='active'
+  limit 1;
+  if v_school_id is null then raise exception 'No active school is connected to this verified domain'; end if;
+
+  insert into public.school_memberships(school_id,user_id,role,status)
+  values(v_school_id,v_user_id,'learner','active')
+  on conflict (school_id,user_id) do nothing;
+
+  return v_school_id;
+end;
+$$;
+
+revoke all on function public.k53_join_school_by_domain(text) from public;
+grant execute on function public.k53_join_school_by_domain(text) to authenticated;
