@@ -59,3 +59,14 @@ See [Local Setup and First Owner Bootstrap](docs/LOCAL_SETUP_AND_OWNER_BOOTSTRAP
 This repository is the independent Ekhaya K53 product. Do not add Inganathi branding, package IDs, endpoints, account systems or runtime dependencies. Do not modify the Inganathi repository or live website.
 
 Do not deploy this branch or make production changes without Luxolo's explicit approval.
+
+## School white-label workstream
+
+The development branch now includes the school branding and domain-management interface:
+- Each school can save its own logo and primary, secondary and accent colours.
+- Branding is applied to sign-in and learner portal identity when learners arrive through a verified school domain.
+- Each school can register a custom domain and receive a unique DNS TXT verification value.
+- Domain-to-school branding lookup returns only the public school identity for verified domains.
+- School logo assets use a dedicated public-read bucket; writes are restricted to school managers and platform administrators.
+
+The migration `20261216090000_k53_school_white_label.sql` is prepared but is **not applied** to the connected Supabase project. Custom domains remain pending until DNS verification and hosting-provider domain routing/SSL are configured. The current UI does not claim a domain is live merely because it has been registered. Apply and test the migration together with the combined feature release after approval.
