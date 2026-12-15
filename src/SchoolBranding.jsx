@@ -1,11 +1,12 @@
 import React,{useEffect,useState} from 'react';
-import {CheckCircle2,Globe,Palette,Save,ShieldCheck,UploadCloud} from 'lucide-react';
+import {ArrowLeft,CheckCircle2,Globe,Palette,Save,ShieldCheck,UploadCloud} from 'lucide-react';
 import SchoolEmailSettings from './SchoolEmailSettings';
 
 const DEFAULTS={primary_color:'#0b1726',secondary_color:'#16a477',accent_color:'#e4f6ef',logo_url:''};
 const HEX=/^#[0-9a-fA-F]{6}$/;
 
-export default function SchoolBranding({client,school,onSaved}){
+export default function SchoolBranding({client,school,onSaved,onBack}){
+ const [contactEmail,setContactEmail]=useState(school.contact_email||''),[contactPhone,setContactPhone]=useState(school.contact_phone||'');
  const [branding,setBranding]=useState({...DEFAULTS,...(school.branding||{})});
  const [domains,setDomains]=useState([]);
  const [availableTests,setAvailableTests]=useState([]);
@@ -16,7 +17,7 @@ export default function SchoolBranding({client,school,onSaved}){
  const [error,setError]=useState('');
  const [logoBusy,setLogoBusy]=useState(false);
 
- useEffect(()=>{setBranding({...DEFAULTS,...(school.branding||{})});loadDomains();loadTests()},[school.id]);
+ useEffect(()=>{setBranding({...DEFAULTS,...(school.branding||{})});setContactEmail(school.contact_email||'');setContactPhone(school.contact_phone||'');loadDomains();loadTests()},[school.id]);
  async function loadDomains(){
   const {data,error}=await client.from('school_domains').select('id,domain,verification_token,status,verified_at,created_at').eq('school_id',school.id).order('created_at',{ascending:false});
   if(error)setError(error.message);else setDomains(data||[]);
@@ -47,8 +48,8 @@ export default function SchoolBranding({client,school,onSaved}){
  async function save(e){
   e.preventDefault();setBusy(true);setError('');setMessage('');
   if(!HEX.test(branding.primary_color)||!HEX.test(branding.secondary_color)||!HEX.test(branding.accent_color)){setError('Enter valid six-digit hex colours.');setBusy(false);return}
-  const {error}=await client.from('schools').update({branding:{...branding,school_name:school.name}}).eq('id',school.id);
-  if(error)setError(error.message);else{setMessage('School branding saved.');onSaved?.({...school,branding})}
+  const {error}=await client.from('schools').update({branding:{...branding,school_name:school.name},contact_email:contactEmail.trim()||null,contact_phone:contactPhone.trim()||null}).eq('id',school.id);
+  if(error)setError(error.message);else{setMessage('School branding saved.');onSaved?.({...school,branding,contact_email:contactEmail.trim()||null,contact_phone:contactPhone.trim()||null})}
   setBusy(false);
  }
  async function uploadLogo(file){
@@ -76,7 +77,7 @@ export default function SchoolBranding({client,school,onSaved}){
   setBusy(false);
  }
  return <div className="page-content">
-  <div className="page-title"><div><p className="eyebrow">SCHOOL IDENTITY</p><h1>Branding & domains</h1><p className="muted">Customise the learner experience for {school.name}.</p></div><span className="tag green">School workspace</span></div>
+  <div className="page-title"><div>{onBack&&<button type="button" className="text-button" onClick={onBack}><ArrowLeft size={15}/> Back to school dashboard</button>}<p className="eyebrow">SCHOOL IDENTITY</p><h1>Branding & domains</h1><p className="muted">Customise the learner experience for {school.name}.</p></div><span className="tag green">School workspace</span></div>
   {error&&<div className="notice error">{error}</div>}{message&&<div className="notice success">{message}</div>}
   <form className="surface school-brand-form" onSubmit={save}>
    <div className="section-heading"><div><h2><Palette size={17}/> Brand identity</h2><p className="muted">These settings will style the school's learner portal and sign-in experience.</p></div></div>
@@ -85,7 +86,7 @@ export default function SchoolBranding({client,school,onSaved}){
     <div><small>LEARNER PORTAL</small><b>{school.name}</b><span>Learn with confidence.</span></div>
     <button type="button">Continue learning</button>
    </div>
-   <div className="school-brand-fields">
+   <div className="school-brand-fields">\n    <label>School contact email<input type="email" value={contactEmail} onChange={e=>setContactEmail(e.target.value)} placeholder="info@yourdrivingschool.co.za"/></label>\n    <label>School contact phone<input type="tel" value={contactPhone} onChange={e=>setContactPhone(e.target.value)} placeholder="+27 ..."/></label>
     <label>School logo <span className="muted">PNG, JPG, WebP or SVG · max 2 MB</span><div className="logo-upload">{branding.logo_url&&<img src={branding.logo_url} alt="Current school logo"/>}<label className="secondary upload-label"><UploadCloud size={16}/>{logoBusy?'Uploading…':'Upload logo'}<input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" disabled={logoBusy} onChange={e=>uploadLogo(e.target.files?.[0])}/></label></div></label>
     {['primary_color','secondary_color','accent_color'].map((key,i)=><label key={key}>{['Primary colour','Secondary colour','Accent colour'][i]}<div className="color-input"><input type="color" value={HEX.test(branding[key]||'')?branding[key]:DEFAULTS[key]} onChange={e=>update(key,e.target.value)}/><input value={branding[key]||''} onChange={e=>update(key,e.target.value)} placeholder="#123456"/></div></label>)}
    </div>
