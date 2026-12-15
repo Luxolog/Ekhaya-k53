@@ -273,7 +273,7 @@ test("PDF import extraction uses red markings only and leaves uncertain answers 
   assert.ok(edge.includes("Do not solve the question yourself"));
   assert.ok(edge.includes("set correct_option null"));
   assert.ok(edge.includes("No clearly verified red-highlighted answer was detected"));
-  assert.ok(edge.includes("ready_to_save: Boolean(String(q.prompt || '').trim()) && options.length >= 2 && options.length <= 6"));
+  assert.ok(edge.includes('ready_to_save: Boolean(String(q.prompt || "").trim()) && options.length >= 2 && options.length <= 6 && keys.join(",") === expectedKeys.join(",")'));
   assert.ok(edge.includes("Do not claim content is official or legally verified"));
 });
 
