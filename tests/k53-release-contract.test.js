@@ -156,3 +156,22 @@ test("school test-email Edge Function parses JSON and provider responses correct
   assert.ok(edge.includes("await sendResponse.json().catch"));
   assert.ok(!edge.includes("req.json(), )"));
 });
+
+
+test("PDF imports use unique batch-scoped codes and preserve source page provenance", async () => {
+  const ui = await read("src/TestPaperImport.jsx");
+  assert.ok(ui.includes("setImportBatchCode('IMP-' + crypto.randomUUID()"));
+  assert.ok(ui.includes("importBatchCode + '-'"));
+  assert.ok(ui.includes("p_source_reference: sourceReference"));
+  assert.ok(ui.includes("page ' + (q.source_page || 'not identified')"));
+  assert.ok(ui.includes("p_correct_option_key: q.correct || null"));
+});
+
+test("imported question drafts permit an unverified answer key but never auto-approve", async () => {
+  const migration = await read("supabase/migrations/20261216180000_k53_imported_question_drafts.sql");
+  assert.ok(migration.includes("p_correct_option_key text"));
+  assert.ok(migration.includes("status,'draft'"));
+  assert.ok(migration.includes("if p_correct_option_key is not null then"));
+  assert.ok(migration.includes("private.question_answer_keys"));
+  assert.ok(migration.includes("revoke all on function public.k53_admin_create_imported_question_draft"));
+});
