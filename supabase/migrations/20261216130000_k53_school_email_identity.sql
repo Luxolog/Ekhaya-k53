@@ -37,9 +37,11 @@ for update to authenticated
 using (private.can_manage_school(school_id) or private.is_platform_admin())
 with check (
   (private.can_manage_school(school_id) or private.is_platform_admin())
-  and (domain_verified_at is null or domain_verified_at is not distinct from (select domain_verified_at from public.school_email_settings old where old.id=school_email_settings.id))
+  and provider_status in ('not_configured','pending','connected','failed')
 );
-grant select, insert, update on public.school_email_settings to authenticated;
+grant select, insert on public.school_email_settings to authenticated;
+revoke update on public.school_email_settings from authenticated;
+grant update (sender_name, sender_email, reply_to_email, updated_at) on public.school_email_settings to authenticated;
 revoke all on public.school_email_settings from anon;
 
 commit;
