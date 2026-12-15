@@ -43,7 +43,7 @@ function AuthScreen({ branding }) {
       } else if (mode === 'signup') {
         const { error } = await supabase.auth.signUp({
           email: email.trim().toLowerCase(), password,
-          options: { data: { full_name: name.trim() } }
+          options: { data: { full_name: name.trim() }, emailRedirectTo: window.location.origin + window.location.search }
         });
         if (error) throw error;
         setMessage('Account created. Check your email for the verification link, then sign in.');
