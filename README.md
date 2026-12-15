@@ -70,3 +70,22 @@ The development branch now includes the school branding and domain-management in
 - School logo assets use a dedicated public-read bucket; writes are restricted to school managers and platform administrators.
 
 The migration `20261216090000_k53_school_white_label.sql` is prepared but is **not applied** to the connected Supabase project. Custom domains remain pending until DNS verification and hosting-provider domain routing/SSL are configured. The current UI does not claim a domain is live merely because it has been registered. Apply and test the migration together with the combined feature release after approval.
+
+### School-specific pilot workstream
+
+Additional development-branch work now includes:
+- School owners/admins can assign centrally published tests to their school.
+- Learners arriving through a verified active school domain are enrolled as school learners on sign-in; existing school roles are preserved.
+- The learner practice library is filtered to tests assigned to that school.
+- School test sessions are created with the matching `school_id` and require an active learner membership.
+- A dedicated authenticated Edge Function checks the school's DNS TXT ownership record before changing a domain to verified.
+- Platform administrators can activate or suspend a school workspace.
+
+Prepared migrations (not applied):
+- `20261216090000_k53_school_white_label.sql`
+- `20261216093000_k53_school_test_assignments.sql`
+
+Prepared Edge Function (not deployed):
+- `k53-verify-school-domain` (JWT verification remains enabled).
+
+Custom-domain DNS verification does not itself configure live routing or SSL. Hosting-provider domain registration, routing and certificate issuance remain separate release tasks. No database migrations, Edge Function deployments, preview deployments or production deployments have been performed as part of this work.
