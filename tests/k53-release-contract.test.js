@@ -164,7 +164,8 @@ test("PDF imports use unique batch-scoped codes and preserve source page provena
   assert.ok(ui.includes("setImportBatchCode('IMP-' + crypto.randomUUID()"));
   assert.ok(ui.includes("importBatchCode + '-'"));
   assert.ok(ui.includes("p_source_reference: sourceReference"));
-  assert.ok(ui.includes("page ' + (q.source_page || 'not identified')"));
+  assert.ok(ui.includes("answer-key confidence: ' + (q.answer_key_confidence || 'not supplied')"));
+  assert.ok(ui.includes("review flags: ' + (q.review_flags || []).join(' | ')"));
   assert.ok(ui.includes("p_correct_option_key: q.correct || null"));
 });
 
