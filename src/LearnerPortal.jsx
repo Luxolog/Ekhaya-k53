@@ -20,6 +20,7 @@ export default function LearnerPortal({ client, user, onSignOut, branding }) {
   const [submitting,setSubmitting]=useState(false);
   const [result,setResult]=useState(null);
   const [review,setReview]=useState([]);
+  const [currentQuestionIndex,setCurrentQuestionIndex]=useState(0);
 
   async function refresh() {
     setBusy(true);setError('');
@@ -33,7 +34,7 @@ export default function LearnerPortal({ client, user, onSignOut, branding }) {
     const assignedIds=(assignedResult?.data||[]).map(row=>row.test_template_id);
     const testQuery=branding?.school_id
       ? (assignedIds.length
-        ? client.from('test_templates').select('id,code,title,description,duration_minutes,pass_mark_percent,test_template_questions(question_id,display_order,questions(id,prompt,explanation,question_options(id,option_key,option_text)))').eq('status','published').in('id',assignedIds).order('title')
+        ? client.from('test_templates').select('id,code,title,description,duration_minutes,pass_mark_percent,test_template_questions(question_id,display_order,questions(id,prompt,explanation,question_options(id,option_key,option_text),question_media(id,storage_path,alt_text,caption,media_type,display_order)))').eq('status','published').in('id',assignedIds).order('title')
         : Promise.resolve({data:[],error:null}))
       : client.from('test_templates').select('id,code,title,description,duration_minutes,pass_mark_percent,test_template_questions(question_id,display_order,questions(id,prompt,explanation,question_options(id,option_key,option_text)))').eq('status','published').order('title');
     const [p,e,t]=await Promise.all([
@@ -64,6 +65,7 @@ export default function LearnerPortal({ client, user, onSignOut, branding }) {
   const questionRows=activeTest?.test_template_questions||[];
   const orderedQuestions=useMemo(()=>questionRows.map(row=>row.questions).filter(Boolean),[activeTest]);
   const answered=Object.keys(answers).length;
+  const currentQuestion=orderedQuestions[currentQuestionIndex];
 
   async function startTest(test) {
     setError('');setResult(null);setBusy(true);
@@ -77,7 +79,7 @@ export default function LearnerPortal({ client, user, onSignOut, branding }) {
     // The server remains authoritative for expiry and submission validation.
     const fallbackExpiresAt=new Date(Date.now()+Math.max(1,Number(test.duration_minutes)||1)*60000).toISOString();
     const expiresAt=session?.expires_at||fallbackExpiresAt;
-    setSessionId(data);setActiveTest({...test,expires_at:expiresAt});setAnswers({});setBusy(false);
+    setSessionId(data);setActiveTest({...test,expires_at:expiresAt});setAnswers({});setCurrentQuestionIndex(0);setBusy(false);
     if(sessionError)setError('Your test session was created, but its timer could not be confirmed. The on-screen timer is an estimate; the server will enforce the official test expiry.');
   }
   async function submitTest() {
@@ -103,10 +105,13 @@ export default function LearnerPortal({ client, user, onSignOut, branding }) {
         {tests.length===0?<div className="learner-empty"><BookOpen size={26}/><h3>Practice tests are being prepared</h3><p>There are no published tests yet. Your learning library will appear here when Ekhaya publishes the first verified K53 content release.</p></div>:<div className="test-grid">{tests.map(test=><article className="test-card" key={test.id}><div className="test-card-icon"><GraduationCap size={21}/></div><span className="tag green">Practice test</span><h3>{test.title}</h3><p>{test.description||'Prepare with a structured K53 practice assessment.'}</p><div className="test-meta"><span><BookOpen size={14}/>{test.test_template_questions.length} questions</span><span><Clock3 size={14}/>{test.duration_minutes} min</span></div><button className="primary full" disabled={busy||left===0} onClick={()=>startTest(test)}>Start practice test <ArrowRight size={16}/></button></article>)}</div>}
         <div className="learner-footnote"><ShieldCheck size={16}/> Your completed-test allowance is checked and updated securely by the Ekhaya server. Leaving a test unfinished does not use a credit.</div>
       </>}
-      {activeTest&&!result&&<section className="test-player"><div className="test-player-head"><div><p className="eyebrow">PRACTICE ASSESSMENT</p><h1>{activeTest.title}</h1><p className="muted">Question {answered} of {orderedQuestions.length} answered</p></div><div className={'timer '+(remaining<60?'urgent':'')}><Clock3 size={18}/>{formatTime(remaining)}</div></div><div className="progress-track"><span style={{width:(answered/Math.max(orderedQuestions.length,1)*100)+'%'}}/></div>
+      {activeTest&&!result&&<section className="test-player"><div className="test-player-head"><div><p className="eyebrow">PRACTICE ASSESSMENT</p><h1>{activeTest.title}</h1><p className="muted">Question {currentQuestionIndex+1} of {orderedQuestions.length} · {answered} answered</p></div><div className={'timer '+(remaining<60?'urgent':'')}><Clock3 size={18}/>{formatTime(remaining)}</div></div><div className="progress-track"><span style={{width:(answered/Math.max(orderedQuestions.length,1)*100)+'%'}}/></div>
         {error&&<div className="notice error">{error}</div>}
-        <div className="question-list">{orderedQuestions.map((q,index)=><article className="question-card" key={q.id}><div className="question-number">QUESTION {index+1} / {orderedQuestions.length}</div><h2>{q.prompt}</h2><div className="answer-options">{(q.question_options||[]).sort((a,b)=>a.option_key.localeCompare(b.option_key)).map(opt=><button key={opt.id} className={'answer-option '+(answers[q.id]===opt.id?'selected':'')} disabled={remaining<=0} onClick={()=>setAnswers(a=>({...a,[q.id]:opt.id}))}><span className="option-key">{opt.option_key}</span><span>{opt.option_text}</span>{answers[q.id]===opt.id&&<CheckCircle2 size={17}/>}</button>)}</div></article>)}</div>
-        <div className="test-actions"><button className="secondary" onClick={leaveTest}>Return to practice tests</button><button className="primary" disabled={submitting||remaining<=0||answered!==orderedQuestions.length} onClick={submitTest}>{submitting?'Submitting…':remaining<=0?'Time expired':'Submit test'} <ArrowRight size={16}/></button></div>
+        {currentQuestion&&<article className="question-card single-question-card" key={currentQuestion.id}><div className="question-number">QUESTION {currentQuestionIndex+1} / {orderedQuestions.length}</div><h2>{currentQuestion.prompt}</h2>
+          {(currentQuestion.question_media||[]).length>0&&<div className="question-illustrations">{currentQuestion.question_media.slice().sort((a,b)=>(a.display_order||0)-(b.display_order||0)).map(media=><figure key={media.id}><img src={media.display_url||''} alt={media.alt_text||'Question illustration'}/>{media.caption&&<figcaption>{media.caption}</figcaption>}</figure>)}</div>}
+          <div className="answer-options">{(currentQuestion.question_options||[]).slice().sort((a,b)=>a.option_key.localeCompare(b.option_key)).map(opt=><button key={opt.id} className={'answer-option '+(answers[currentQuestion.id]===opt.id?'selected':'')} disabled={remaining<=0} onClick={()=>setAnswers(a=>({...a,[currentQuestion.id]:opt.id}))}><span className="option-key">{opt.option_key}</span><span>{opt.option_text}</span>{answers[currentQuestion.id]===opt.id&&<CheckCircle2 size={17}/>}</button>)}</div>
+        </article>}
+        <div className="test-actions"><button className="secondary" onClick={leaveTest}>Return to practice tests</button><div className="button-row"><button className="secondary" disabled={currentQuestionIndex===0} onClick={()=>setCurrentQuestionIndex(i=>Math.max(0,i-1))}>Previous</button>{currentQuestionIndex<orderedQuestions.length-1?<button className="primary" disabled={!currentQuestion||!answers[currentQuestion.id]||remaining<=0} onClick={()=>setCurrentQuestionIndex(i=>Math.min(orderedQuestions.length-1,i+1))}>Next question <ArrowRight size={16}/></button>:<button className="primary" disabled={submitting||remaining<=0||answered!==orderedQuestions.length} onClick={submitTest}>{submitting?'Submitting…':'Finish and submit'} <ArrowRight size={16}/></button>}</div></div>
       </section>}
       {result&&<section className="result-card"><div className="result-icon"><CheckCircle2 size={28}/></div><p className="eyebrow">TEST COMPLETED</p><h1>{result.passed?'Well done!':'Keep practising.'}</h1><div className="result-score">{Number(result.score_percent).toFixed(0)}<small>%</small></div><p className="muted">You answered {result.correct_answers} out of {result.total_questions} questions correctly.</p><span className={'tag '+(result.passed?'green':'amber')}>{result.passed?'Passed':'Not passed'}</span><div className="result-actions"><button className="primary" onClick={()=>{setResult(null);setReview([]);setAnswers({});refresh()}}>Back to practice tests <ArrowRight size={16}/></button><button className="secondary" onClick={()=>{setResult(null);setAnswers({});refresh()}}><RotateCcw size={15}/> Review library</button></div><div className="review-list"><h2>Answer review</h2>{review.map((item,i)=><article className="review-item" key={item.question_id}><div className="review-item-head"><b>Question {i+1}</b><span className={'tag '+(item.is_correct?'green':'amber')}>{item.is_correct?'Correct':'Incorrect'}</span></div><p>{item.prompt}</p><div className="review-answer"><small>Your answer</small><b>{item.selected_option||'Not answered'}</b></div>{!item.is_correct&&<div className="review-answer correct"><small>Correct answer</small><b>{item.correct_option||'Not available'}</b></div>}{item.explanation&&<p className="review-explanation">{item.explanation}</p>}</article>)}</div><p className="fine-print">Your result has been saved to your learner account.</p></section>}
     </main>
