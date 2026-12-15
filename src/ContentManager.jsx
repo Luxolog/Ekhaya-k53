@@ -2,7 +2,7 @@ import React,{useEffect,useState} from 'react';
 import TestPaperImport from './TestPaperImport';
 import {BookOpen,FilePlus2,ImagePlus,Library,Plus,ShieldCheck,Sparkles,Trash2,UploadCloud,X} from 'lucide-react';
 
-const blankOptions=()=>[{option_key:'A',option_text:'',is_correct:true},{option_key:'B',option_text:'',is_correct:false},{option_key:'C',option_text:'',is_correct:false}];
+const blankOptions=()=>[{option_key:'A',option_text:'',is_correct:false},{option_key:'B',option_text:'',is_correct:false},{option_key:'C',option_text:'',is_correct:false}];
 const IMAGE_TYPES=['image/jpeg','image/png','image/webp'];
 const MAX_IMAGE_BYTES=10*1024*1024;
 
