@@ -1,4 +1,5 @@
 import React,{useEffect,useState} from 'react';
+import TestPaperImport from './TestPaperImport';
 import {BookOpen,FilePlus2,ImagePlus,Library,Plus,ShieldCheck,Sparkles,Trash2,UploadCloud,X} from 'lucide-react';
 
 const blankOptions=()=>[{option_key:'A',option_text:'',is_correct:true},{option_key:'B',option_text:'',is_correct:false},{option_key:'C',option_text:'',is_correct:false},{option_key:'D',option_text:'',is_correct:false}];
@@ -14,7 +15,7 @@ export default function ContentManager({client}) {
  const [options,setOptions]=useState(blankOptions),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');
  const [aiTopic,setAiTopic]=useState(''),[aiInstruction,setAiInstruction]=useState(''),[aiBusy,setAiBusy]=useState(false),[aiNote,setAiNote]=useState('');
  const [batchCount,setBatchCount]=useState(5),[batchDrafts,setBatchDrafts]=useState([]),[batchProgress,setBatchProgress]=useState('');
- const [showImport,setShowImport]=useState(false),[importRows,setImportRows]=useState([]),[importFileName,setImportFileName]=useState(''),[importBusy,setImportBusy]=useState(false),[importReport,setImportReport]=useState('');
+ const [showImport,setShowImport]=useState(false),[showTestImport,setShowTestImport]=useState(false),[importRows,setImportRows]=useState([]),[importFileName,setImportFileName]=useState(''),[importBusy,setImportBusy]=useState(false),[importReport,setImportReport]=useState('');
  const [mediaQuestion,setMediaQuestion]=useState(null),[media,setMedia]=useState([]),[mediaBusy,setMediaBusy]=useState(false);
  const [imageFile,setImageFile]=useState(null),[imageFiles,setImageFiles]=useState([]),[imageAlt,setImageAlt]=useState(''),[imageCaption,setImageCaption]=useState('');
  const [searchText,setSearchText]=useState(''),[statusFilter,setStatusFilter]=useState('all'),[categoryFilter,setCategoryFilter]=useState('all'),[selectedQuestions,setSelectedQuestions]=useState([]),[editingQuestion,setEditingQuestion]=useState(null);
@@ -250,9 +251,10 @@ export default function ContentManager({client}) {
   setMedia(old=>old.filter(x=>x.id!==item.id));setMediaBusy(false);await load();
  }
  return <div className="page-content">
-  <div className="page-title"><div><p className="eyebrow">CENTRAL CONTENT</p><h1>Question bank</h1><p className="muted">Write questions yourself, use OpenAI for a first draft, and attach your own diagrams and road-sign images.</p></div><div className="button-row"><button className="secondary" onClick={()=>setShowImport(!showImport)}>Import CSV</button><button className="secondary" onClick={()=>setShowCategory(!showCategory)}><Plus size={16}/> Category</button><button className="primary" onClick={()=>setShowQuestion(!showQuestion)}><FilePlus2 size={16}/> Add question</button></div></div>
+  <div className="page-title"><div><p className="eyebrow">CENTRAL CONTENT</p><h1>Question bank</h1><p className="muted">Write questions yourself, use OpenAI for a first draft, and attach your own diagrams and road-sign images.</p></div><div className="button-row"><button className="secondary" onClick={()=>{setShowTestImport(v=>!v);setShowImport(false)}}><UploadCloud size={15}/> Import test PDF</button><button className="secondary" onClick={()=>setShowImport(!showImport)}>Import CSV</button><button className="secondary" onClick={()=>setShowCategory(!showCategory)}><Plus size={16}/> Category</button><button className="primary" onClick={()=>setShowQuestion(!showQuestion)}><FilePlus2 size={16}/> Add question</button></div></div>
   <div className="mini-stats"><div><b>{categories.length}</b><span>Categories</span></div><div><b>{questions.length}</b><span>Questions shown</span></div><div><b>{versions.length}</b><span>Content versions</span></div></div>
   {error&&<div className="notice error">{error}</div>}{notice&&<div className="notice success">{notice}</div>}
+  {showTestImport&&<TestPaperImport client={client} categories={categories} versions={versions} onImported={load} onClose={()=>setShowTestImport(false)}/>}
   {showImport&&<section className="surface csv-import-panel"><div className="section-heading"><div><p className="eyebrow">BULK QUESTION INTAKE</p><h2>Import question bank CSV</h2><p className="muted">Upload a CSV, validate every row and import approved-format content as drafts only.</p></div><button className="secondary" onClick={()=>{setShowImport(false);setImportRows([]);setImportReport('')}}>Close</button></div>
    <div className="csv-format-note"><b>Required columns</b><code>question_code,prompt,explanation,option_a,option_b,option_c,option_d,correct_option</code><small>correct_option must be A, B, C or D. Quote CSV fields containing commas or line breaks.</small></div>
    <label className="csv-file-picker">Choose CSV file<input type="file" accept=".csv,text/csv" onChange={e=>{const file=e.target.files?.[0];if(file)readImportFile(file)}}/></label>
