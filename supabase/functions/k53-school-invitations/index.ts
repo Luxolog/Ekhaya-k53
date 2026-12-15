@@ -38,21 +38,10 @@ Deno.serve(async(req:Request)=>{
   const token=String(body.token||"").trim();if(!/^[a-f0-9]{64}$/i.test(token))return reply({error:"Invitation link is invalid"},400);
   if(!actor.email_confirmed_at)return reply({error:"Verify your email address before accepting this invitation"},403);
   const tokenHash=await digest(token);
-  const {data:invite,error}=await admin.from("school_invitations").select("id,school_id,email,role,status,expires_at").eq("token_hash",tokenHash).maybeSingle();
-  if(error||!invite)return reply({error:"Invitation not found or already used"},404);
-  if(invite.email!==actor.email?.toLowerCase())return reply({error:"Sign in with the exact email address this invitation was sent to"},403);
-  if(invite.status!=="pending")return reply({error:"This invitation is no longer active"},409);
-  if(new Date(invite.expires_at).getTime()<=Date.now()){await admin.from("school_invitations").update({status:"expired"}).eq("id",invite.id);return reply({error:"This invitation has expired. Ask the school to send a new one."},410)}
-  const {data:school}=await admin.from("schools").select("id,status").eq("id",invite.school_id).maybeSingle();
-  if(!school||school.status!=="active")return reply({error:"This school workspace is not currently accepting members"},409);
-  const {data:existing}=await admin.from("school_memberships").select("id,role,status").eq("school_id",invite.school_id).eq("user_id",actor.id).maybeSingle();
-  if(existing&&existing.status==="active")return reply({error:"Your account is already an active member of this school"},409);
-  if(existing){return reply({error:"An existing school membership needs administrator review before this invitation can be accepted"},409)}
-  const {error:insertError}=await admin.from("school_memberships").insert({school_id:invite.school_id,user_id:actor.id,role:invite.role,status:"active"});
-  if(insertError)return reply({error:"Could not create school membership: "+insertError.message},500);
-  const {error:usedError}=await admin.from("school_invitations").update({status:"accepted",accepted_at:new Date().toISOString()}).eq("id",invite.id).eq("status","pending");
-  if(usedError){await admin.from("school_memberships").delete().eq("school_id",invite.school_id).eq("user_id",actor.id);return reply({error:"Could not complete invitation acceptance. Please retry."},500)}
-  return reply({accepted:true,school_id:invite.school_id,role:invite.role,message:"Invitation accepted. Your school workspace access is active."});
+  const {data:result,error:acceptError}=await admin.rpc("k53_accept_school_invitation",{p_token_hash:tokenHash,p_user_id:actor.id,p_user_email:(actor.email||"").toLowerCase()});
+  if(acceptError)return reply({error:"Invitation acceptance could not be completed. Please retry or contact the school administrator."},500);
+  if(!result?.accepted)return reply({error:result?.message||"Invitation could not be accepted"},result?.status||409);
+  return reply({accepted:true,school_id:result.school_id,role:result.role,message:"Invitation accepted. Your school workspace access is active."});
  }
  if(body.action==="revoke"){
   const id=body.invitation_id;if(!/^[0-9a-f-]{36}$/i.test(id||""))return reply({error:"Invalid invitation"},400);
