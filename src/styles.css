@@ -31,3 +31,12 @@
 .question-filters+.button-row{align-items:center;margin:0 0 12px}
 .question-filters+.button-row span{font-size:13px;color:var(--muted,#667085)}
 @media(max-width:700px){.question-filters{grid-template-columns:1fr}}
+
+/* K53 content quality controls */
+.learner-question-preview{margin-top:16px;padding:18px;border:1px solid var(--border,#d9dee7);border-radius:14px;background:var(--surface,#fff)}
+.learner-question-preview h3{font-size:1.1rem;line-height:1.5;margin:8px 0 16px}
+.learner-preview-options{display:grid;gap:9px}
+.learner-preview-options>div{display:flex;gap:12px;align-items:flex-start;padding:12px;border:1px solid var(--border,#d9dee7);border-radius:10px}
+.learner-preview-options>div b{display:grid;place-items:center;min-width:28px;height:28px;border-radius:50%;background:var(--surface-muted,#f1f3f6)}
+.learner-question-preview details{margin-top:12px;padding-top:10px;border-top:1px solid var(--border,#d9dee7)}
+.learner-question-preview summary{cursor:pointer;font-weight:600}
