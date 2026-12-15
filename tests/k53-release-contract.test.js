@@ -35,7 +35,7 @@ test("invitation storage keeps only token hashes and enforces single pending inv
   assert.match(migration, /token_hash text not null unique/);
   assert.match(migration, /where status='pending'/);
   assert.match(edge, /crypto\.subtle\.digest\("SHA-256"/);
-  assert.match(edge, /expires_at <= now\(\)/);
+  assert.match(edge, /lte\("expires_at",new Date\(\)\.toISOString\(\)\)/);
   assert.match(edge, /23505/);
 });
 
@@ -53,7 +53,7 @@ test("invitation acceptance is transactional, verified-email gated and service-r
 test("school invitation UI and auth callback preserve invitation acceptance flow", async () => {
   const app = await read("src/main.jsx");
   const ui = await read("src/SchoolInvitations.jsx");
-  assert.match(app, /searchParams\.get\('invite'\)/);
+  assert.match(app, /URLSearchParams\(window\.location\.search\)\.get\(["']invite["']\)/);
   assert.match(app, /emailRedirectTo:\s*window\.location\.origin \+ window\.location\.search/);
   assert.match(app, /k53-school-invitations/);
   assert.match(ui, /revoke/);
@@ -64,7 +64,7 @@ test("instructor data visibility is restricted to assigned learners", async () =
   const migration = await read("supabase/migrations/20261216110000_k53_instructor_learner_assignments.sql");
   const workspace = await read("src/InstructorWorkspace.jsx");
   assert.match(migration, /school_instructor_learners/);
-  assert.match(migration, /instructor.*assigned|assigned.*instructor/is);
+  assert.match(migration, /instructor_user_id[\s\S]*learner_user_id/);
   assert.match(workspace, /school_instructor_learners/);
-  assert.match(workspace, /learner_id/);
+  assert.match(workspace, /learner_user_id/);
 });
