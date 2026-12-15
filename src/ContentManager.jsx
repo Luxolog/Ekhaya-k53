@@ -80,6 +80,9 @@ export default function ContentManager({client}) {
   if(!versionId||!categoryId){setError('Choose a content version and category first.');return}
   setImportBusy(true);setError('');let success=0,failed=[];
   for(const r of valid){
+   const duplicateCheck=await client.rpc('k53_admin_find_question_duplicates',{p_prompt:r.prompt,p_question_code:r.question_code,p_exclude_question_id:null});
+   if(duplicateCheck.error){failed.push(r._row+': Duplicate check failed: '+duplicateCheck.error.message);continue;}
+   if((duplicateCheck.data||[]).length){failed.push(r._row+': Duplicate of existing question '+duplicateCheck.data[0].question_code);continue;}
    const {error}=await client.rpc('k53_admin_create_question',{p_content_version_id:versionId,p_category_id:categoryId,p_question_code:r.question_code,p_prompt:r.prompt,p_explanation:r.explanation,p_options:r._options});
    if(error)failed.push(r._row+': '+error.message);else success++;
   }
