@@ -36,7 +36,6 @@ Use only the actual approved application URL when configuring a hosted environme
 The first owner account is now provisioned:
 
 - Email: `luxolog@ekhayatech.co.za`
-- Auth user ID: `86fd2bd1-33c7-45ec-9460-9060b6ff9fc0`
 - Email verified: confirmed
 - Role: `platform_owner`
 
