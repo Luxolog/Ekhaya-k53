@@ -3,7 +3,7 @@
 Audit date: 2026-12-15
 Repository: `Luxolog/Ekhaya-k53`
 Branch: `foundation/supabase-central-k53`
-Latest audited commit: `969d391bd3325fabe4d1eac71c1f54d264f6585d`
+Latest audited baseline commit: `969d391bd3325fabe4d1eac71c1f54d264f6585d`
 Supabase project: `uokpkonbobxsmhfkdxug`
 
 ## Verified baseline
@@ -12,7 +12,7 @@ Supabase project: `uokpkonbobxsmhfkdxug`
 - GitHub K53 CI passed for `969d391bd3325fabe4d1eac71c1f54d264f6585d`.
 - GitHub security scanning passed for the same commit.
 - The connected project currently records 16 applied migrations.
-- The development branch contains 23 migration files.
+- The development branch now contains 25 migration files.
 - The connected project currently exposes one active Edge Function: `k53-ai-draft-question`.
 - The database currently has two schools, two school memberships, one content version, three categories, one question, four question options, zero test templates, zero sessions and zero submissions.
 - The private answer-key table has RLS enabled and is not exposed in the public table listing.
@@ -20,11 +20,11 @@ Supabase project: `uokpkonbobxsmhfkdxug`
 
 ## Migration reconciliation — open issue
 
-The 23 repository migration files comprise 15 foundation/content migrations and 8 additional school/assessment hardening migrations. The database history reports 16 applied migrations. The database history includes a separately named `restrict_platform_owner_bootstrap` migration, while the repository's foundation migration filenames do not provide a one-to-one filename/name match for every recorded migration (including `k53_rls_policy_lint_cleanup` versus `k53_policy_hardening`).
+The 25 repository migration files comprise 15 foundation/content migrations and 10 additional school/assessment/security hardening migrations. The database history reports 16 applied migrations. The database history includes a separately named `restrict_platform_owner_bootstrap` migration, while the repository's foundation migration filenames do not provide a one-to-one filename/name match for every recorded migration (including `k53_rls_policy_lint_cleanup` versus `k53_policy_hardening`).
 
 Do not infer that the repository and database histories are reconciled from counts alone. Before any migration execution, compare the SQL effects and schema state for every baseline migration, identify the extra historical migration, and prepare an explicit reconciliation map. No migration was applied during this audit.
 
-The eight repository migrations not represented in the database's 16-entry migration history are:
+The ten repository feature/security migrations not represented in the database's 16-entry migration history are:
 
 1. `20261216090000_k53_school_white_label.sql`
 2. `20261216093000_k53_school_test_assignments.sql`
@@ -35,35 +35,37 @@ The eight repository migrations not represented in the database's 16-entry migra
 7. `20261216160000_k53_test_template_release_hardening.sql`
 8. `20261216170000_k53_invitation_rpc_search_path.sql`
 
-These remain prepared in GitHub only. Their associated school tables/functions are not yet present in the live schema.
+These remain prepared in GitHub only. Their associated school tables/functions are not yet present in the live schema. One separately recorded database migration (`restrict_platform_owner_bootstrap`) has no standalone same-named file in the current repository; reconcile its effects against `20261215191000_k53_policy_hardening.sql` before any migration application.
 
 ## Security findings
 
 Supabase issue inspection reports:
 - One warning: leaked-password protection is disabled.
 - Twelve warnings for authenticated execution of SECURITY DEFINER functions. Database inspection confirms the listed functions have an empty search_path and EXECUTE for authenticated users; the project design uses internal platform-admin checks for privileged operations and learner/session ownership checks for learner operations. These warnings require documented per-function authorization review, not blanket revocation.
-- The existing live school policies still permit instructor-role access through broad school-role predicates in several directories/results policies. The branch migration `20261216110000_k53_instructor_learner_assignments.sql` is intended to narrow that access to explicitly assigned learners, but is not applied. Treat instructor data isolation as unverified on the live database until the migration is reviewed and released.
+- The existing live school policies still permit instructor-role access through broad school-role predicates in several directories/results policies. The branch migration `20261216110000_k53_instructor_learner_assignments.sql` is intended to narrow that access to explicitly assigned learners, but is not applied.
+- The live `authenticated` role currently has broad UPDATE column privileges on `schools` and `school_memberships`. The existing RLS policies allow school managers to update school status and membership roles. A school owner may therefore be able to self-activate a pending school or promote a membership through direct API calls. The branch migration `20261216181000_k53_school_membership_role_hardening.sql` removes those broad privileges, restricts membership role changes and moves school activation to a platform-admin-only RPC. This is a release-blocking live security finding until that migration is reviewed and applied.
 
 ## Milestone status
 
 | Milestone | Status | Evidence / blocker |
 |---|---|---|
-| 1. Database and security | In progress | Schema and advisors inspected; migration-history reconciliation and complete RPC/policy review remain. |
-| 2. School onboarding | In progress / blocked for live verification | UI and Edge Function code exist on branch; invitation, branding, assignment and email migrations/functions are not released. |
-| 3. Content and assessments | In progress | Authoring/import tools exist; live question bank contains only one placeholder question and no test templates. |
+| 1. Database and security | In progress / release blocked | Schema, RPCs, policies and advisors inspected; found live school status/role escalation permissions. Corrective migration is prepared but not applied. Migration-history reconciliation remains. |
+| 2. School onboarding | In progress / blocked for live verification | Added self-service pending school registration and owner access to branding/contact settings. Invitation, branding, assignment and email migrations/functions are not released. |
+| 3. Content and assessments | In progress | Added batch-unique PDF import references, persisted source page/answer confidence/review flags, and a draft-import RPC that permits an unknown answer key without auto-approval. Live question bank still contains only one placeholder question and no test templates. |
 | 4. End-to-end testing | Blocked | No verified published K53 content/test template; school workflows are not released. |
 | 5. Pilot preparation | Blocked | Depends on milestones 1–4 and approved release actions. |
 
 ## Required external configuration
 
 - `OPENAI_API_KEY` is required for AI-assisted question drafting/import; configuration has not been verified.
+- `K53_ALLOWED_ORIGINS` must be configured for the exact approved frontend origins before browser calls to the Edge Functions will work. The existing deployed `k53-ai-draft-question` still uses wildcard CORS; the development source now uses the shared allowlist, but deployment is not authorised.
 - `RESEND_API_KEY` is required for school email sending; configuration has not been verified.
 - School-specific DNS records and approved application origins must be configured before domain/email verification can be tested.
 - Leaked-password protection should be enabled in Supabase Auth settings after owner review.
 
 ## Guardrails observed
 
-No migrations were applied. No Edge Functions were deployed. No preview or production deployment was made. No school was activated. No production branch merge was made.
+No migrations were applied. No Edge Functions were deployed. No preview or production deployment was made. No school was activated. No production branch merge was made. The currently deployed `k53-ai-draft-question` function was inspected and its source was added to the development repository with the shared CORS allowlist; the deployed version remains unchanged.
 
 ## Next execution actions
 
