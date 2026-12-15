@@ -324,3 +324,11 @@ test("school invitations can send through Resend while retaining a manual-link f
   assert.ok(edge.includes("invite_url:inviteUrl"));
   assert.ok(edge.includes("share the secure link manually"));
 });
+
+
+test("school invitation UI displays backend email delivery status and manual fallback", async () => {
+  const ui = await read("src/SchoolInvitations.jsx");
+  assert.ok(ui.includes("setMessage(data.message||'Invitation created.')"));
+  assert.ok(ui.includes("If Resend email delivery is configured"));
+  assert.ok(ui.includes("<b>Secure invitation link</b>"));
+});
