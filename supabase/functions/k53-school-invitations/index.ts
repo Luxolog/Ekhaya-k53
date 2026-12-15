@@ -27,8 +27,8 @@ Deno.serve(async(req:Request)=>{
   if(!school||school.status!=="active")return reply({error:"School workspace must be active before invitations can be issued"},409);
    const {data:pending}=await admin.from("school_invitations").select("id").eq("school_id",schoolId).eq("email",email).eq("status","pending").gt("expires_at",new Date().toISOString()).maybeSingle();
   if(pending)return reply({error:"An active invitation already exists for this email address"},409);
-  const origin=String(body.origin||"").replace(/\/$/,"");
-  if(!/^https?:\/\//i.test(origin))return reply({error:"A valid application origin is required"},400);
+  const origin=(req.headers.get("Origin")||"").replace(/\/$/,"");
+  if(!/^https:\/\//i.test(origin)&&!/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin))return reply({error:"Invitation links must use the current secure application origin"},400);
   const token=hex(crypto.getRandomValues(new Uint8Array(32))),tokenHash=await digest(token);
   const {data:invite,error}=await admin.from("school_invitations").insert({school_id:schoolId,email,role,token_hash:tokenHash,created_by:actor.id}).select("id,email,role,expires_at").single();
   if(error)return reply({error:error.message},500);
