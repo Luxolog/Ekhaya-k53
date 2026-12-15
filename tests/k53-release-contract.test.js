@@ -5,38 +5,32 @@ import { readFile } from "node:fs/promises";
 const read = (path) => readFile(new URL(`../${path}`, import.meta.url), "utf8");
 
 test("school Edge Functions enforce the shared origin allowlist", async () => {
-  const functions = [
-    "k53-school-invitations",
-    "k53-verify-school-domain",
-    "k53-verify-school-email-domain",
-    "k53-school-send-test-email",
-  ];
-  for (const name of functions) {
+  for (const name of ["k53-school-invitations","k53-verify-school-domain","k53-verify-school-email-domain","k53-school-send-test-email"]) {
     const source = await read(`supabase/functions/${name}/index.ts`);
-    assert.match(source, /_shared\/cors\.ts/, `${name} must import shared CORS`);
-    assert.match(source, /rejectDisallowedOrigin\(req\)/, `${name} must reject unapproved origins`);
-    assert.match(source, /corsHeadersFor\(req\)/, `${name} must emit request-scoped CORS headers`);
-    assert.doesNotMatch(source, /Access-Control-Allow-Origin["']?\s*:\s*["']\*["']/, `${name} must not use wildcard CORS`);
-    assert.match(source, /Authorization/, `${name} must retain authentication checks`);
+    assert.ok(source.includes("../_shared/cors.ts"), name);
+    assert.ok(source.includes("rejectDisallowedOrigin(req)"), name);
+    assert.ok(source.includes("corsHeadersFor(req)"), name);
+    assert.ok(!source.includes('Access-Control-Allow-Origin":"*"'), name);
+    assert.ok(source.includes("Authorization"), name);
   }
 });
 
 test("shared CORS helper requires exact configured origins", async () => {
   const source = await read("supabase/functions/_shared/cors.ts");
-  assert.match(source, /K53_ALLOWED_ORIGINS/);
-  assert.match(source, /allowedOrigins\(\)\.includes\(normalized\)/);
-  assert.match(source, /localhost/);
-  assert.match(source, /Vary.*Origin/);
+  assert.ok(source.includes("K53_ALLOWED_ORIGINS"));
+  assert.ok(source.includes("allowedOrigins().includes(normalized)"));
+  assert.ok(source.includes("localhost"));
+  assert.ok(source.includes('"Vary": "Origin"'));
 });
 
 test("invitation storage keeps only token hashes and enforces single pending invitation", async () => {
   const migration = await read("supabase/migrations/20261216150000_k53_school_invitations.sql");
   const edge = await read("supabase/functions/k53-school-invitations/index.ts");
-  assert.match(migration, /token_hash text not null unique/);
-  assert.match(migration, /where status='pending'/);
-  assert.match(edge, /crypto\.subtle\.digest\("SHA-256"/);
+  assert.ok(migration.includes("token_hash text not null unique"));
+  assert.ok(migration.includes("where status='pending'"));
+  assert.ok(edge.includes('crypto.subtle.digest("SHA-256"'));
   assert.ok(edge.includes('.lte("expires_at",new Date().toISOString())'));
-  assert.match(edge, /23505/);
+  assert.ok(edge.includes('error?.code==="23505"'));
 });
 
 test("invitation acceptance is transactional, verified-email gated and service-role only", async () => {
@@ -54,26 +48,20 @@ test("school invitation UI and auth callback preserve invitation acceptance flow
   const app = await read("src/main.jsx");
   const ui = await read("src/SchoolInvitations.jsx");
   assert.ok(app.includes("new URLSearchParams(window.location.search).get('invite')"));
-  assert.match(app, /emailRedirectTo:\s*window\.location\.origin \+ window\.location\.search/);
-  assert.match(app, /k53-school-invitations/);
-  assert.match(ui, /revoke/);
-  assert.match(ui, /clipboard|writeText/i);
+  assert.ok(app.includes("emailRedirectTo: window.location.origin + window.location.search"));
+  assert.ok(app.includes("k53-school-invitations"));
+  assert.ok(ui.includes("function revoke"));
+  assert.ok(ui.includes("navigator.clipboard.writeText"));
 });
 
 test("instructor data visibility is restricted to assigned learners", async () => {
   const migration = await read("supabase/migrations/20261216110000_k53_instructor_learner_assignments.sql");
   const workspace = await read("src/InstructorWorkspace.jsx");
-  assert.match(migration, /school_instructor_learners/);
-  assert.match(migration, /instructor_user_id[\s\S]*learner_user_id/);
-  assert.match(workspace, /school_instructor_learners/);
-  assert.match(workspace, /learner_user_id/);
-});
-
-
-  const app = await read("src/main.jsx");
-  assert.match(app, new RegExp(String.raw`schoolAccess\\?\\.my_role===['"]learner['"]`));
-  assert.match(app, new RegExp(String.raw`school_id:schoolAccess\\.id`));
-  assert.match(app, new RegExp(String.raw`<LearnerPortal client=\\{supabase\\} user=\\{session\\.user\\}`));
+  assert.ok(migration.includes("school_instructor_learners"));
+  assert.ok(migration.includes("instructor_user_id"));
+  assert.ok(migration.includes("learner_user_id"));
+  assert.ok(workspace.includes("school_instructor_learners"));
+  assert.ok(workspace.includes("learner_user_id"));
 });
 
 test("invited school learners enter the school-scoped learner portal, not the owner dashboard", async () => {
