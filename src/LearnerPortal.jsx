@@ -36,7 +36,7 @@ export default function LearnerPortal({ client, user, onSignOut, branding }) {
       ? (assignedIds.length
         ? client.from('test_templates').select('id,code,title,description,duration_minutes,pass_mark_percent,test_template_questions(question_id,display_order,questions(id,prompt,explanation,question_options(id,option_key,option_text),question_media(id,storage_path,alt_text,caption,media_type,display_order)))').eq('status','published').in('id',assignedIds).order('title')
         : Promise.resolve({data:[],error:null}))
-      : client.from('test_templates').select('id,code,title,description,duration_minutes,pass_mark_percent,test_template_questions(question_id,display_order,questions(id,prompt,explanation,question_options(id,option_key,option_text)))').eq('status','published').order('title');
+      : client.from('test_templates').select('id,code,title,description,duration_minutes,pass_mark_percent,test_template_questions(question_id,display_order,questions(id,prompt,explanation,question_options(id,option_key,option_text),question_media(id,storage_path,alt_text,caption,media_type,display_order)))').eq('status','published').order('title');
     const [p,e,t]=await Promise.all([
       client.from('profiles').select('full_name').eq('id',user.id).maybeSingle(),
       client.from('learner_entitlements').select('plan_code,free_tests_granted,free_tests_used,paid_tests_quota,paid_tests_used,billing_period_end,entitlement_status').eq('user_id',user.id).maybeSingle(),
