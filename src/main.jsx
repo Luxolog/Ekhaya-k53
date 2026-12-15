@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
-  Activity, ArrowRight, BookOpen, Building2, CheckCircle2, ChevronRight,
+  Activity, ArrowRight, BookOpen, Building2, CheckCircle2, ChevronRight, ClipboardCheck,
   CircleHelp, Clock3, GraduationCap, LayoutDashboard, Library, LogOut,
   Menu, Plus, School, Settings, ShieldCheck, Users, X
 } from 'lucide-react';
@@ -9,11 +9,13 @@ import { isSupabaseConfigured, supabase } from './supabase';
 import './styles.css';
 import LearnerPortal from './LearnerPortal';
 import ContentManager from './ContentManager';
+import TestTemplateManager from './TestTemplateManager';
 
 const sections = [
   { id: 'overview', label: 'Overview', icon: LayoutDashboard },
   { id: 'schools', label: 'Driving schools', icon: Building2 },
   { id: 'content', label: 'Question bank', icon: Library },
+  { id: 'tests', label: 'Practice tests', icon: ClipboardCheck },
   { id: 'versions', label: 'Content versions', icon: BookOpen },
   { id: 'learners', label: 'Learners', icon: Users }
 ];
@@ -188,6 +190,7 @@ function App() {
     {section==='overview'&&<Overview stats={stats} email={session.user.email}/>}
     {section==='schools'&&<Schools client={supabase}/>}
     {section==='content'&&<ContentManager client={supabase}/>}
+    {section==='tests'&&<TestTemplateManager client={supabase}/>}
     {section==='versions'&&<Versions client={supabase}/>}
     {section==='learners'&&<Learners client={supabase}/>}
     <footer className="app-footer">Ekhaya Technologies · K53 Platform <span>Development workspace · Not a production deployment</span></footer>
