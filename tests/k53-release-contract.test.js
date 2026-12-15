@@ -70,3 +70,11 @@ test("invited school learners enter the school-scoped learner portal, not the ow
   assert.ok(app.includes("school_id:schoolAccess.id"));
   assert.ok(app.includes("<LearnerPortal client={supabase} user={session.user}"));
 });
+
+test("school owners with multiple workspaces can switch between them", async () => {
+  const app = await read("src/main.jsx");
+  assert.ok(app.includes("schoolChoices.length>1"));
+  assert.ok(app.includes('aria-label="Switch driving school"'));
+  assert.ok(app.includes(".order('created_at',{ascending:true})"));
+  assert.ok(!app.includes(".limit(1).maybeSingle()"));
+});
