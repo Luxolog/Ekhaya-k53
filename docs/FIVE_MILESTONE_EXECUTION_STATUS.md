@@ -182,7 +182,7 @@ The candidate source paper inspected for the content audit uses three answer opt
 
 The migration supersedes earlier fixed-four-option functions; no historical migration was edited. The new migration is prepared only and has not been applied to Supabase.
 
-The initial CI run for the intermediate PDF-only commit `6f66f73c79f04c918baa38fc831cf91c10d99b43` failed because two tests still asserted the old fixed-four-option contract. The tests were updated in `fb4ff882ed7d879e353dd5f51c53f3a1556465ae`; the latest full CI result for the branch must be checked before this work is considered verified.
+The initial CI run for the intermediate PDF-only commit `6f66f73c79f04c918baa38fc831cf91c10d99b43` failed because two tests still asserted the old fixed-four-option contract. The tests were updated. The latest code-bearing commit `882e29f618347aeab7c9b2de3531a53c99efd33a` passed 33/33 Node tests, the Vite production build, Deno type-checking of Edge Functions, and GitHub security scanning. Subsequent commits in this workstream are documentation-only.
 
 The repository now contains 28 migration files (15 baseline + 13 pending). No live migrations, Edge Functions or deployments were performed.
 
