@@ -93,3 +93,15 @@ Custom-domain DNS verification does not itself configure live routing or SSL. Ho
 - Verified school-domain sign-in now triggers idempotent learner enrolment into that school; existing owner/admin/instructor roles are never downgraded.
 - School workspaces can be activated or suspended from the platform administrator's Driving Schools area.
 - School learner libraries display only tests assigned to their school, and school test sessions are stamped with the school identifier.
+
+### School-specific email sending
+
+- School owners/admins can configure an independent sender name, sender address and reply-to address.
+- A DNS TXT challenge verifies that the school controls the sender's domain.
+- Outbound school email is designed to use the Ekhaya-managed Resend connection while preserving each school's verified sender identity. The platform key is held only in Supabase Edge Function secrets.
+- A test-send function checks that the domain is verified by Resend before sending a confirmation email to the configured sender address.
+- Each sender domain must pass both the platform ownership TXT check and Resend's SPF/DKIM verification. A school sender address cannot be used until both checks pass.
+- Required Edge Function secret: `RESEND_API_KEY`. It has not been configured or tested in the connected project.
+- Prepared migration (not applied): `20261216130000_k53_school_email_identity.sql`.
+- Prepared Edge Functions (not deployed): `k53-verify-school-email-domain` and `k53-school-send-test-email`.
+- This milestone does not yet switch Supabase Auth verification or password-reset emails to per-school senders. Those are Auth-wide hooks and require a separate tenant-aware email-routing design; ordinary school notifications and invitations can use the school sender after provider verification.
