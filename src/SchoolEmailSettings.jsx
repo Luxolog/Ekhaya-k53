@@ -1,0 +1,45 @@
+import React,{useEffect,useState} from 'react';
+import {Mail,Save,ShieldCheck,CheckCircle2} from 'lucide-react';
+
+const EMAIL=/^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/;
+export default function SchoolEmailSettings({client,school}){
+ const [settings,setSettings]=useState(null),[senderName,setSenderName]=useState(school.name),[senderEmail,setSenderEmail]=useState(''),[replyTo,setReplyTo]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState(''),[message,setMessage]=useState('');
+ useEffect(()=>{load()},[school.id]);
+ async function load(){
+  const {data,error}=await client.from('school_email_settings').select('*').eq('school_id',school.id).maybeSingle();
+  if(error){setError(error.message);return}
+  setSettings(data);
+  if(data){setSenderName(data.sender_name);setSenderEmail(data.sender_email);setReplyTo(data.reply_to_email||'')}
+ }
+ async function save(e){
+  e.preventDefault();setError('');setMessage('');
+  const name=senderName.trim(),email=senderEmail.trim().toLowerCase(),reply=replyTo.trim().toLowerCase()||null;
+  if(name.length<2){setError('Enter a sender name.');return}
+  if(!EMAIL.test(email)|| (reply&&!EMAIL.test(reply))){setError('Enter valid sender and reply-to email addresses.');return}
+  setBusy(true);
+  const {data:user}=await client.auth.getUser();
+  const payload={school_id:school.id,sender_name:name,sender_email:email,reply_to_email:reply,created_by:user.user.id};
+  const result=settings
+   ?await client.from('school_email_settings').update({sender_name:name,sender_email:email,reply_to_email:reply,provider_status:'pending'}).eq('school_id',school.id).select().single()
+   :await client.from('school_email_settings').insert(payload).select().single();
+  if(result.error)setError(result.error.message);
+  else{setSettings(result.data);setMessage('Sender identity saved. Verify the domain and connect an email provider before sending school emails.')}
+  setBusy(false);
+ }
+ return <section className="surface table-surface">
+  <div className="section-heading"><div><h2><Mail size={17}/> School email identity</h2><p className="muted">Use your school's own email address for invitations, learner notices and school correspondence.</p></div><span className={'tag '+(settings?.domain_verified_at?'green':'amber')}>{settings?.domain_verified_at?'Domain ownership verified':'Not verified'}</span></div>
+  <form className="form-grid" onSubmit={save}>
+   <label>Sender name<input required maxLength={100} value={senderName} onChange={e=>setSenderName(e.target.value)} placeholder={school.name}/></label>
+   <label>School sender email<input required type="email" value={senderEmail} onChange={e=>setSenderEmail(e.target.value)} placeholder="admin@yourdrivingschool.co.za"/></label>
+   <label>Reply-to email<input type="email" value={replyTo} onChange={e=>setReplyTo(e.target.value)} placeholder="Optional; defaults to sender email"/></label>
+   <div className="form-actions"><button className="primary" disabled={busy}><Save size={15}/>{busy?'Saving…':'Save email identity'}</button></div>
+  </form>
+  {settings&&<div className="dns-instructions">
+   <p><ShieldCheck size={15}/> Add this TXT record to prove control of the sender's email domain:</p>
+   <div><small>HOST / NAME</small><code>_ekhaya-k53-mail</code></div>
+   <div><small>VALUE</small><code>{settings.verification_token}</code></div>
+   {settings.domain_verified_at?<p className="domain-verified"><CheckCircle2 size={15}/> Domain ownership verified. Outbound delivery still requires the email provider's SPF/DKIM records and connection.</p>:<p className="muted">Domain verification and email-provider connection are separate steps. No email will be sent until both are completed.</p>}
+  </div>}
+  <p className="fine-print">Email provider passwords and API keys are never stored in this settings table. Each school's sender identity is isolated to its own workspace.</p>
+ </section>;
+}
