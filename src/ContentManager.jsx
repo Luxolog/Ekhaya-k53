@@ -46,9 +46,12 @@ export default function ContentManager({client}) {
   return rows.map((cells,index)=>{const obj={};headers.forEach((h,i)=>obj[h]=(cells[i]||'').trim());return {...obj,_row:index+2}});
  }
  function validateImportRows(rows){
+  const seen=new Set();
   return rows.map(r=>{const key=(r.correct_option||r.correct_answer||'').toUpperCase().replace('OPTION ','').trim();
    const options=['a','b','c','d'].map(k=>({option_key:k.toUpperCase(),option_text:r['option_'+k]||r[k]||'',is_correct:key===k.toUpperCase()}));
-   const errors=[];
+   const errors=[];const normalizedCode=(r.question_code||'').toUpperCase();
+   if(normalizedCode&&seen.has(normalizedCode))errors.push('Duplicate question_code in this CSV');
+   if(normalizedCode)seen.add(normalizedCode);
    if(!r.question_code)errors.push('Missing question_code');
    if(!r.prompt)errors.push('Missing prompt');
    if(!r.explanation)errors.push('Missing explanation');
@@ -59,7 +62,7 @@ export default function ContentManager({client}) {
  }
  async function readImportFile(file){
   setImportFileName(file.name);setImportReport('');setError('');
-  try{const rows=parseCsv(await file.text());if(!rows.length)throw new Error('CSV is empty or has no data rows.');
+  try{const rows=parseCsv(await file.text());if(!rows.length)throw new Error('CSV is empty or has no data rows.');if(rows.length>200)throw new Error('Maximum 200 question rows per import. Split larger files into smaller CSVs.');
    const required=['question_code','prompt','explanation','option_a','option_b','option_c','option_d','correct_option'];
    const headers=Object.keys(rows[0]);const missing=required.filter(h=>!headers.includes(h));
    if(missing.length)throw new Error('Missing CSV columns: '+missing.join(', '));
