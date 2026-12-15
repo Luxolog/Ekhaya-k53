@@ -114,7 +114,7 @@ Custom-domain DNS verification does not itself configure live routing or SSL. Ho
 - Invitations expire after seven days and can be revoked while pending.
 - Acceptance requires a verified Supabase account whose email exactly matches the invited address.
 - Acceptance is performed by a database transaction that locks the invitation row, creates the membership and marks the invitation accepted atomically. Concurrent or repeated acceptance cannot consume the same invitation twice.
-- Invitation links are currently shared manually; automatic invitation email delivery is not enabled.
+- The development Edge Function supports optional Resend invitation emails using `RESEND_API_KEY` and `K53_PLATFORM_FROM_EMAIL` (default sender: `support@ekhayatech.co.za`). Until the function is deployed and the sender is verified, invitations remain link-only with a manual-share fallback.
 - Prepared migrations (not applied): `20261216150000_k53_school_invitations.sql`, `20261216153000_k53_atomic_invitation_acceptance.sql`.
 - Prepared Edge Function (not deployed): `k53-school-invitations` (keep JWT verification enabled).
 - The signup verification redirect preserves the invitation query string so the invite can be accepted after the user verifies their email and signs in.
