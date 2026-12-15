@@ -105,3 +105,17 @@ Custom-domain DNS verification does not itself configure live routing or SSL. Ho
 - Prepared migration (not applied): `20261216130000_k53_school_email_identity.sql`.
 - Prepared Edge Functions (not deployed): `k53-verify-school-email-domain` and `k53-school-send-test-email`.
 - This milestone does not yet switch Supabase Auth verification or password-reset emails to per-school senders. Those are Auth-wide hooks and require a separate tenant-aware email-routing design; ordinary school notifications and invitations can use the school sender after provider verification.
+
+
+### School invitations
+
+- School owners/admins can issue invitations for school admins, instructors and learners.
+- Invitation tokens are random, single-use values; only SHA-256 token hashes are stored in the database.
+- Invitations expire after seven days and can be revoked while pending.
+- Acceptance requires a verified Supabase account whose email exactly matches the invited address.
+- Acceptance is performed by a database transaction that locks the invitation row, creates the membership and marks the invitation accepted atomically. Concurrent or repeated acceptance cannot consume the same invitation twice.
+- Invitation links are currently shared manually; automatic invitation email delivery is not enabled.
+- Prepared migrations (not applied): `20261216150000_k53_school_invitations.sql`, `20261216153000_k53_atomic_invitation_acceptance.sql`.
+- Prepared Edge Function (not deployed): `k53-school-invitations` (keep JWT verification enabled).
+- The signup verification redirect preserves the invitation query string so the invite can be accepted after the user verifies their email and signs in.
+- Live end-to-end invitation testing requires the migrations and Edge Function to be applied/deployed in an approved release. No live changes or deployments have been performed.
