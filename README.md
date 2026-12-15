@@ -49,7 +49,7 @@ See [Local Setup and First Owner Bootstrap](docs/LOCAL_SETUP_AND_OWNER_BOOTSTRAP
 
 - Verified K53 question bank and diagrams import.
 - Test content source audit and licensing confirmation.
-- Driving-school owner and instructor workspace UI, learner enrolment and invitations.
+- Live school onboarding, invitations and instructor access integration tests (prepared code and migrations are awaiting the approved release).
 - Expanded test template authoring and end-to-end learner history.
 - Google Play Billing and server-side subscription verification.
 - Android packaging, device QA and signed release preparation.
@@ -119,3 +119,11 @@ Custom-domain DNS verification does not itself configure live routing or SSL. Ho
 - Prepared Edge Function (not deployed): `k53-school-invitations` (keep JWT verification enabled).
 - The signup verification redirect preserves the invitation query string so the invite can be accepted after the user verifies their email and signs in.
 - Live end-to-end invitation testing requires the migrations and Edge Function to be applied/deployed in an approved release. No live changes or deployments have been performed.
+
+### Release readiness notes
+
+- School invitation creation returns a conflict response when concurrent requests collide on the pending-invitation uniqueness constraint.
+- Expired pending invitations are transitioned to `expired` before a replacement invitation is issued.
+- Instructor directory/profile reads are restricted to explicitly assigned learners; school managers and platform administrators retain their management scope.
+- The school invitation, school-domain verification and school-email Edge Functions still use permissive CORS headers in this development branch. Before deployment, configure an explicit `K53_ALLOWED_ORIGINS` allowlist for the actual application origins and update each function to enforce it. Do not guess or substitute production domains.
+- CI and repository security scanning passed for commit `268766e` before the next changes; rerun both after any subsequent code changes.
