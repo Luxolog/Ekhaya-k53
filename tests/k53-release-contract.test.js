@@ -242,3 +242,17 @@ test("instructors can read assessment sessions and answers only for explicitly a
   assert.ok(migration.includes("private.can_manage_school(school_id)"));
   assert.ok(migration.includes("private.is_platform_admin()"));
 });
+
+
+test("CSV question imports allow missing answer keys and preserve source provenance as drafts", async () => {
+  const manager = await read("src/ContentManager.jsx");
+  const importFn = manager.slice(manager.indexOf("async function importQuestions"), manager.indexOf("async function downloadFailedRows"));
+  assert.ok(manager.includes("const required=['question_code','prompt','option_a','option_b','option_c','option_d']"));
+  assert.ok(manager.includes("if(key&&!['A','B','C','D'].includes(key))"));
+  assert.ok(manager.includes("_needsAnswerReview:!key"));
+  assert.ok(importFn.includes("k53_admin_create_imported_question_draft"));
+  assert.ok(importFn.includes("p_correct_option_key:r._correct_option_key"));
+  assert.ok(importFn.includes("p_source_reference:sourceReference"));
+  assert.ok(importFn.includes("p_explanation:r.explanation?.trim()||null"));
+  assert.ok(manager.includes("Leave correct_option blank when the source does not clearly identify the answer"));
+});
