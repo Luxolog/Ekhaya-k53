@@ -201,6 +201,7 @@ export default function ContentManager({client}) {
   setBusy(false);
  }
  async function publishVersion(id){
+  if(!confirm('Publish this content version? Confirm that all questions, answer keys and media have been reviewed.'))return;
   setBusy(true);setError('');setNotice('');
   const {error}=await client.rpc('k53_admin_publish_content_version',{p_version_id:id});
   if(error)setError(error.message);else{setNotice('Content version published.');await load()}
