@@ -134,9 +134,9 @@ test("service-role invitation acceptance RPC pins an empty search path", async (
 
 test("school email sender trigger uses valid dollar quoting and schema-qualified pgcrypto", async () => {
   const migration = await read("supabase/migrations/20261216130000_k53_school_email_identity.sql");
-  assert.ok(migration.includes("as $$\\nbegin"));
+  assert.match(migration, /as \\$\\$\\s+begin/);
   assert.ok(migration.includes("extensions.gen_random_bytes(18)"));
-  assert.ok(migration.includes("\\n$$;"));
+  assert.match(migration, /\\$\\$;\\s*drop trigger/);
   assert.ok(!migration.includes("as $\\nbegin"));
 });
 
@@ -170,8 +170,8 @@ test("PDF imports use unique batch-scoped codes and preserve source page provena
 test("imported question drafts permit an unverified answer key but never auto-approve", async () => {
   const migration = await read("supabase/migrations/20261216180000_k53_imported_question_drafts.sql");
   assert.ok(migration.includes("p_correct_option_key text"));
-  assert.ok(migration.includes("status,'draft'"));
-  assert.ok(migration.includes("if p_correct_option_key is not null then"));
+  assert.ok(migration.includes("'draft',auth.uid()"));
+  assert.ok(migration.includes("if v_correct_key is not null then"));
   assert.ok(migration.includes("private.question_answer_keys"));
   assert.ok(migration.includes("revoke all on function public.k53_admin_create_imported_question_draft"));
 });
