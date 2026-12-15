@@ -20,6 +20,27 @@ create table if not exists public.school_email_settings (
   constraint school_email_sender_name_length check (length(trim(sender_name)) between 2 and 100)
 );
 alter table public.school_email_settings enable row level security;
+
+create or replace function private.k53_reset_school_email_verification_on_sender_change()
+returns trigger
+language plpgsql
+set search_path = ''
+as $
+begin
+  if split_part(old.sender_email, '@', 2) is distinct from split_part(new.sender_email, '@', 2) then
+    new.verification_token := 'ekhaya-k53-mail=' || encode(gen_random_bytes(18), 'hex');
+    new.domain_verified_at := null;
+    new.provider_status := 'pending';
+  end if;
+  new.updated_at := now();
+  return new;
+end;
+$;
+
+drop trigger if exists k53_school_email_sender_change on public.school_email_settings;
+create trigger k53_school_email_sender_change
+before update of sender_email on public.school_email_settings
+for each row execute function private.k53_reset_school_email_verification_on_sender_change();
 drop policy if exists school_email_settings_manager_read on public.school_email_settings;
 create policy school_email_settings_manager_read on public.school_email_settings
 for select to authenticated using (private.can_manage_school(school_id) or private.is_platform_admin());
