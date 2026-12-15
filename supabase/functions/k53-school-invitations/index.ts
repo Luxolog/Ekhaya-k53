@@ -5,8 +5,8 @@ const reply=(req:Request,body:unknown,status=200)=>new Response(JSON.stringify(b
 const hex=(bytes:Uint8Array)=>Array.from(bytes).map(b=>b.toString(16).padStart(2,"0")).join("");
 async function digest(value:string){return hex(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(value))))}
 Deno.serve(async(req:Request)=>{
- if(req.method==="OPTIONS")return new Response("ok",{headers:corsHeadersFor(req)});
  if(rejectDisallowedOrigin(req))return reply(req,{error:"Origin is not allowed"},403);
+ if(req.method==="OPTIONS")return new Response("ok",{headers:corsHeadersFor(req)});
  if(req.method!=="POST")return reply(req,{error:"Method not allowed"},405);
  const auth=req.headers.get("Authorization");if(!auth?.startsWith("Bearer "))return reply(req,{error:"Authentication required"},401);
  const url=Deno.env.get("SUPABASE_URL"),anon=Deno.env.get("SUPABASE_ANON_KEY"),service=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
