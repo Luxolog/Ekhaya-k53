@@ -118,3 +118,15 @@ test("instructor workspace fetches only assignments for the signed-in instructor
   assert.ok(workspace.includes("const ids=rows.map(x=>x.learner_user_id)"));
   assert.ok(workspace.includes(".eq('test_sessions.school_id',school.id)"));
 });
+
+
+test("invitation revocation reports concurrent acceptance instead of false success", async () => {
+  const edge = await read("supabase/functions/k53-school-invitations/index.ts");
+  assert.ok(edge.includes('.eq("id",id).eq("status","pending").select("id").maybeSingle()'));
+  assert.ok(edge.includes("if(!revoked)return reply(req,{error:\"Invitation is no longer pending and could not be revoked.\",},409)") || edge.includes("if(!revoked)return reply(req,{error:\"Invitation is no longer pending and could not be revoked.\"},409)"));
+});
+
+test("service-role invitation acceptance RPC pins an empty search path", async () => {
+  const migration = await read("supabase/migrations/20261216170000_k53_invitation_rpc_search_path.sql");
+  assert.match(migration, /alter function public\.k53_accept_school_invitation\(text,uuid,text\) set search_path = ''/i);
+});
