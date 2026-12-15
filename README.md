@@ -89,3 +89,7 @@ Prepared Edge Function (not deployed):
 - `k53-verify-school-domain` (JWT verification remains enabled).
 
 Custom-domain DNS verification does not itself configure live routing or SSL. Hosting-provider domain registration, routing and certificate issuance remain separate release tasks. No database migrations, Edge Function deployments, preview deployments or production deployments have been performed as part of this work.
+
+- Verified school-domain sign-in now triggers idempotent learner enrolment into that school; existing owner/admin/instructor roles are never downgraded.
+- School workspaces can be activated or suspended from the platform administrator's Driving Schools area.
+- School learner libraries display only tests assigned to their school, and school test sessions are stamped with the school identifier.
