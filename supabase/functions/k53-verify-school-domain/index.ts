@@ -2,7 +2,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { corsHeadersFor, rejectDisallowedOrigin } from "../_shared/cors.ts";
 
-function json(req, req: Request, body: unknown, status = 200) {
+function json(req: Request, body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
     status,
     headers: { ...corsHeadersFor(req), "Content-Type": "application/json" },
@@ -11,7 +11,7 @@ function json(req, req: Request, body: unknown, status = 200) {
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeadersFor(req) });
-  if (rejectDisallowedOrigin(req)) return json(req, req, { error: "Origin is not allowed" }, 403);
+  if (rejectDisallowedOrigin(req)) return json(req, { error: "Origin is not allowed" }, 403);
   if (req.method !== "POST") return json(req, { error: "Method not allowed" }, 405);
 
   const authHeader = req.headers.get("Authorization");
