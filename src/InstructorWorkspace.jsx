@@ -11,7 +11,7 @@ export default function InstructorWorkspace({client,school,user}){
   if(rows.length){const {data:p,error:pe}=await client.from('profiles').select('id,full_name').in('id',rows.map(x=>x.learner_user_id));if(pe)setError(pe.message);names=new Map((p||[]).map(x=>[x.id,x.full_name]))}
   setAssignments(rows.map(x=>({...x,full_name:names.get(x.learner_user_id)||'Learner'})));
   const ids=rows.map(x=>x.learner_user_id);
-  if(ids.length){const {data:r,error:re}=await client.from('test_submissions').select('id,learner_user_id,total_questions,correct_answers,score_percent,passed,completed_at').in('learner_user_id',ids).order('completed_at',{ascending:false}).limit(200);if(re)setError(re.message);setResults(r||[])}else setResults([]);
+  if(ids.length){const {data:r,error:re}=await client.from('test_submissions').select('id,learner_user_id,total_questions,correct_answers,score_percent,passed,completed_at,test_sessions!inner(school_id)').in('learner_user_id',ids).eq('test_sessions.school_id',school.id).order('completed_at',{ascending:false}).limit(200);if(re)setError(re.message);setResults(r||[])}else setResults([]);
   setLoading(false);
  }
  useEffect(()=>{load()},[school.id,user.id]);
