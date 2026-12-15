@@ -58,8 +58,9 @@ Deno.serve(async(req:Request)=>{
   ]);
   if(!["school_owner","school_admin"].includes(member?.role||"")&&!(roles||[]).some((r:any)=>["platform_owner","content_admin","support_admin"].includes(r.role)))return reply(req,{error:"Not permitted"},403);
   if(inv.status!=="pending")return reply(req,{error:"Only pending invitations can be revoked"},409);
-  const {error}=await admin.from("school_invitations").update({status:"revoked",revoked_at:new Date().toISOString()}).eq("id",id).eq("status","pending");
-  if(error)return reply(req,{error:error.message},500);
+  const {data:revoked,error}=await admin.from("school_invitations").update({status:"revoked",revoked_at:new Date().toISOString()}).eq("id",id).eq("status","pending").select("id").maybeSingle();
+  if(error)return reply(req,{error:"Invitation could not be revoked. Please retry."},500);
+  if(!revoked)return reply(req,{error:"Invitation is no longer pending and could not be revoked."},409);
   return reply(req,{revoked:true});
  }
  return reply(req,{error:"Unknown action"},400);
