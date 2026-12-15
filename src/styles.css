@@ -24,3 +24,10 @@
 @media(max-width:650px){.batch-draft-item{align-items:flex-start;flex-direction:column}.batch-draft-item button{align-self:flex-start}.batch-count-label{padding:4px 0}}
 
 .csv-import-panel{display:grid;gap:14px;margin-bottom:18px}.csv-import-panel .section-heading{align-items:flex-start}.csv-import-panel .section-heading h2{font-size:18px;margin-bottom:5px}.csv-import-panel .section-heading .muted{font-size:10px}.csv-format-note{display:grid;gap:7px;padding:13px;background:#f5f8fb;border:1px solid var(--line);border-radius:10px}.csv-format-note b{font-size:10px}.csv-format-note code{white-space:normal;overflow-wrap:anywhere;font-size:10px;color:#167b5b}.csv-format-note small{font-size:9px;color:#8190a0}.csv-file-picker{display:flex;align-items:center;gap:10px;font-size:11px;font-weight:700}.csv-file-picker input{font-size:10px}.csv-preview-summary{display:flex;gap:8px;flex-wrap:wrap}.csv-preview-summary span{font-size:9px;padding:6px 9px;background:#f0f4f7;border-radius:7px;color:#53657a}.csv-preview-table{max-height:340px;overflow:auto}.csv-preview-table table{min-width:760px}.csv-preview-table td:nth-child(3){max-width:340px;white-space:normal;line-height:1.45}.csv-preview-table .tag{white-space:normal;display:inline-block;line-height:1.4}
+
+
+.question-filters{display:grid;grid-template-columns:minmax(220px,2fr) minmax(140px,1fr) minmax(160px,1fr);gap:10px;margin:14px 0}
+.question-filters input,.question-filters select{width:100%;min-width:0}
+.question-filters+.button-row{align-items:center;margin:0 0 12px}
+.question-filters+.button-row span{font-size:13px;color:var(--muted,#667085)}
+@media(max-width:700px){.question-filters{grid-template-columns:1fr}}
