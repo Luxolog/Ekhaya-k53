@@ -91,3 +91,30 @@ test("practice test release gate validates complete questions and category/versi
   assert.ok(migration.includes("nullif(trim(v_template.code),'') is null"));
   assert.ok(migration.includes("count(*) from private.question_answer_keys ak where ak.question_id=q.id and ak.is_correct)=1"));
 });
+
+
+test("school dashboards explicitly scope learner results to the selected school", async () => {
+  const dashboard = await read("src/SchoolDashboard.jsx");
+  const instructor = await read("src/InstructorWorkspace.jsx");
+  assert.ok(dashboard.includes("test_sessions!inner(school_id)"));
+  assert.ok(dashboard.includes(".eq('test_sessions.school_id',school.id)"));
+  assert.ok(instructor.includes("test_sessions!inner(school_id)"));
+  assert.ok(instructor.includes(".eq('test_sessions.school_id',school.id)"));
+});
+
+test("school invitation acceptance cannot grant access before email verification", async () => {
+  const edge = await read("supabase/functions/k53-school-invitations/index.ts");
+  const rpc = await read("supabase/migrations/20261216153000_k53_atomic_invitation_acceptance.sql");
+  assert.ok(edge.includes("if(!actor.email_confirmed_at)"));
+  assert.ok(rpc.includes("email_confirmed_at is not null"));
+  assert.ok(rpc.includes("for update"));
+  assert.ok(rpc.includes("v_school_status is distinct from 'active'"));
+});
+
+test("instructor workspace fetches only assignments for the signed-in instructor and selected school", async () => {
+  const workspace = await read("src/InstructorWorkspace.jsx");
+  assert.ok(workspace.includes(".eq('school_id',school.id)"));
+  assert.ok(workspace.includes(".eq('instructor_user_id',user.id)"));
+  assert.ok(workspace.includes("const ids=rows.map(x=>x.learner_user_id)"));
+  assert.ok(workspace.includes(".eq('test_sessions.school_id',school.id)"));
+});
