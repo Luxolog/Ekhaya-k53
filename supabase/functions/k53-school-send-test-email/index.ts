@@ -16,7 +16,7 @@ Deno.serve(async(req:Request)=>{
  const admin=createClient(url,service,{auth:{persistSession:false}});
  const {data:authData,error:authError}=await user.auth.getUser();
  if(authError||!authData.user)return json(req, {error:"Session is invalid or expired"},401);
- let body:{settings_id?:string};try{body=await req.json(), )}catch{return json(req, {error:"Invalid request body"},400)}
+ let body:{settings_id?:string};try{body=await req.json()}catch{return json(req, {error:"Invalid request body"},400)}
  if(!body.settings_id||!/^[0-9a-f-]{36}$/i.test(body.settings_id))return json(req, {error:"A valid email settings record is required"},400);
  const {data:row,error}=await user.from("school_email_settings").select("id,school_id,sender_name,sender_email,reply_to_email,domain_verified_at").eq("id",body.settings_id).maybeSingle();
  if(error||!row)return json(req, {error:"Email settings not found or access denied"},404);
@@ -31,7 +31,7 @@ Deno.serve(async(req:Request)=>{
  let domainsResponse:Response;
  try{domainsResponse=await fetch("https://api.resend.com/domains",{headers:{Authorization:"Bearer "+resendKey}})}catch{return json(req, {error:"Could not reach the email provider. Try again later."},502)}
  if(!domainsResponse.ok)return json(req, {error:"The email provider rejected its API credentials or request. Check the RESEND_API_KEY secret."},502);
- const domainsPayload=await domainsResponse.json(req, { error: "Invalid request body" }, 400);
+ const domainsPayload=await domainsResponse.json();
  const verified=(domainsPayload.data||[]).some((d:{name?:string,status?:string})=>d.name?.toLowerCase()===domain&&d.status==="verified");
  if(!verified)return json(req, {error:"The sender domain is not yet verified by the email provider. Add the provider's SPF/DKIM DNS records and verify it in Resend first."},409);
  const from=row.sender_name+" <"+row.sender_email+">";
@@ -43,7 +43,7 @@ Deno.serve(async(req:Request)=>{
    html:"<div style=\"font-family:Arial,sans-serif;max-width:560px;margin:auto;color:#17283e\"><h2>Email setup successful</h2><p>This is a test message confirming that <strong>"+row.sender_name.replace(/[&<>"]/g,"")+" </strong> can send from "+row.sender_email.replace(/[&<>"]/g,"")+".</p><p>Your school can now use this verified sender identity for supported school communications.</p><p style=\"color:#718096;font-size:12px\">Powered by Ekhaya K53.</p></div>"
   })});
  }catch{return json(req, {error:"Could not contact the email provider. Please retry."},502)}
- const sendPayload=await sendResponse.json(req, { error: "Invalid request body" }, 400).catch(()=>({}));
+ const sendPayload=await sendResponse.json().catch(()=>({}));
  if(!sendResponse.ok)return json(req, {error:sendPayload.message||"The provider could not send the test email."},502);
  const now=new Date().toISOString();
  const {error:saveError}=await admin.from("school_email_settings").update({provider_status:"connected",updated_at:now}).eq("id",row.id).eq("school_id",row.school_id);
