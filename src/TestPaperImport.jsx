@@ -34,8 +34,8 @@ export default function TestPaperImport({ client, categories, versions, onImport
       if (!data?.questions?.length) throw new Error(data?.error || 'No questions were extracted.');
       setTitle(data.document_title || selected.name);
       setImportBatchCode('IMP-' + crypto.randomUUID().replace(/-/g, '').slice(0, 8).toUpperCase());
-      setRows(data.questions.map((q, i) => ({ ...q, id: 'extract-' + i, selected: true, correct: q.correct_option || '', options: q.options || [] })));
-      setMessage('OpenAI extracted ' + data.questions.length + ' question(s). Review every red-highlighted answer before saving.');
+      setRows(data.questions.map((q, i) => ({ ...q, id: 'extract-' + i, selected: true, correct: '', options: q.options || [] })));
+      setMessage('OpenAI extracted ' + data.questions.length + ' question(s). Answer keys are intentionally left blank; verify them independently in the question bank before approval.');
     } catch (e) { setError(e.message || 'Unable to extract this PDF.'); }
     finally { setBusy(false); }
   }
@@ -75,15 +75,15 @@ export default function TestPaperImport({ client, categories, versions, onImport
   }
 
   return <section className="surface csv-import-panel">
-    <div className="section-heading"><div><p className="eyebrow">OPENAI TEST PAPER IMPORT</p><h2>Upload a marked test paper</h2><p className="muted">OpenAI reads the PDF, extracts questions and options, and identifies answers highlighted red.</p></div><button className="secondary" type="button" onClick={onClose}><X size={15}/> Close</button></div>
-    <div className="csv-format-note"><b>Import rules</b><small>PDF only · Maximum 15 MB · up to 200 questions · all imported questions are drafts until you review and approve them.</small></div>
+    <div className="section-heading"><div><p className="eyebrow">OPENAI TEST PAPER IMPORT</p><h2>Upload a K53 test paper</h2><p className="muted">OpenAI reads the PDF and extracts question wording, answer options and source references. It does not determine or import correct answers.</p></div><button className="secondary" type="button" onClick={onClose}><X size={15}/> Close</button></div>
+    <div className="csv-format-note"><b>Import rules</b><small>PDF only · Maximum 15 MB · up to 200 questions · imported answer keys remain blank · all questions stay drafts until independently reviewed and approved.</small></div>
     <div className="form-grid">
       <label>Content version<select value={versionId} onChange={e => setVersionId(e.target.value)}><option value="">Choose draft version</option>{versions.filter(v => ['draft','review'].includes(v.status)).map(v => <option key={v.id} value={v.id}>{v.title}</option>)}</select></label>
       <label>Question category<select value={categoryId} onChange={e => setCategoryId(e.target.value)}><option value="">Choose category</option>{categories.filter(c => c.is_active).map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
     </div>
-    <label className="csv-file-picker"><UploadCloud size={18}/> Choose marked test PDF<input type="file" accept="application/pdf,.pdf" onChange={e => extract(e.target.files?.[0])}/></label>
+    <label className="csv-file-picker"><UploadCloud size={18}/> Choose test paper PDF<input type="file" accept="application/pdf,.pdf" onChange={e => extract(e.target.files?.[0])}/></label>
     {file && <p className="muted">Selected: {file.name}</p>}
-    {busy && <div className="notice">OpenAI is examining the PDF pages, question text, diagrams and red answer highlights…</div>}
+    {busy && <div className="notice">OpenAI is examining the PDF pages, question text, diagrams and source references…</div>}
     {error && <div className="notice error">{error}</div>}
     {message && <div className="notice success">{message}</div>}
     {rows.length > 0 && <><div className="section-heading"><h3>{title}</h3><span className="tag">{rows.filter(q => q.selected).length} selected / {rows.length}</span></div>
@@ -91,7 +91,7 @@ export default function TestPaperImport({ client, categories, versions, onImport
         <div className="section-heading"><label className="correct-choice"><input type="checkbox" checked={q.selected} onChange={e => change(q.id, 'selected', e.target.checked)}/> Question {q.question_number}</label><span className={'tag ' + (q.answer_key_confidence === 'high' ? 'green' : 'amber')}>{q.answer_key_confidence} · PDF page {q.source_page || '?'}</span></div>
         <label>Question<textarea rows="3" value={q.prompt} onChange={e => change(q.id, 'prompt', e.target.value)}/></label>
         {q.image_description && <p className="muted"><ImagePlus size={14}/> Illustration detected: {q.image_description}. After saving, open Images on this question to upload your own picture.</p>}
-        <div className="author-options">{q.options.map(o => <div className="author-option" key={o.option_key}><span className="option-key">{o.option_key}</span><input value={o.option_text} onChange={e => changeOption(q.id, o.option_key, e.target.value)}/><label className="correct-choice"><input type="radio" name={'correct-' + q.id} checked={q.correct === o.option_key} onChange={() => change(q.id, 'correct', o.option_key)}/> Correct</label></div>)}</div>
+        <div className="author-options">{q.options.map(o => <div className="author-option" key={o.option_key}><span className="option-key">{o.option_key}</span><input value={o.option_text} onChange={e => changeOption(q.id, o.option_key, e.target.value)}/></div>)}</div>
         <label>Explanation<textarea rows="2" value={q.explanation || ''} onChange={e => change(q.id, 'explanation', e.target.value)} placeholder="Add an explanation if the source does not provide one."/></label>
         {q.review_flags?.length > 0 && <div className="notice error"><b>Review required</b>{q.review_flags.map((flag, i) => <div key={i}>{flag}</div>)}</div>}
       </article>)}
