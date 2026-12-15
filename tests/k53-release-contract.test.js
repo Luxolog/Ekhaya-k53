@@ -137,7 +137,7 @@ test("school email sender trigger uses valid dollar quoting and schema-qualified
   const nl = String.fromCharCode(10);
   assert.ok(migration.includes("as $$" + nl + "begin"));
   assert.ok(migration.includes("extensions.gen_random_bytes(18)"));
-  assert.ok(migration.includes(nl + "$;" + nl + nl + "drop trigger"));
+  assert.ok(migration.includes(nl + "$$;" + nl + nl + "drop trigger"));
   assert.ok(!migration.includes("as $" + nl + "begin"));
 });
 
