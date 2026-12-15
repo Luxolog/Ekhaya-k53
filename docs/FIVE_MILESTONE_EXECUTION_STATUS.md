@@ -3,14 +3,14 @@
 Audit date: 2026-12-15
 Repository: `Luxolog/Ekhaya-k53`
 Branch: `foundation/supabase-central-k53`
-Latest audited baseline commit: `969d391bd3325fabe4d1eac71c1f54d264f6585d`
+Latest development branch head at report update: `3a1f837cb9152a5d87487c816692a83ab0362541`
 Supabase project: `uokpkonbobxsmhfkdxug`
 
 ## Verified baseline
 
 - Supabase project is `ACTIVE_HEALTHY`.
-- GitHub K53 CI passed for `969d391bd3325fabe4d1eac71c1f54d264f6585d`.
-- GitHub security scanning passed for the same commit.
+- Latest GitHub K53 CI passed: 24/24 Node tests, Vite production build and Deno type-check of all six Edge Functions.
+- Latest GitHub security scanning passed for branch head `3a1f837cb9152a5d87487c816692a83ab0362541`.
 - The connected project currently records 16 applied migrations.
 - The development branch now contains 26 migration files.
 - The connected project currently exposes one active Edge Function: `k53-ai-draft-question`.
@@ -40,6 +40,22 @@ The eleven repository feature/security migrations not represented in the databas
 
 These remain prepared in GitHub only. Their associated school tables/functions are not yet present in the live schema. One separately recorded database migration (`restrict_platform_owner_bootstrap`) has no standalone same-named file in the current repository; reconcile its effects against `20261215191000_k53_policy_hardening.sql` before any migration application.
 
+
+
+## Development work completed in this execution
+
+- Fixed the school email sender trigger migration's invalid dollar quoting and qualified `extensions.gen_random_bytes` under its empty search path.
+- Fixed malformed request/response JSON handling in the school test-email Edge Function.
+- Replaced wildcard CORS in the PDF import Edge Function with the shared exact-origin allowlist.
+- Retrieved the currently deployed AI draft Edge Function source, added it to the repository, and hardened the branch source to use the shared origin allowlist. The deployed function remains unchanged.
+- Added Deno type-checking for all six repository Edge Functions to CI.
+- Added self-service pending school registration, pending-activation messaging, school-owner branding/contact settings, and gated invitations/test assignments until school activation.
+- Added PDF import batch-unique question references, source filename/page/answer-confidence/review-flag provenance, and a draft-import RPC that permits unknown answers without auto-approval.
+- Added an answer-key upsert migration so an administrator can later set a verified answer while editing an imported draft.
+- Added a school membership/activation hardening migration: direct school status/ownership changes are removed from ordinary authenticated UPDATE privileges, school status changes use a platform-admin-only RPC, and managers cannot promote themselves or others to school_owner.
+- Prepared the role-based pilot test matrix and release configuration checklist.
+
+These are branch changes only. The pending migrations and functions have not been applied or deployed.
 
 ## RPC contract audit
 
