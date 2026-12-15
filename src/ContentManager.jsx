@@ -18,16 +18,18 @@ export default function ContentManager({client}) {
  const [mediaQuestion,setMediaQuestion]=useState(null),[media,setMedia]=useState([]),[mediaBusy,setMediaBusy]=useState(false);
  const [imageFile,setImageFile]=useState(null),[imageFiles,setImageFiles]=useState([]),[imageAlt,setImageAlt]=useState(''),[imageCaption,setImageCaption]=useState('');
  const [searchText,setSearchText]=useState(''),[statusFilter,setStatusFilter]=useState('all'),[categoryFilter,setCategoryFilter]=useState('all'),[selectedQuestions,setSelectedQuestions]=useState([]),[editingQuestion,setEditingQuestion]=useState(null);
+ const [importHistory,setImportHistory]=useState([]),[categoryStats,setCategoryStats]=useState([]);
 
  async function load(){
   setError('');
-  const [c,v,q]=await Promise.all([
+  const [c,v,q,h]=await Promise.all([
    client.from('content_categories').select('id,code,name,is_active').order('name'),
    client.from('content_versions').select('id,version_code,title,status').order('created_at',{ascending:false}),
-   client.from('questions').select('id,question_code,prompt,status,category_id,explanation,content_versions(title),content_categories(name),question_options(id,option_key,option_text),question_media(id,storage_path,alt_text,caption,media_type,display_order)').order('created_at',{ascending:false}).limit(100)
+   client.from('questions').select('id,question_code,prompt,status,category_id,explanation,content_versions(title),content_categories(name),question_options(id,option_key,option_text),question_media(id,storage_path,alt_text,caption,media_type,display_order)').order('created_at',{ascending:false}).limit(100),
+   client.from('k53_question_import_batches').select('id,file_name,total_rows,valid_rows,imported_rows,failed_rows,failures,created_at').order('created_at',{ascending:false}).limit(20)
   ]);
   if(c.error||v.error||q.error)setError(c.error?.message||v.error?.message||q.error?.message);
-  setCategories(c.data||[]);setVersions(v.data||[]);setQuestions(q.data||[]);
+  setCategories(c.data||[]);setVersions(v.data||[]);setQuestions(q.data||[]);setImportHistory(h.data||[]);
   if(!versionId&&v.data?.length)setVersionId(v.data.find(x=>x.status==='draft'||x.status==='review')?.id||'');
   if(!categoryId&&c.data?.length)setCategoryId(c.data[0].id);
  }
