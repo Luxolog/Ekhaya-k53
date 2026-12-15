@@ -14,6 +14,7 @@ export default function ContentManager({client}) {
  const [options,setOptions]=useState(blankOptions),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');
  const [aiTopic,setAiTopic]=useState(''),[aiInstruction,setAiInstruction]=useState(''),[aiBusy,setAiBusy]=useState(false),[aiNote,setAiNote]=useState('');
  const [batchCount,setBatchCount]=useState(5),[batchDrafts,setBatchDrafts]=useState([]),[batchProgress,setBatchProgress]=useState('');
+ const [showImport,setShowImport]=useState(false),[importRows,setImportRows]=useState([]),[importFileName,setImportFileName]=useState(''),[importBusy,setImportBusy]=useState(false),[importReport,setImportReport]=useState('');
  const [mediaQuestion,setMediaQuestion]=useState(null),[media,setMedia]=useState([]),[mediaBusy,setMediaBusy]=useState(false);
  const [imageFile,setImageFile]=useState(null),[imageFiles,setImageFiles]=useState([]),[imageAlt,setImageAlt]=useState(''),[imageCaption,setImageCaption]=useState('');
 
@@ -30,6 +31,53 @@ export default function ContentManager({client}) {
   if(!categoryId&&c.data?.length)setCategoryId(c.data[0].id);
  }
  useEffect(()=>{load()},[]);
+ function parseCsv(text){
+  const rows=[];let row=[],field='',quoted=false;
+  for(let i=0;i<text.length;i++){const ch=text[i],next=text[i+1];
+   if(ch==='"'&&quoted&&next==='"'){field+='"';i++}
+   else if(ch==='"'){quoted=!quoted}
+   else if(ch===','&&!quoted){row.push(field);field=''}
+   else if((ch==='\\n'||ch==='\\r')&&!quoted){if(ch==='\\r'&&next==='\\n')i++;row.push(field);if(row.some(v=>v.trim()))rows.push(row);row=[];field=''}
+   else field+=ch;
+  }
+  row.push(field);if(row.some(v=>v.trim()))rows.push(row);
+  if(!rows.length)return [];
+  const headers=rows.shift().map(h=>h.trim().toLowerCase().replace(/^\\uFEFF/,''));
+  return rows.map((cells,index)=>{const obj={};headers.forEach((h,i)=>obj[h]=(cells[i]||'').trim());return {...obj,_row:index+2}});
+ }
+ function validateImportRows(rows){
+  return rows.map(r=>{const key=(r.correct_option||r.correct_answer||'').toUpperCase().replace('OPTION ','').trim();
+   const options=['a','b','c','d'].map(k=>({option_key:k.toUpperCase(),option_text:r['option_'+k]||r[k]||'',is_correct:key===k.toUpperCase()}));
+   const errors=[];
+   if(!r.question_code)errors.push('Missing question_code');
+   if(!r.prompt)errors.push('Missing prompt');
+   if(!r.explanation)errors.push('Missing explanation');
+   if(options.some(o=>!o.option_text))errors.push('All four option_a to option_d fields are required');
+   if(!['A','B','C','D'].includes(key))errors.push('correct_option must be A, B, C or D');
+   return {...r,_options:options,_errors:errors};
+  });
+ }
+ async function readImportFile(file){
+  setImportFileName(file.name);setImportReport('');setError('');
+  try{const rows=parseCsv(await file.text());if(!rows.length)throw new Error('CSV is empty or has no data rows.');
+   const required=['question_code','prompt','explanation','option_a','option_b','option_c','option_d','correct_option'];
+   const headers=Object.keys(rows[0]);const missing=required.filter(h=>!headers.includes(h));
+   if(missing.length)throw new Error('Missing CSV columns: '+missing.join(', '));
+   setImportRows(validateImportRows(rows));
+  }catch(e){setImportRows([]);setError(e.message||'Could not read CSV.')}
+ }
+ async function importQuestions(){
+  const valid=importRows.filter(r=>!r._errors.length);
+  if(!valid.length){setError('There are no valid rows to import.');return}
+  if(!versionId||!categoryId){setError('Choose a content version and category first.');return}
+  setImportBusy(true);setError('');let success=0,failed=[];
+  for(const r of valid){
+   const {error}=await client.rpc('k53_admin_create_question',{p_content_version_id:versionId,p_category_id:categoryId,p_question_code:r.question_code,p_prompt:r.prompt,p_explanation:r.explanation,p_options:r._options});
+   if(error)failed.push(r._row+': '+error.message);else success++;
+  }
+  setImportReport(success+' question(s) imported as drafts.'+(failed.length?' '+failed.length+' failed: '+failed.slice(0,4).join(' | '):''));
+  setImportBusy(false);if(success){await load();setImportRows(importRows.filter(r=>r._errors.length||failed.some(x=>x.startsWith(r._row+':'))))}
+ }
  async function addCategory(e){
   e.preventDefault();setBusy(true);setError('');setNotice('');
   const {error}=await client.from('content_categories').insert({code:categoryCode.trim().toUpperCase().replace(/[^A-Z0-9_-]/g,'_'),name:categoryName.trim()});
@@ -141,9 +189,19 @@ export default function ContentManager({client}) {
   setMedia(old=>old.filter(x=>x.id!==item.id));setMediaBusy(false);await load();
  }
  return <div className="page-content">
-  <div className="page-title"><div><p className="eyebrow">CENTRAL CONTENT</p><h1>Question bank</h1><p className="muted">Write questions yourself, use OpenAI for a first draft, and attach your own diagrams and road-sign images.</p></div><div className="button-row"><button className="secondary" onClick={()=>setShowCategory(!showCategory)}><Plus size={16}/> Category</button><button className="primary" onClick={()=>setShowQuestion(!showQuestion)}><FilePlus2 size={16}/> Add question</button></div></div>
+  <div className="page-title"><div><p className="eyebrow">CENTRAL CONTENT</p><h1>Question bank</h1><p className="muted">Write questions yourself, use OpenAI for a first draft, and attach your own diagrams and road-sign images.</p></div><div className="button-row"><button className="secondary" onClick={()=>setShowImport(!showImport)}>Import CSV</button><button className="secondary" onClick={()=>setShowCategory(!showCategory)}><Plus size={16}/> Category</button><button className="primary" onClick={()=>setShowQuestion(!showQuestion)}><FilePlus2 size={16}/> Add question</button></div></div>
   <div className="mini-stats"><div><b>{categories.length}</b><span>Categories</span></div><div><b>{questions.length}</b><span>Questions shown</span></div><div><b>{versions.length}</b><span>Content versions</span></div></div>
   {error&&<div className="notice error">{error}</div>}{notice&&<div className="notice success">{notice}</div>}
+  {showImport&&<section className="surface csv-import-panel"><div className="section-heading"><div><p className="eyebrow">BULK QUESTION INTAKE</p><h2>Import question bank CSV</h2><p className="muted">Upload a CSV, validate every row and import approved-format content as drafts only.</p></div><button className="secondary" onClick={()=>{setShowImport(false);setImportRows([]);setImportReport('')}}>Close</button></div>
+   <div className="csv-format-note"><b>Required columns</b><code>question_code,prompt,explanation,option_a,option_b,option_c,option_d,correct_option</code><small>correct_option must be A, B, C or D. Quote CSV fields containing commas or line breaks.</small></div>
+   <label className="csv-file-picker">Choose CSV file<input type="file" accept=".csv,text/csv" onChange={e=>{const file=e.target.files?.[0];if(file)readImportFile(file)}}/></label>
+   {importFileName&&<p className="muted">File: {importFileName}</p>}
+   <div className="csv-preview-summary"><span>{importRows.length} rows detected</span><span>{importRows.filter(r=>!r._errors.length).length} valid</span><span>{importRows.filter(r=>r._errors.length).length} with errors</span></div>
+   {importRows.length>0&&<div className="table-wrap csv-preview-table"><table><thead><tr><th>CSV row</th><th>Reference</th><th>Question</th><th>Correct</th><th>Validation</th></tr></thead><tbody>{importRows.slice(0,100).map(r=><tr key={r._row}><td>{r._row}</td><td>{r.question_code||'—'}</td><td>{r.prompt||'—'}</td><td>{r.correct_option||'—'}</td><td>{r._errors.length?<span className="tag amber">{r._errors.join('; ')}</span>:<span className="tag green">Valid</span>}</td></tr>)}</tbody></table></div>}
+   {importRows.length>100&&<small>Showing first 100 of {importRows.length} rows. All valid rows will be checked before import.</small>}
+   {importReport&&<div className="notice success">{importReport}</div>}
+   <button className="primary" disabled={importBusy||!importRows.some(r=>!r._errors.length)||!versionId||!categoryId} onClick={importQuestions}>{importBusy?'Importing…':'Import valid rows as drafts'}</button>
+  </section>}
   {showCategory&&<form className="surface form-grid" onSubmit={addCategory}><div className="form-heading"><h2>Create category</h2><span className="tag">Content taxonomy</span></div><label>Category code<input required value={categoryCode} onChange={e=>setCategoryCode(e.target.value)} placeholder="ROAD_SIGNS"/></label><label>Category name<input required value={categoryName} onChange={e=>setCategoryName(e.target.value)} placeholder="Road signs"/></label><div className="form-actions"><button className="primary" disabled={busy}>Save category</button><button type="button" className="secondary" onClick={()=>setShowCategory(false)}>Cancel</button></div></form>}
   {showQuestion&&<form className="surface question-form" onSubmit={addQuestion}>
    <div className="section-heading"><div><p className="eyebrow">QUESTION AUTHORING</p><h2>New K53 question</h2></div><span className="tag amber">Saved as draft</span></div>
