@@ -25,6 +25,8 @@ jobs:
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
+      - name: Install Edge Runtime type dependency
+        run: npm install --no-save openai@^4.52.5
       - name: Type-check Supabase Edge Functions
         run: |
           deno check supabase/functions/k53-ai-draft-question/index.ts
