@@ -8,7 +8,7 @@ Status: **Prepared for draft import only; not imported into Supabase**
 ## Extraction result
 
 - 128 numbered questions identified in the main test (PDF pages 2–30).
-- 125 rows transcribed into `k53-source-paper-draft-import.csv`.
+- 125 rows transcribed into the accompanying `k53-source-paper-draft-import.csv` file supplied in this conversation.
 - All answer keys are deliberately blank. Red highlighting in the source is retained as source evidence, not treated as an approved answer key.
 - Each CSV row carries a stable source question code and the PDF page reference.
 - The 125-row CSV matches the Content Manager's required columns and 2–6 sequential option validation. It is prepared for draft import only after the required database migration is approved and applied.
