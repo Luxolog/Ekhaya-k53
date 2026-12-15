@@ -7,13 +7,14 @@ export default function TestPaperImport({ client, categories, versions, onImport
   const [categoryId, setCategoryId] = useState(categories[0]?.id || '');
   const [rows, setRows] = useState([]);
   const [title, setTitle] = useState('');
+  const [importBatchCode, setImportBatchCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
 
   async function extract(selected) {
-    setFile(selected || null); setRows([]); setError(''); setMessage('');
+    setFile(selected || null); setRows([]); setImportBatchCode(''); setError(''); setMessage('');
     if (!selected) return;
     if (selected.type !== 'application/pdf' && !selected.name.toLowerCase().endsWith('.pdf')) {
       setError('Please save your Word paper as a PDF first, then upload the PDF.'); return;
@@ -32,6 +33,7 @@ export default function TestPaperImport({ client, categories, versions, onImport
       if (invokeError) throw invokeError;
       if (!data?.questions?.length) throw new Error(data?.error || 'No questions were extracted.');
       setTitle(data.document_title || selected.name);
+      setImportBatchCode('IMP-' + crypto.randomUUID().replace(/-/g, '').slice(0, 8).toUpperCase());
       setRows(data.questions.map((q, i) => ({ ...q, id: 'extract-' + i, selected: true, correct: q.correct_option || '', options: q.options || [] })));
       setMessage('OpenAI extracted ' + data.questions.length + ' question(s). Review every red-highlighted answer before saving.');
     } catch (e) { setError(e.message || 'Unable to extract this PDF.'); }
@@ -48,18 +50,19 @@ export default function TestPaperImport({ client, categories, versions, onImport
     if (!selected.length) { setError('Select at least one question.'); return; }
     setSaving(true); setError(''); let saved = 0; const failures = [];
     for (const q of selected) {
-      const code = ('IMP-' + String(q.question_number || saved + 1).replace(/[^A-Za-z0-9-]/g, '')).slice(0, 40);
-      if (!q.prompt?.trim() || q.options.length !== 4 || !['A','B','C','D'].includes(q.correct) || q.options.some(o => !o.option_text?.trim())) {
-        failures.push('Question ' + q.question_number + ': needs a prompt, four options and a verified correct answer.'); continue;
+      const code = (importBatchCode + '-' + String(q.question_number || saved + 1).replace(/[^A-Za-z0-9-]/g, '')).slice(0, 40);
+      if (!q.prompt?.trim() || q.options.length !== 4 || q.options.some(o => !o.option_text?.trim()) || (q.correct && !['A','B','C','D'].includes(q.correct))) {
+        failures.push('Question ' + q.question_number + ': needs a prompt and four complete options; any answer key must be clearly verified.'); continue;
       }
       const duplicate = await client.rpc('k53_admin_find_question_duplicates', { p_prompt: q.prompt.trim(), p_question_code: code, p_exclude_question_id: null });
       if (duplicate.error) { failures.push('Question ' + q.question_number + ': duplicate check failed.'); continue; }
       if ((duplicate.data || []).length) { failures.push('Question ' + q.question_number + ': possible duplicate of ' + duplicate.data[0].question_code + '.'); continue; }
       const options = q.options.map(o => ({ option_key: o.option_key, option_text: o.option_text.trim(), is_correct: o.option_key === q.correct }));
-      const explanation = q.explanation?.trim() || 'No explanation was present in the source paper. Add and verify an explanation before approval.';
-      const { error: createError } = await client.rpc('k53_admin_create_question', {
+      const sourceReference = 'Source PDF: ' + file.name + '; page ' + (q.source_page || 'not identified');
+      const { error: createError } = await client.rpc('k53_admin_create_imported_question_draft', {
         p_content_version_id: versionId, p_category_id: categoryId, p_question_code: code,
-        p_prompt: q.prompt.trim(), p_explanation: explanation, p_options: options
+        p_prompt: q.prompt.trim(), p_explanation: q.explanation?.trim() || null,
+        p_source_reference: sourceReference, p_options: options, p_correct_option_key: q.correct || null
       });
       if (createError) failures.push('Question ' + q.question_number + ': ' + createError.message); else saved++;
     }
