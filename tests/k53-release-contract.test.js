@@ -78,3 +78,16 @@ test("school owners with multiple workspaces can switch between them", async () 
   assert.ok(app.includes(".order('created_at',{ascending:true})"));
   assert.ok(!app.includes(".limit(1).maybeSingle()"));
 });
+
+
+test("practice test release gate validates complete questions and category/version consistency", async () => {
+  const migration = await read("supabase/migrations/20261216160000_k53_test_template_release_hardening.sql");
+  assert.ok(migration.includes("p_question_ids is null or cardinality(p_question_ids)<1"));
+  assert.ok(migration.includes("count(*) from public.question_options o where o.question_id=q.id)=4"));
+  assert.ok(migration.includes("q.category_id=v_template.category_id"));
+  assert.ok(migration.includes("q.content_version_id=v_template.content_version_id"));
+  assert.ok(migration.includes("for update"));
+  assert.ok(migration.includes("v_template.status not in ('draft','review')"));
+  assert.ok(migration.includes("nullif(trim(v_template.code),'') is null"));
+  assert.ok(migration.includes("count(*) from private.question_answer_keys ak where ak.question_id=q.id and ak.is_correct)=1"));
+});
