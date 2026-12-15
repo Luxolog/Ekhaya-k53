@@ -23,6 +23,10 @@ export default function LearnerPortal({ client, user, onSignOut, branding }) {
 
   async function refresh() {
     setBusy(true);setError('');
+    const joinResult=branding?.school_id
+      ? await client.rpc('k53_join_school_by_domain',{p_domain:window.location.hostname})
+      : null;
+    if(joinResult?.error)setError(joinResult.error.message);
     const assignedResult=branding?.school_id
       ? await client.from('school_test_templates').select('test_template_id').eq('school_id',branding.school_id)
       : null;
