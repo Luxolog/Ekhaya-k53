@@ -125,3 +125,14 @@ Latest development commits:
 GitHub CI and security scanning both passed for the instructor-assessment isolation change at `7164d16e25d3382ea587a25e47efc386e58144e7`. The subsequent documentation-only commit still requires its own workflow result.
 
 The connected Supabase database remains unchanged. The new RLS migration is prepared in GitHub only and has not been applied. The 12 later migrations remain pending. No Edge Function, preview, or production deployment has been performed.
+
+
+## Content-management follow-up — 2026-12-15
+
+The CSV importer has been hardened so an omitted answer key is no longer treated as an import error. It now accepts the required question/reference and four option fields, allows optional explanation/correct answer/source reference/source page, and saves rows through `k53_admin_create_imported_question_draft`. Missing answer keys remain null and are explicitly flagged for review. The corresponding database migration is still pending, so this is branch implementation only.
+
+Regression coverage was added to ensure the importer does not infer an answer and preserves source provenance. GitHub CI and security scanning passed for commit `f65910701aaaff63cc056b18363f362238e79ffb`.
+
+A content-source audit is recorded in `docs/K53_CONTENT_SOURCE_AUDIT.md`. It identified a 30-page candidate question paper attributed in its metadata to IMSOR's Drivers Training Academy and two overlapping plain-text extracts. The source pages inspected show red-highlighted answer choices and embedded road-sign illustrations, but no licence or written permission to reproduce the third-party material was found. No questions were imported. Obtain reuse permission or an authorised K53 source before creating the publishable content pack. The PDF import function is not deployed in the connected project; only `k53-ai-draft-question` is currently active.
+
+Current development work remains limited to the feature branch. The connected Supabase database has not been changed, and no migration, Edge Function, preview or production deployment has been performed.
