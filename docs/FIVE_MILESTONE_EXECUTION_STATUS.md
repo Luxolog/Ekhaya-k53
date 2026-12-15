@@ -40,6 +40,22 @@ The eleven repository feature/security migrations not represented in the databas
 
 These remain prepared in GitHub only. Their associated school tables/functions are not yet present in the live schema. One separately recorded database migration (`restrict_platform_owner_bootstrap`) has no standalone same-named file in the current repository; reconcile its effects against `20261215191000_k53_policy_hardening.sql` before any migration application.
 
+
+## RPC contract audit
+
+The 12 currently deployed public K53 RPCs were compared with frontend call names and argument names. The existing live calls for question authoring/editing/review, content publishing, test-template create/publish, learner test start/submit/review and duplicate detection match their live function signatures.
+
+The development branch adds RPC contracts that are intentionally not available in the live schema until their migrations are approved and applied:
+- `k53_get_school_branding_by_domain(text)`
+- `k53_join_school_by_domain(text)`
+- `k53_start_school_test_session(uuid,uuid)`
+- `k53_admin_create_imported_question_draft(uuid,uuid,text,text,text,text,jsonb,text)`
+- `k53_admin_set_school_status(uuid,text)`
+
+The branch also replaces `k53_admin_update_question(uuid,text,text,text,jsonb)` with an answer-key upsert so reviewers can complete imported drafts whose source answer was ambiguous. The frontend must not be released ahead of the matching migrations.
+
+**Migration ledger release blocker:** the live history has 16 versions beginning at `20261215174942`; the repository's 15 baseline SQL files use different versions beginning at `20261215190000`. A separate live entry `20261215175029 restrict_platform_owner_bootstrap` has no matching file. A standard migration push would treat the differently-versioned baseline files as pending and could attempt to reapply the foundation. Do not run `supabase db push` until a reviewed baseline reconciliation plan maps the exact applied SQL effects to repository migration versions. No automatic rename or fake no-op migration has been made.
+
 ## Security findings
 
 Supabase issue inspection reports:
