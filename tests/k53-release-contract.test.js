@@ -220,3 +220,12 @@ test("school activation is platform-admin RPC only and owners cannot self-promot
   assert.ok(app.includes("client.rpc('k53_admin_set_school_status'"));
   assert.ok(dashboard.includes("client.from('school_memberships').update({[field]:value})"));
 });
+
+
+test("question editing can add a missing answer key for imported draft questions", async () => {
+  const migration = await read("supabase/migrations/20261216182000_k53_admin_update_question_answer_key_upsert.sql");
+  assert.ok(migration.includes("on conflict (question_id,option_id) do update"));
+  assert.ok(migration.includes("private.question_answer_keys"));
+  assert.ok(migration.includes("private.is_platform_admin()"));
+  assert.ok(migration.includes("status='draft'"));
+});
