@@ -20,6 +20,7 @@ export default function ContentManager({client}) {
  const [imageFile,setImageFile]=useState(null),[imageFiles,setImageFiles]=useState([]),[imageAlt,setImageAlt]=useState(''),[imageCaption,setImageCaption]=useState('');
  const [searchText,setSearchText]=useState(''),[statusFilter,setStatusFilter]=useState('all'),[categoryFilter,setCategoryFilter]=useState('all'),[selectedQuestions,setSelectedQuestions]=useState([]),[editingQuestion,setEditingQuestion]=useState(null);
  const [importHistory,setImportHistory]=useState([]),[categoryStats,setCategoryStats]=useState([]);
+ const [hasMoreQuestions,setHasMoreQuestions]=useState(false),[questionsLoadingMore,setQuestionsLoadingMore]=useState(false);
  const [previewOpen,setPreviewOpen]=useState(false),[duplicateMatches,setDuplicateMatches]=useState([]),[duplicateBusy,setDuplicateBusy]=useState(false);
 
  async function load(){
@@ -27,16 +28,25 @@ export default function ContentManager({client}) {
   const [c,v,q,h]=await Promise.all([
    client.from('content_categories').select('id,code,name,is_active').order('name'),
    client.from('content_versions').select('id,version_code,title,status').order('created_at',{ascending:false}),
-   client.from('questions').select('id,question_code,prompt,status,category_id,explanation,content_versions(title),content_categories(name),question_options(id,option_key,option_text),question_media(id,storage_path,alt_text,caption,media_type,display_order)').order('created_at',{ascending:false}).limit(100),
+   client.from('questions').select('id,question_code,prompt,status,category_id,explanation,content_versions(title),content_categories(name),question_options(id,option_key,option_text),question_media(id,storage_path,alt_text,caption,media_type,display_order)').order('created_at',{ascending:false}).range(0,99),
    client.from('k53_question_import_batches').select('id,file_name,total_rows,valid_rows,imported_rows,failed_rows,failures,created_at').order('created_at',{ascending:false}).limit(20)
   ]);
   if(c.error||v.error||q.error)setError(c.error?.message||v.error?.message||q.error?.message);
-  setCategories(c.data||[]);setVersions(v.data||[]);setQuestions(q.data||[]);setImportHistory(h.data||[]);
+  setCategories(c.data||[]);setVersions(v.data||[]);setQuestions(q.data||[]);setHasMoreQuestions((q.data||[]).length===100);setImportHistory(h.data||[]);
   const stats=await Promise.all((c.data||[]).map(async cat=>{const statuses=['draft','review','approved','rejected'];const counts=await Promise.all(statuses.map(status=>client.from('questions').select('id',{count:'exact',head:true}).eq('category_id',cat.id).eq('status',status)));return {id:cat.id,name:cat.name,draft:counts[0].count||0,review:counts[1].count||0,approved:counts[2].count||0,rejected:counts[3].count||0,total:counts.reduce((sum,item)=>sum+(item.count||0),0)}}));setCategoryStats(stats);
   if(!versionId&&v.data?.length)setVersionId(v.data.find(x=>x.status==='draft'||x.status==='review')?.id||'');
   if(!categoryId&&c.data?.length)setCategoryId(c.data[0].id);
  }
  useEffect(()=>{load()},[]);
+ async function loadMoreQuestions(){
+  if(!hasMoreQuestions||questionsLoadingMore)return;
+  setQuestionsLoadingMore(true);
+  const start=questions.length;
+  const {data,error}=await client.from('questions').select('id,question_code,prompt,status,category_id,explanation,content_versions(title),content_categories(name),question_options(id,option_key,option_text),question_media(id,storage_path,alt_text,caption,media_type,display_order)').order('created_at',{ascending:false}).range(start,start+99);
+  if(error)setError(error.message);
+  else{setQuestions(old=>[...old,...(data||[])]);setHasMoreQuestions((data||[]).length===100);}
+  setQuestionsLoadingMore(false);
+ }
  function parseCsv(text){
   const rows=[];let row=[],field='',quoted=false;
   for(let i=0;i<text.length;i++){const ch=text[i],next=text[i+1];
@@ -288,6 +298,7 @@ export default function ContentManager({client}) {
    {selectedQuestions.length>0&&<div className="button-row"><span>{selectedQuestions.length} selected</span><button type="button" className="mini-approve" disabled={busy} onClick={()=>reviewSelectedQuestions(true)}>Approve selected</button><button type="button" className="mini-reject" disabled={busy} onClick={()=>reviewSelectedQuestions(false)}>Reject selected</button><button type="button" className="secondary" onClick={()=>setSelectedQuestions([])}>Clear</button></div>}
    {questions.length===0?<div className="empty-state"><div className="empty-icon"><Library size={22}/></div><h3>Question bank is empty</h3><p>Create categories and a draft content version, then begin authoring.</p></div>:<div className="table-wrap"><table><thead><tr><th>Reference / question</th><th>Category</th><th>Version</th><th>Status</th><th>Media</th><th>Review</th></tr></thead><tbody>{questions.filter(q=>(statusFilter==='all'||q.status===statusFilter)&&(categoryFilter==='all'||q.category_id===categoryFilter)&&((q.question_code||'').toLowerCase().includes(searchText.toLowerCase())||(q.prompt||'').toLowerCase().includes(searchText.toLowerCase()))).map(q=><tr key={q.id}><td>{['draft','review'].includes(q.status)&&<input type="checkbox" checked={selectedQuestions.includes(q.id)} onChange={e=>setSelectedQuestions(old=>e.target.checked?[...old,q.id]:old.filter(id=>id!==q.id))}/>} <b>{q.question_code}</b><div className="question-preview">{q.prompt}</div></td><td>{q.content_categories?.name||'—'}</td><td>{q.content_versions?.title||'—'}</td><td><span className={'tag '+(q.status==='approved'?'green':'')}>{q.status}</span></td><td><button className="mini-approve" onClick={()=>openMedia(q)}><ImagePlus size={13}/> Images ({q.question_media?.length||0})</button></td><td>{['draft','review','rejected'].includes(q.status)&&<button type="button" className="mini-approve" onClick={()=>startEditQuestion(q)}>Edit</button>}{q.status==='draft'||q.status==='review'?<div className="button-row"><button className="mini-approve" disabled={busy} onClick={()=>reviewQuestion(q.id,true)}>Approve</button><button className="mini-reject" disabled={busy} onClick={()=>reviewQuestion(q.id,false)}>Reject</button></div>:<span className="muted">—</span>}</td></tr>)}</tbody></table></div>}
   </section>
+  {hasMoreQuestions&&<div className="button-row"><button type="button" className="secondary" disabled={questionsLoadingMore} onClick={loadMoreQuestions}>{questionsLoadingMore?'Loading…':'Load 100 more questions'}</button><small className="muted">Showing {questions.length} questions so far.</small></div>}
   <section className="surface table-surface"><div className="section-heading"><div><p className="eyebrow">CONTENT COVERAGE</p><h2>Question-bank completeness</h2><p className="muted">Counts across all question records by category.</p></div></div>
    {categoryStats.length===0?<p className="muted">No categories yet.</p>:<div className="table-wrap"><table><thead><tr><th>Category</th><th>Total</th><th>Draft</th><th>Review</th><th>Approved</th><th>Rejected</th><th>Approved coverage</th></tr></thead><tbody>{categoryStats.map(c=><tr key={c.id}><td><b>{c.name}</b></td><td>{c.total}</td><td>{c.draft}</td><td>{c.review}</td><td>{c.approved}</td><td>{c.rejected}</td><td>{c.total?Math.round(c.approved/c.total*100):0}%</td></tr>)}</tbody></table></div>}
   </section>
