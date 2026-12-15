@@ -111,6 +111,7 @@ declare
  v_key text;
  v_text text;
  v_correct_key text;
+ v_option_id uuid;
  v_option_count integer;
  v_option_keys text;
 begin
