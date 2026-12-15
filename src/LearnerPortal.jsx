@@ -7,7 +7,7 @@ function formatTime(seconds) {
   return m+':'+s;
 }
 
-export default function LearnerPortal({ client, user, onSignOut }) {
+export default function LearnerPortal({ client, user, onSignOut, branding }) {
   const [profile,setProfile]=useState(null);
   const [entitlement,setEntitlement]=useState(null);
   const [tests,setTests]=useState([]);
@@ -77,7 +77,7 @@ export default function LearnerPortal({ client, user, onSignOut }) {
   function leaveTest(){setSessionId(null);setActiveTest(null);setAnswers({});setResult(null);setError('Your test was not submitted, so it has not used a test credit.')}
   if(busy&&!entitlement&&!activeTest)return <div className="learner-loading">Loading your K53 workspace…</div>;
 
-  return <div className="learner-shell">
+  return <div className="learner-shell" style={branding?{"--school-primary":branding.primary_color,"--school-secondary":branding.secondary_color,"--school-accent":branding.accent_color}:undefined}>
     <header className="learner-header"><div className="learner-brand"><span className="brand-mark small">E</span><span><b>EKHAYA K53</b><small>LEARNER SPACE</small></span></div><div className="learner-account"><span className="avatar">{(user.email||'L')[0].toUpperCase()}</span><span>{profile?.full_name||user.email}</span><button className="secondary small-button" onClick={onSignOut}><LogOut size={15}/> Sign out</button></div></header>
     <main className="learner-main">
       {!activeTest&&!result&&<><div className="learner-welcome"><div><p className="eyebrow">YOUR LEARNING JOURNEY</p><h1>Ready to practise?</h1><p className="muted">Build your confidence one question at a time.</p></div><div className="learner-shield"><ShieldCheck size={25}/><span>Account protected</span></div></div>
