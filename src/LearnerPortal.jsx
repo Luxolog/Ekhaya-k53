@@ -44,7 +44,21 @@ export default function LearnerPortal({ client, user, onSignOut, branding }) {
     ]);
     if(assignedResult?.error)setError(assignedResult.error.message);
     if(p.error||e.error||t.error)setError(p.error?.message||e.error?.message||t.error?.message||'Unable to load your learning workspace.');
-    setProfile(p.data);setEntitlement(e.data);setTests((t.data||[]).filter(x=>(x.test_template_questions||[]).length>0).map(x=>({...x,test_template_questions:[...x.test_template_questions].sort((a,b)=>a.display_order-b.display_order)})));
+    setProfile(p.data);setEntitlement(e.data);
+    const preparedTests=await Promise.all((t.data||[]).filter(x=>(x.test_template_questions||[]).length>0).map(async test=>{
+      const ordered=[...test.test_template_questions].sort((a,b)=>a.display_order-b.display_order);
+      const preparedQuestions=await Promise.all(ordered.map(async row=>{
+        const q=row.questions;
+        if(!q)return row;
+        const media=await Promise.all((q.question_media||[]).map(async item=>{
+          const {data:signed}=await client.storage.from('k53-content').createSignedUrl(item.storage_path,3600);
+          return {...item,display_url:signed?.signedUrl||''};
+        }));
+        return {...row,questions:{...q,question_media:media}};
+      }));
+      return {...test,test_template_questions:preparedQuestions};
+    }));
+    setTests(preparedTests);
     setBusy(false);
   }
   useEffect(()=>{refresh()},[branding?.school_id]);
