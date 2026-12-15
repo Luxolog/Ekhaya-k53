@@ -6,6 +6,7 @@
 - Supabase URL: `https://uokpkonbobxsmhfkdxug.supabase.co`
 - Git branch: `foundation/supabase-central-k53`
 - Web stack: React, Vite and Supabase JS v2
+- Local development callback: `http://localhost:3000`
 - Do not deploy this branch to production without explicit approval.
 
 ## Local development
@@ -17,32 +18,31 @@
 5. Set:
    - `VITE_SUPABASE_URL=https://uokpkonbobxsmhfkdxug.supabase.co`
    - `VITE_SUPABASE_PUBLISHABLE_KEY=<the project's publishable key>`
-6. Run `npm run dev`.
+6. Run `npm run dev`. Vite is configured to listen on port 3000 so Supabase email links targeting `http://localhost:3000` return to the app.
 
 Only the Supabase publishable key belongs in the browser. Never put the service-role key, database password, or other privileged secret in `VITE_*` variables or client-side source.
 
+## Supabase Auth URL configuration
+
+In the Supabase Dashboard for this project, open **Authentication → URL Configuration** and verify:
+
+- Site URL: `http://localhost:3000` for local development.
+- Additional Redirect URLs include `http://localhost:3000/**`.
+
+Use only the actual approved application URL when configuring a hosted environment. Do not add arbitrary wildcard domains. The local callback works only while the Vite development server is running.
+
 ## First platform-owner account
 
-The project currently has no Auth users and no platform administrators. The first owner must be created deliberately; the app does not allow users to grant themselves administrator privileges.
+The first owner account is now provisioned:
 
-1. Open the local app and choose **Create account**.
-2. Register with the Ekhaya owner email address you intend to use for platform administration.
-3. Verify that email using the Supabase confirmation message.
-4. In the Supabase Dashboard for this exact project, open **SQL Editor**.
-5. Run the following after replacing the email literal with the exact verified owner email:
+- Email: `luxolog@ekhayatech.co.za`
+- Auth user ID: `86fd2bd1-33c7-45ec-9460-9060b6ff9fc0`
+- Email verified: confirmed
+- Role: `platform_owner`
 
-```sql
-insert into public.platform_user_roles (user_id, role)
-select id, 'platform_owner'
-from auth.users
-where lower(email) = lower('YOUR_VERIFIED_OWNER_EMAIL')
-  and email_confirmed_at is not null
-on conflict (user_id, role) do nothing;
-```
+The role was assigned only after Supabase confirmed the email. The application intentionally does not allow users to grant themselves administrator privileges. Do not repeat the bootstrap insert for this account.
 
-6. Sign out and sign back in. The app reads the role from `platform_user_roles` and opens the administration workspace.
-
-Do not grant `platform_owner` to a school owner, learner, or unverified account. Additional platform administrators should be assigned only by an existing platform owner through a reviewed administrative process.
+For a future first-owner bootstrap in a separate environment, create and verify the owner through Supabase Auth first, then have an authorized operator assign the role using the guarded SQL procedure documented in the project setup history. Never grant `platform_owner` to an unverified account.
 
 ## Implemented in this foundation
 
@@ -53,11 +53,12 @@ Do not grant `platform_owner` to a school owner, learner, or unverified account.
 - Private answer keys; correct-answer flags are not returned by the learner-facing question options table.
 - Server-side test-session creation, entitlement checks, scoring, idempotent final submission, usage accounting and post-submission answer review.
 - Learner practice portal with countdown timer, answer selection, submission and results.
+- Question duplicate checks, import history, learner-style question preview and publish-quality gates.
 
 ## Not yet complete
 
 - Source K53 question bank and diagrams have not yet been imported or verified.
-- Test-template authoring and assignment of approved questions still need an administration interface.
+- Test-template authoring and assignment of approved questions need full end-to-end verification.
 - School-owner, instructor and cashier/staff workspaces need their own role-specific UI.
 - Password reset, email template branding, rate limits and account recovery need end-to-end verification.
 - Billing integration and Google Play subscription verification are not implemented.
