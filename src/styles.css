@@ -82,3 +82,11 @@
 .domain-note,.domain-verified{display:flex;align-items:center;gap:7px;font-size:9px;margin-top:12px}
 .domain-verified{color:#16845e}
 @media(max-width:720px){.school-brand-fields{grid-template-columns:1fr}.school-brand-preview{align-items:flex-start;flex-wrap:wrap}.school-brand-preview button{margin-left:69px}.dns-instructions{grid-template-columns:1fr}.dns-instructions p{grid-column:auto}.domain-add-row{flex-direction:column}}
+
+
+.auth-brand .brand-mark{background:var(--school-secondary,linear-gradient(145deg,#1bb887,#087d63));overflow:hidden}
+.auth-brand .brand-mark img,.learner-brand .brand-mark img{width:100%;height:100%;object-fit:contain;background:#fff;border-radius:inherit;padding:3px}
+.auth-brand h1 span{color:var(--school-secondary,#53d3a9)}
+.auth-panel .primary,.learner-shell .primary{background:var(--school-secondary,#16a477)}
+.learner-brand .brand-mark{background:var(--school-primary,#0b1726)}
+.learner-brand b{color:var(--school-primary,#1a2b40)}
