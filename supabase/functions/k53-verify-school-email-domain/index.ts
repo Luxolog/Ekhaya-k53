@@ -20,7 +20,7 @@ Deno.serve(async (req: Request) => {
   const { data: authData, error: authError } = await user.auth.getUser();
   if (authError || !authData.user) return json(req, { error: "Session is invalid or expired" }, 401);
   let body: { settings_id?: string };
-  try { body = await req.json(req, ); } catch { return json(req, { error: "Invalid request body" }, 400); }
+  try { body = await req.json(); } catch { return json(req, { error: "Invalid request body" }, 400); }
   if (!body.settings_id || !/^[0-9a-f-]{36}$/i.test(body.settings_id)) return json(req, { error: "A valid school email settings record is required" }, 400);
 
   const { data: row, error } = await user.from("school_email_settings")
@@ -47,7 +47,7 @@ Deno.serve(async (req: Request) => {
   try {
     const response = await fetch(dnsUrl, { headers: { Accept: "application/dns-json" }, signal: AbortSignal.timeout(8000) });
     if (!response.ok) return json(req, { error: "DNS lookup is temporarily unavailable. Try again shortly." }, 502);
-    dns = await response.json(req, );
+    dns = await response.json();
   } catch { return json(req, { error: "Could not check DNS right now. Try again shortly." }, 502); }
   const answers = (dns.Answer || []).map(x => (x.data || "").replace(/^"|"$/g, "").replace(/"\s*"/g, ""));
   if (!answers.includes(row.verification_token)) {
