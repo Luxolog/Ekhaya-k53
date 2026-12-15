@@ -205,3 +205,18 @@ test("school owners can access branding and contact settings from their workspac
   assert.ok(branding.includes("contact_phone:contactPhone.trim()||null"));
   assert.ok(branding.includes("Back to school dashboard"));
 });
+
+
+test("school activation is platform-admin RPC only and owners cannot self-promote", async () => {
+  const migration = await read("supabase/migrations/20261216181000_k53_school_membership_role_hardening.sql");
+  const app = await read("src/main.jsx");
+  const dashboard = await read("src/SchoolDashboard.jsx");
+  assert.ok(migration.includes("revoke update on public.schools from authenticated"));
+  assert.ok(migration.includes("grant update (name,slug,branding,contact_email,contact_phone,updated_at) on public.schools to authenticated"));
+  assert.ok(migration.includes("k53_admin_set_school_status"));
+  assert.ok(migration.includes("private.is_platform_admin()"));
+  assert.ok(migration.includes("user_id <> (select auth.uid())"));
+  assert.ok(migration.includes("role in ('school_admin','instructor','learner')"));
+  assert.ok(app.includes("client.rpc('k53_admin_set_school_status'"));
+  assert.ok(dashboard.includes("client.from('school_memberships').update({[field]:value})"));
+});
