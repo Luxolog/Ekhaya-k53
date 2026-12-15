@@ -81,9 +81,10 @@ test("school owners with multiple workspaces can switch between them", async () 
 
 
 test("practice test release gate validates complete questions and category/version consistency", async () => {
-  const migration = await read("supabase/migrations/20261216160000_k53_test_template_release_hardening.sql");
+  const migration = await read("supabase/migrations/20261216184000_k53_variable_question_option_counts.sql");
   assert.ok(migration.includes("p_question_ids is null or cardinality(p_question_ids)<1"));
-  assert.ok(migration.includes("count(*) from public.question_options o where o.question_id=q.id)=4"));
+  assert.ok(migration.includes("count(*) from public.question_options o where o.question_id=q.id) between 2 and 6"));
+  assert.ok(migration.includes("A,B,C,D,E,F"));
   assert.ok(migration.includes("q.category_id=v_template.category_id"));
   assert.ok(migration.includes("q.content_version_id=v_template.content_version_id"));
   assert.ok(migration.includes("for update"));
@@ -170,7 +171,7 @@ test("PDF imports use unique batch-scoped codes and preserve source page provena
 });
 
 test("imported question drafts permit an unverified answer key but never auto-approve", async () => {
-  const migration = await read("supabase/migrations/20261216180000_k53_imported_question_drafts.sql");
+  const migration = await read("supabase/migrations/20261216184000_k53_variable_question_option_counts.sql");
   assert.ok(migration.includes("p_correct_option_key text"));
   assert.ok(migration.includes("'draft',auth.uid()"));
   assert.ok(migration.includes("if v_correct_key is not null then"));
@@ -247,8 +248,8 @@ test("instructors can read assessment sessions and answers only for explicitly a
 test("CSV question imports allow missing answer keys and preserve source provenance as drafts", async () => {
   const manager = await read("src/ContentManager.jsx");
   const importFn = manager.slice(manager.indexOf("async function importQuestions"), manager.indexOf("async function downloadFailedRows"));
-  assert.ok(manager.includes("const required=['question_code','prompt','option_a','option_b','option_c','option_d']"));
-  assert.ok(manager.includes("if(key&&!['A','B','C','D'].includes(key))"));
+  assert.ok(manager.includes("const required=['question_code','prompt','option_a','option_b']"));
+  assert.ok(manager.includes("if(key&&!['A','B','C','D','E','F'].includes(key))"));
   assert.ok(manager.includes("_needsAnswerReview:!key"));
   assert.ok(importFn.includes("k53_admin_create_imported_question_draft"));
   assert.ok(importFn.includes("p_correct_option_key:r._correct_option_key"));
@@ -272,7 +273,7 @@ test("PDF import extraction uses red markings only and leaves uncertain answers 
   assert.ok(edge.includes("Do not solve the question yourself"));
   assert.ok(edge.includes("set correct_option null"));
   assert.ok(edge.includes("No clearly verified red-highlighted answer was detected"));
-  assert.ok(edge.includes("ready_to_save: Boolean(String(q.prompt || '').trim()) && options.length === 4 && Boolean(key)"));
+  assert.ok(edge.includes("ready_to_save: Boolean(String(q.prompt || '').trim()) && options.length >= 2 && options.length <= 6"));
   assert.ok(edge.includes("Do not claim content is official or legally verified"));
 });
 
@@ -290,4 +291,23 @@ test("question bank can page through records beyond the initial 100", async () =
 test("question bank pagination uses a stable secondary sort", async () => {
   const manager = await read("src/ContentManager.jsx");
   assert.equal(manager.split(".order('id',{ascending:false}).range(").length - 1, 2);
+});
+
+
+test("K53 content authoring and import support three-option questions and variable option counts", async () => {
+  const manager = await read("src/ContentManager.jsx");
+  const pdfUi = await read("src/TestPaperImport.jsx");
+  const edge = await read("supabase/functions/k53-ai-import-test/index.ts");
+  const migration = await read("supabase/migrations/20261216184000_k53_variable_question_option_counts.sql");
+  assert.ok(manager.includes("const blankOptions=()=>[{option_key:'A'"));
+  assert.ok(manager.includes("function addOption()"));
+  assert.ok(manager.includes("function removeOption(i)"));
+  assert.ok(manager.includes("rows.length<2||rows.length>6"));
+  assert.ok(pdfUi.includes("q.options.length < 2 || q.options.length > 6"));
+  assert.ok(edge.includes('enum: ["A","B","C","D","E","F"]'));
+  assert.ok(edge.includes("options.length < 2 || options.length > 6"));
+  assert.ok(migration.includes("v_option_count<2 or v_option_count>6"));
+  assert.ok(migration.includes("A,B,C"));
+  assert.ok(migration.includes("Exactly one option must be marked as correct"));
+  assert.ok(migration.includes("question_options"));
 });
