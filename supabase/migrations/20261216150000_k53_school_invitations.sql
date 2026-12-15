@@ -21,3 +21,7 @@ create policy school_invitations_manager_read on public.school_invitations for s
 using(private.can_manage_school(school_id) or private.is_platform_admin());
 revoke all on public.school_invitations from anon, authenticated;
 grant select on public.school_invitations to authenticated;
+
+-- Prevent duplicate live invitations for the same school and email.
+create unique index if not exists school_invitations_one_pending_email
+on public.school_invitations(school_id,email) where status='pending';
