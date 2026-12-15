@@ -34,7 +34,7 @@ Deno.serve(async (req: Request) => {
   if (authError || !userData.user) return json(req, { error: "Your session is invalid or expired" }, 401);
 
   let body: { domain_id?: string };
-  try { body = await req.json(req, ); } catch { return json(req, { error: "Invalid request body" }, 400); }
+  try { body = await req.json(); } catch { return json(req, { error: "Invalid request body" }, 400); }
   if (!body.domain_id || !/^[0-9a-f-]{36}$/i.test(body.domain_id)) return json(req, { error: "A valid domain record is required" }, 400);
 
   const { data: domainRow, error: domainError } = await userClient
@@ -72,7 +72,7 @@ Deno.serve(async (req: Request) => {
       signal: AbortSignal.timeout(8000),
     });
     if (!dnsResponse.ok) return json(req, { error: "DNS lookup service is temporarily unavailable. Please try again." }, 502);
-    dnsData = await dnsResponse.json(req, );
+    dnsData = await dnsResponse.json();
   } catch {
     return json(req, { error: "Could not check DNS right now. Please try again." }, 502);
   }
