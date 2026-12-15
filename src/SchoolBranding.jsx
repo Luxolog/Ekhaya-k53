@@ -1,5 +1,6 @@
 import React,{useEffect,useState} from 'react';
-import {CheckCircle2,Globe,ImagePlus,Palette,Save,ShieldCheck,UploadCloud} from 'lucide-react';
+import {CheckCircle2,Globe,Palette,Save,ShieldCheck,UploadCloud} from 'lucide-react';
+import SchoolEmailSettings from './SchoolEmailSettings';
 
 const DEFAULTS={primary_color:'#0b1726',secondary_color:'#16a477',accent_color:'#e4f6ef',logo_url:''};
 const HEX=/^#[0-9a-fA-F]{6}$/;
@@ -90,6 +91,7 @@ export default function SchoolBranding({client,school,onSaved}){
    </div>
    <div className="form-actions"><button className="primary" disabled={busy}><Save size={16}/>{busy?'Saving…':'Save branding'}</button></div>
   </form>
+  <SchoolEmailSettings client={client} school={school}/>
   <section className="surface table-surface">
    <div className="section-heading"><div><h2><ShieldCheck size={17}/> School practice tests</h2><p className="muted">Choose which centrally approved practice tests learners in this school can access.</p></div><span className="tag">{assignedTests.length} assigned</span></div>
    <form className="domain-add-row" onSubmit={assignTest}><select name="test_template_id" required defaultValue=""><option value="" disabled>Select a published practice test</option>{availableTests.filter(t=>!assignedTests.some(a=>a.test_template_id===t.id)).map(t=><option key={t.id} value={t.id}>{t.title}</option>)}</select><button className="primary" disabled={!availableTests.some(t=>!assignedTests.some(a=>a.test_template_id===t.id))}>Assign test</button></form>
