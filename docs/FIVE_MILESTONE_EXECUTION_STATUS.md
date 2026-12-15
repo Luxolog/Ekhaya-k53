@@ -185,3 +185,18 @@ The migration supersedes earlier fixed-four-option functions; no historical migr
 The initial CI run for the intermediate PDF-only commit `6f66f73c79f04c918baa38fc831cf91c10d99b43` failed because two tests still asserted the old fixed-four-option contract. The tests were updated in `fb4ff882ed7d879e353dd5f51c53f3a1556465ae`; the latest full CI result for the branch must be checked before this work is considered verified.
 
 The repository now contains 28 migration files (15 baseline + 13 pending). No live migrations, Edge Functions or deployments were performed.
+
+
+## School invitation email implementation — 2026-12-15
+
+The development Edge Function `k53-school-invitations` now optionally sends invitation emails through Resend after creating the single-use, hashed-token invitation. It uses `RESEND_API_KEY` and optional `K53_PLATFORM_FROM_EMAIL` (default sender `support@ekhayatech.co.za`). The invitation URL is still returned to the school manager; if the provider key is absent or the sender is rejected, the invitation remains valid and the UI offers the secure manual-share fallback.
+
+The school invitation UI now displays the backend delivery result instead of always claiming that email is unavailable. README and the pilot release checklist were updated.
+
+Commits:
+- `c5163950f652491eb71e9eb17fff1dc575be973d` — optional Resend invitation delivery.
+- `582c8046db810cf0b984b46500e284884bf8a489` — display delivery result in the UI.
+- `8176e69c76f245a2992433f5a747357618a016ab` — correct invitation email HTML quoting.
+- `882e29f618347aeab7c9b2de3531a53c99efd33a` — regression assertion correction; both CI and security workflows passed.
+
+The connected Supabase project still has only `k53-ai-draft-question` deployed. `k53-school-invitations` remains branch-only; `RESEND_API_KEY`, `K53_PLATFORM_FROM_EMAIL`, and the exact `K53_ALLOWED_ORIGINS` configuration have not been verified in the live project. No invitation emails have been sent and no Edge Function was deployed.
