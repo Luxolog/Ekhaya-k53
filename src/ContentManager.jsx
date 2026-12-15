@@ -84,6 +84,12 @@ export default function ContentManager({client}) {
   setImportReport(success+' question(s) imported as drafts.'+(failed.length?' '+failed.length+' failed: '+failed.slice(0,4).join(' | '):''));
   setImportBusy(false);if(success){await load();setImportRows(importRows.filter(r=>r._errors.length||failed.some(x=>x.startsWith(r._row+':'))))}
  }
+ async function downloadFailedRows(){
+  const failed=importRows.filter(r=>r._errors.length);if(!failed.length)return;
+  const quote=value=>'"'+String(value??'').replace(/"/g,'""')+'"';
+  const lines=['question_code,prompt,explanation,option_a,option_b,option_c,option_d,correct_option,validation_errors,source_row',...failed.map(r=>[r.question_code,r.prompt,r.explanation,r.option_a||r.a,r.option_b||r.b,r.option_c||r.c,r.option_d||r.d,r.correct_option||r.correct_answer,r._errors.join('; '),r._row].map(quote).join(','))];
+  const blob=new Blob([lines.join(String.fromCharCode(13,10))],{type:'text/csv;charset=utf-8;'});const url=URL.createObjectURL(blob);const link=document.createElement('a');link.href=url;link.download='k53-question-import-failed-rows.csv';link.click();URL.revokeObjectURL(url);
+ }
  async function addCategory(e){
   e.preventDefault();setBusy(true);setError('');setNotice('');
   const {error}=await client.from('content_categories').insert({code:categoryCode.trim().toUpperCase().replace(/[^A-Z0-9_-]/g,'_'),name:categoryName.trim()});
@@ -225,7 +231,7 @@ export default function ContentManager({client}) {
    <div className="csv-preview-summary"><span>{importRows.length} rows detected</span><span>{importRows.filter(r=>!r._errors.length).length} valid</span><span>{importRows.filter(r=>r._errors.length).length} with errors</span></div>
    {importRows.length>0&&<div className="table-wrap csv-preview-table"><table><thead><tr><th>CSV row</th><th>Reference</th><th>Question</th><th>Correct</th><th>Validation</th></tr></thead><tbody>{importRows.slice(0,100).map(r=><tr key={r._row}><td>{r._row}</td><td>{r.question_code||'—'}</td><td>{r.prompt||'—'}</td><td>{r.correct_option||'—'}</td><td>{r._errors.length?<span className="tag amber">{r._errors.join('; ')}</span>:<span className="tag green">Valid</span>}</td></tr>)}</tbody></table></div>}
    {importRows.length>100&&<small>Showing first 100 of {importRows.length} rows. All valid rows will be checked before import.</small>}
-   {importReport&&<div className="notice success">{importReport}</div>}
+   {importReport&&<div className="notice success">{importReport}</div>}{importRows.some(r=>r._errors.length)>0&&<button type="button" className="secondary" onClick={downloadFailedRows}>Download failed rows CSV ({importRows.filter(r=>r._errors.length).length})</button>}
    <button className="primary" disabled={importBusy||!importRows.some(r=>!r._errors.length)||!versionId||!categoryId} onClick={importQuestions}>{importBusy?'Importing…':'Import valid rows as drafts'}</button>
   </section>}
   {showCategory&&<form className="surface form-grid" onSubmit={addCategory}><div className="form-heading"><h2>Create category</h2><span className="tag">Content taxonomy</span></div><label>Category code<input required value={categoryCode} onChange={e=>setCategoryCode(e.target.value)} placeholder="ROAD_SIGNS"/></label><label>Category name<input required value={categoryName} onChange={e=>setCategoryName(e.target.value)} placeholder="Road signs"/></label><div className="form-actions"><button className="primary" disabled={busy}>Save category</button><button type="button" className="secondary" onClick={()=>setShowCategory(false)}>Cancel</button></div></form>}
