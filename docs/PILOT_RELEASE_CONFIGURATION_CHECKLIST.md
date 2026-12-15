@@ -13,7 +13,8 @@ This checklist is preparation only. It does not authorise a deployment, migratio
 ## Edge Functions
 - [ ] Confirm `K53_ALLOWED_ORIGINS` contains the exact approved app origins.
 - [ ] Confirm `OPENAI_API_KEY` is configured server-side.
-- [ ] Confirm `RESEND_API_KEY` is configured server-side.
+- [ ] Confirm `RESEND_API_KEY` is configured server-side for invitation and school email delivery.
+- [ ] Verify the Resend sender domain and confirm `K53_PLATFORM_FROM_EMAIL` (default `support@ekhayatech.co.za`) is an approved sender.
 - [ ] Review deployed AI draft function CORS; deployed version still differs from hardened branch source.
 - [ ] Obtain explicit approval before deploying any function.
 - [ ] Test each function using authorised test accounts.
