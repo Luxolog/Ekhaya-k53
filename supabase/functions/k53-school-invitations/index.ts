@@ -54,7 +54,7 @@ Deno.serve(async(req:Request)=>{
      headers:{Authorization:"Bearer "+resendKey,"Content-Type":"application/json"},
      body:JSON.stringify({
       from:fromEmail,to:[email],subject,
-      html:"<p>You have been invited to join <strong>"+escapeHtml(schoolName)+"</strong> on Ekhaya K53 as a "+escapeHtml(roleLabel)+".</p><p><a href=\\""+escapeHtml(inviteUrl)+"\\">Accept your invitation</a></p><p>This single-use invitation expires on "+escapeHtml(expires)+". You must sign in with the invited email address and verify it before accepting.</p>",
+      html:"<p>You have been invited to join <strong>"+escapeHtml(schoolName)+"</strong> on Ekhaya K53 as a "+escapeHtml(roleLabel)+".</p><p><a href='"+escapeHtml(inviteUrl)+"'>Accept your invitation</a></p><p>This single-use invitation expires on "+escapeHtml(expires)+". You must sign in with the invited email address and verify it before accepting.</p>",
       text:"You have been invited to join "+schoolName+" on Ekhaya K53 as a "+roleLabel+". Accept your invitation: "+inviteUrl+". This single-use invitation expires on "+expires+". Sign in with the invited email address and verify it before accepting."
      })
     });
