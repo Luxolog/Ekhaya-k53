@@ -35,7 +35,7 @@ test("invitation storage keeps only token hashes and enforces single pending inv
   assert.match(migration, /token_hash text not null unique/);
   assert.match(migration, /where status='pending'/);
   assert.match(edge, /crypto\.subtle\.digest\("SHA-256"/);
-  assert.match(edge, /\\.lte\\("expires_at",new Date\\(\\)\\.toISOString\\(\\)\\)/);
+  assert.match(edge, new RegExp(String.raw`\.lte\("expires_at",new Date\(\)\.toISOString\(\)\)`));
   assert.match(edge, /23505/);
 });
 
@@ -53,7 +53,7 @@ test("invitation acceptance is transactional, verified-email gated and service-r
 test("school invitation UI and auth callback preserve invitation acceptance flow", async () => {
   const app = await read("src/main.jsx");
   const ui = await read("src/SchoolInvitations.jsx");
-  assert.match(app, /new URLSearchParams\\(window\\.location\\.search\\)\\.get\\([\'"]invite[\'"]\\)/);
+  assert.match(app, new RegExp(String.raw`new URLSearchParams\(window\.location\.search\)\.get\([\'"]invite[\'"]\)`));
   assert.match(app, /emailRedirectTo:\s*window\.location\.origin \+ window\.location\.search/);
   assert.match(app, /k53-school-invitations/);
   assert.match(ui, /revoke/);
@@ -70,3 +70,10 @@ test("instructor data visibility is restricted to assigned learners", async () =
 });
 
 test("invited school learners enter the school-scoped learner portal, not the owner dashboard", async () => { const app = await read("src/main.jsx"); assert.match(app, /schoolAccess\\?\\.my_role===\'learner\'/); assert.match(app, /school_id:schoolAccess\\.id/); assert.match(app, /<LearnerPortal client=\\{supabase\\} user=\\{session\\.user\\}/); });
+
+test("invited school learners enter the school-scoped learner portal, not the owner dashboard", async () => {
+  const app = await read("src/main.jsx");
+  assert.match(app, new RegExp(String.raw`schoolAccess\\?\\.my_role===['"]learner['"]`));
+  assert.match(app, new RegExp(String.raw`school_id:schoolAccess\\.id`));
+  assert.match(app, new RegExp(String.raw`<LearnerPortal client=\\{supabase\\} user=\\{session\\.user\\}`));
+});
