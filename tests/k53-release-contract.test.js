@@ -322,7 +322,7 @@ test("school invitations can send through Resend while retaining a manual-link f
   assert.ok(edge.includes('delivery="email_sent"'));
   assert.ok(edge.includes('let delivery="link_only"'));
   assert.ok(edge.includes("invite_url:inviteUrl"));
-  assert.ok(edge.includes("share the secure link manually"));
+  assert.ok(edge.includes("share the secure invitation link manually"));
 });
 
 
