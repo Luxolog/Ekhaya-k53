@@ -39,10 +39,10 @@ export default function LearnerPortal({ client, user, onSignOut }) {
     tick();const timer=setInterval(tick,1000);return()=>clearInterval(timer);
   },[sessionId,activeTest]);
   useEffect(()=>{
-    if(sessionId&&remaining===0&&!result&&!submitting) {
-      setError('Time has expired. Submit your current answers if the test is still open.');
+    if(sessionId&&activeTest&&new Date(activeTest.expires_at).getTime()<=Date.now()&&!result&&!submitting) {
+      setError('Time has expired. The server will reject late submissions.');
     }
-  },[remaining,sessionId,result,submitting]);
+  },[remaining,sessionId,activeTest,result,submitting]);
 
   const used=entitlement?.plan_code==='free'?entitlement.free_tests_used:entitlement?.paid_tests_used;
   const quota=entitlement?.plan_code==='free'?entitlement.free_tests_granted:entitlement?.paid_tests_quota;
