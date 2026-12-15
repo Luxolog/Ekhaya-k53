@@ -19,6 +19,7 @@ export default function LearnerPortal({ client, user, onSignOut }) {
   const [remaining,setRemaining]=useState(0);
   const [submitting,setSubmitting]=useState(false);
   const [result,setResult]=useState(null);
+  const [review,setReview]=useState([]);
 
   async function refresh() {
     setBusy(true);setError('');
@@ -65,7 +66,8 @@ export default function LearnerPortal({ client, user, onSignOut }) {
     const payload=orderedQuestions.map(q=>({question_id:q.id,option_id:answers[q.id]}));
     const {data,error}=await client.rpc('k53_submit_test',{p_session_id:sessionId,p_answers:payload});
     if(error){setError(error.message);setSubmitting(false);return}
-    setResult(data);setSubmitting(false);setSessionId(null);setActiveTest(null);refresh();
+    const {data:reviewData}=await client.rpc('k53_get_test_review',{p_session_id:sessionId});
+    setReview(reviewData||[]);setResult(data);setSubmitting(false);setSessionId(null);setActiveTest(null);refresh();
   }
   function leaveTest(){setSessionId(null);setActiveTest(null);setAnswers({});setResult(null);setError('Your test was not submitted, so it has not used a test credit.')}
   if(busy&&!entitlement&&!activeTest)return <div className="learner-loading">Loading your K53 workspace…</div>;
@@ -85,7 +87,7 @@ export default function LearnerPortal({ client, user, onSignOut }) {
         <div className="question-list">{orderedQuestions.map((q,index)=><article className="question-card" key={q.id}><div className="question-number">QUESTION {index+1} / {orderedQuestions.length}</div><h2>{q.prompt}</h2><div className="answer-options">{(q.question_options||[]).sort((a,b)=>a.option_key.localeCompare(b.option_key)).map(opt=><button key={opt.id} className={'answer-option '+(answers[q.id]===opt.id?'selected':'')} onClick={()=>setAnswers(a=>({...a,[q.id]:opt.id}))}><span className="option-key">{opt.option_key}</span><span>{opt.option_text}</span>{answers[q.id]===opt.id&&<CheckCircle2 size={17}/>}</button>)}</div></article>)}</div>
         <div className="test-actions"><button className="secondary" onClick={leaveTest}>Leave test</button><button className="primary" disabled={submitting||answered!==orderedQuestions.length} onClick={submitTest}>{submitting?'Submitting…':'Submit test'} <ArrowRight size={16}/></button></div>
       </section>}
-      {result&&<section className="result-card"><div className="result-icon"><CheckCircle2 size={28}/></div><p className="eyebrow">TEST COMPLETED</p><h1>{result.passed?'Well done!':'Keep practising.'}</h1><div className="result-score">{Number(result.score_percent).toFixed(0)}<small>%</small></div><p className="muted">You answered {result.correct_answers} out of {result.total_questions} questions correctly.</p><span className={'tag '+(result.passed?'green':'amber')}>{result.passed?'Passed':'Not passed'}</span><div className="result-actions"><button className="primary" onClick={()=>{setResult(null);setAnswers({});refresh()}}>Back to practice tests <ArrowRight size={16}/></button><button className="secondary" onClick={()=>{setResult(null);setAnswers({});refresh()}}><RotateCcw size={15}/> Review library</button></div><p className="fine-print">Your result has been saved to your learner account.</p></section>}
+      {result&&<section className="result-card"><div className="result-icon"><CheckCircle2 size={28}/></div><p className="eyebrow">TEST COMPLETED</p><h1>{result.passed?'Well done!':'Keep practising.'}</h1><div className="result-score">{Number(result.score_percent).toFixed(0)}<small>%</small></div><p className="muted">You answered {result.correct_answers} out of {result.total_questions} questions correctly.</p><span className={'tag '+(result.passed?'green':'amber')}>{result.passed?'Passed':'Not passed'}</span><div className="result-actions"><button className="primary" onClick={()=>{setResult(null);setReview([]);setAnswers({});refresh()}}>Back to practice tests <ArrowRight size={16}/></button><button className="secondary" onClick={()=>{setResult(null);setAnswers({});refresh()}}><RotateCcw size={15}/> Review library</button></div><div className="review-list"><h2>Answer review</h2>{review.map((item,i)=><article className="review-item" key={item.question_id}><div className="review-item-head"><b>Question {i+1}</b><span className={'tag '+(item.is_correct?'green':'amber')}>{item.is_correct?'Correct':'Incorrect'}</span></div><p>{item.prompt}</p><div className="review-answer"><small>Your answer</small><b>{item.selected_option||'Not answered'}</b></div>{!item.is_correct&&<div className="review-answer correct"><small>Correct answer</small><b>{item.correct_option||'Not available'}</b></div>}{item.explanation&&<p className="review-explanation">{item.explanation}</p>}</article>)}</div><p className="fine-print">Your result has been saved to your learner account.</p></section>}
     </main>
   </div>;
 }
