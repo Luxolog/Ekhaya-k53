@@ -51,8 +51,8 @@ Deno.serve(async (req: Request) => {
         required: ["question_number", "prompt", "options", "correct_option", "explanation", "source_page", "answer_key_confidence", "review_flags", "image_description"],
         properties: {
           question_number: { type: "string" }, prompt: { type: "string" },
-          options: { type: "array", items: { type: "object", additionalProperties: false, required: ["option_key", "option_text"], properties: { option_key: { type: "string", enum: ["A","B","C","D"] }, option_text: { type: "string" } } } },
-          correct_option: { type: ["string","null"], enum: ["A","B","C","D",null] },
+          options: { type: "array", items: { type: "object", additionalProperties: false, required: ["option_key", "option_text"], properties: { option_key: { type: "string", enum: ["A","B","C","D","E","F"] }, option_text: { type: "string" } } } },
+          correct_option: { type: ["string","null"], enum: ["A","B","C","D","E","F",null] },
           explanation: { type: "string" }, source_page: { type: "integer" },
           answer_key_confidence: { type: "string", enum: ["high","medium","low","not_found"] },
           review_flags: { type: "array", items: { type: "string" } },
@@ -87,11 +87,12 @@ Deno.serve(async (req: Request) => {
     const questions = Array.isArray(extracted.questions) ? extracted.questions : [];
     if (!questions.length) return respond(req, 422, { error: "No multiple-choice questions could be identified in this PDF." });
     const normalized = questions.slice(0, 200).map((q: any, i: number) => {
-      const options = Array.isArray(q.options) ? q.options.filter((o: any) => ["A","B","C","D"].includes(o.option_key) && String(o.option_text || "").trim()).slice(0,4) : [];
+      const options = Array.isArray(q.options) ? q.options.filter((o: any) => ["A","B","C","D","E","F"].includes(o.option_key) && String(o.option_text || "").trim()).slice(0,6) : [];
       const keys = options.map((o: any) => o.option_key);
-      const key = ["A","B","C","D"].includes(q.correct_option) && keys.includes(q.correct_option) ? q.correct_option : null;
+      const expectedKeys = ["A","B","C","D","E","F"].slice(0, options.length);
+      const key = ["A","B","C","D","E","F"].includes(q.correct_option) && keys.includes(q.correct_option) ? q.correct_option : null;
       const flags = Array.isArray(q.review_flags) ? q.review_flags.map((x: unknown) => String(x).slice(0,240)).slice(0,8) : [];
-      if (options.length !== 4) flags.push("Question does not contain exactly four readable answer options; review before saving.");
+      if (options.length < 2 || options.length > 6 || keys.join(",") !== expectedKeys.join(",")) flags.push("Question does not contain 2–6 consecutive readable answer options; review before saving.");
       if (!key) flags.push("No clearly verified red-highlighted answer was detected.");
       return {
         question_number: String(q.question_number || i + 1).slice(0,24),
@@ -103,7 +104,7 @@ Deno.serve(async (req: Request) => {
         answer_key_confidence: key ? q.answer_key_confidence : "not_found",
         review_flags: flags,
         image_description: String(q.image_description || "").slice(0,500),
-        ready_to_save: Boolean(String(q.prompt || "").trim()) && options.length === 4 && Boolean(key),
+        ready_to_save: Boolean(String(q.prompt || "").trim()) && options.length >= 2 && options.length <= 6 && keys.join(",") === expectedKeys.join(",") && Boolean(key),
       };
     });
     return respond(req, 200, { document_title: String(extracted.document_title || fileName).slice(0,180), questions: normalized, extracted_count: normalized.length });
