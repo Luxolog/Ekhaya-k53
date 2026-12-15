@@ -275,3 +275,13 @@ test("PDF import extraction uses red markings only and leaves uncertain answers 
   assert.ok(edge.includes("ready_to_save: Boolean(String(q.prompt || '').trim()) && options.length === 4 && Boolean(key)"));
   assert.ok(edge.includes("Do not claim content is official or legally verified"));
 });
+
+
+test("question bank can page through records beyond the initial 100", async () => {
+  const manager = await read("src/ContentManager.jsx");
+  assert.ok(manager.includes(".range(0,99)"));
+  assert.ok(manager.includes(".range(start,start+99)"));
+  assert.ok(manager.includes("setHasMoreQuestions((q.data||[]).length===100)"));
+  assert.ok(manager.includes("setQuestions(old=>[...old,...(data||[])])"));
+  assert.ok(manager.includes("Load 100 more questions"));
+});
