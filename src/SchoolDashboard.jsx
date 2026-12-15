@@ -1,0 +1,46 @@
+import React,{useEffect,useMemo,useState} from 'react';
+import {Activity,BookOpen,GraduationCap,RefreshCw,Users} from 'lucide-react';
+
+export default function SchoolDashboard({client,school}){
+ const [members,setMembers]=useState([]),[submissions,setSubmissions]=useState([]),[tests,setTests]=useState([]),[loading,setLoading]=useState(true),[error,setError]=useState(''),[message,setMessage]=useState(''),[filter,setFilter]=useState('all');
+ const canManage=['school_owner','school_admin'].includes(school.my_role);
+ async function load(){
+  setLoading(true);setError('');
+  const {data:m,error:me}=await client.from('school_memberships').select('id,user_id,role,status,created_at,profiles(full_name)').eq('school_id',school.id).order('created_at',{ascending:false});
+  if(me){setError(me.message);setLoading(false);return}
+  const rows=m||[];setMembers(rows);
+  const learnerIds=rows.filter(x=>x.role==='learner'&&x.status==='active').map(x=>x.user_id);
+  if(learnerIds.length){
+   const [{data:s,error:se},{data:t,error:te}]=await Promise.all([
+    client.from('test_submissions').select('id,learner_user_id,session_id,total_questions,correct_answers,score_percent,passed,completed_at').in('learner_user_id',learnerIds).order('completed_at',{ascending:false}).limit(300),
+    client.from('test_sessions').select('id,learner_user_id,test_template_id,status,created_at').eq('school_id',school.id).order('created_at',{ascending:false}).limit(300)
+   ]);
+   if(se||te)setError(se?.message||te?.message);setSubmissions(s||[]);setTests(t||[]);
+  }else{setSubmissions([]);setTests([])}
+  setLoading(false);
+ }
+ useEffect(()=>{load()},[school.id]);
+ const learners=members.filter(m=>m.role==='learner'&&m.status==='active');
+ const filtered=members.filter(m=>filter==='all'||m.role===filter);
+ const average=submissions.length?Math.round(submissions.reduce((a,b)=>a+Number(b.score_percent||0),0)/submissions.length):0;
+ async function changeMember(row,field,value){
+  if(!canManage)return;
+  setError('');setMessage('');
+  const {error}=await client.from('school_memberships').update({[field]:value}).eq('id',row.id).eq('school_id',school.id);
+  if(error)setError(error.message);else{setMessage('School membership updated.');load()}
+ }
+ const recent=submissions.slice(0,12);
+ return <div className="page-content">
+  <div className="page-title"><div><p className="eyebrow">SCHOOL OPERATIONS</p><h1>{school.name}</h1><p className="muted">Monitor your team, learner activity and practice-test outcomes.</p></div><button className="secondary" onClick={load}><RefreshCw size={15}/> Refresh</button></div>
+  {error&&<div className="notice error">{error}</div>}{message&&<div className="notice success">{message}</div>}
+  <div className="mini-stats school-dash-stats"><div><b>{members.length}</b><span><Users size={13}/> Team members</span></div><div><b>{learners.length}</b><span><GraduationCap size={13}/> Active learners</span></div><div><b>{tests.length}</b><span><BookOpen size={13}/> Test sessions</span></div><div><b>{average}%</b><span><Activity size={13}/> Average score</span></div></div>
+  <section className="surface table-surface"><div className="section-heading"><div><h2>School team</h2><p className="muted">Manage existing platform accounts already linked to this school.</p></div><span className="tag">{members.length} members</span></div>
+   <div className="toolbar-row"><label>Show <select value={filter} onChange={e=>setFilter(e.target.value)}><option value="all">Everyone</option><option value="school_owner">Owners</option><option value="school_admin">School admins</option><option value="instructor">Instructors</option><option value="learner">Learners</option></select></label></div>
+   {loading?<p className="muted">Loading school members…</p>:filtered.length===0?<p className="muted">No members in this view yet.</p>:<div className="table-wrap"><table><thead><tr><th>Member</th><th>Role</th><th>Status</th><th>Joined</th><th>Controls</th></tr></thead><tbody>{filtered.map(row=><tr key={row.id}><td>{row.profiles?.full_name||'K53 account'}<small className="mono" style={{display:'block'}}>{row.user_id.slice(0,8)}…</small></td><td>{row.role.replace('_',' ')}</td><td><span className={'tag '+(row.status==='active'?'green':row.status==='invited'?'amber':'')}>{row.status}</span></td><td>{new Date(row.created_at).toLocaleDateString()}</td><td>{canManage&&row.role!=='school_owner'?<div className="inline-controls"><select aria-label="Member role" value={row.role} onChange={e=>changeMember(row,'role',e.target.value)}><option value="school_admin">School admin</option><option value="instructor">Instructor</option><option value="learner">Learner</option></select><select aria-label="Member status" value={row.status} onChange={e=>changeMember(row,'status',e.target.value)}><option value="active">Active</option><option value="invited">Invited</option><option value="suspended">Suspended</option><option value="removed">Removed</option></select></div>:<span className="muted">View only</span>}</td></tr>)}</tbody></table></div>}
+   <p className="fine-print">Role changes apply to existing memberships. Email invitations and new account provisioning are not part of this dashboard yet.</p>
+  </section>
+  <section className="surface table-surface"><div className="section-heading"><div><h2>Recent learner results</h2><p className="muted">Completed test submissions for active school learners.</p></div><span className="tag">{submissions.length} results</span></div>
+   {recent.length===0?<p className="muted">No completed learner tests have been recorded for this school yet.</p>:<div className="table-wrap"><table><thead><tr><th>Completed</th><th>Learner</th><th>Score</th><th>Correct</th><th>Outcome</th></tr></thead><tbody>{recent.map(r=>{const member=members.find(m=>m.user_id===r.learner_user_id);return <tr key={r.id}><td>{new Date(r.completed_at).toLocaleString()}</td><td>{member?.profiles?.full_name||'Learner'}</td><td><b>{Number(r.score_percent).toFixed(0)}%</b></td><td>{r.correct_answers}/{r.total_questions}</td><td><span className={'tag '+(r.passed?'green':'amber')}>{r.passed?'Passed':'Not passed'}</span></td></tr>})}</tbody></table></div>}
+  </section>
+ </div>;
+}
