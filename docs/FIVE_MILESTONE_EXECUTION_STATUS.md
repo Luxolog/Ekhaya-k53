@@ -34,6 +34,8 @@ The ten repository feature/security migrations not represented in the database's
 6. `20261216153000_k53_atomic_invitation_acceptance.sql`
 7. `20261216160000_k53_test_template_release_hardening.sql`
 8. `20261216170000_k53_invitation_rpc_search_path.sql`
+9. `20261216180000_k53_imported_question_drafts.sql`
+10. `20261216181000_k53_school_membership_role_hardening.sql`
 
 These remain prepared in GitHub only. Their associated school tables/functions are not yet present in the live schema. One separately recorded database migration (`restrict_platform_owner_bootstrap`) has no standalone same-named file in the current repository; reconcile its effects against `20261215191000_k53_policy_hardening.sql` before any migration application.
 
