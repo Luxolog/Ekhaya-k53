@@ -21,7 +21,7 @@ const sections = [
   { id: 'learners', label: 'Learners', icon: Users }
 ];
 
-function AuthScreen() {
+function AuthScreen({ branding }) {
   const [mode, setMode] = useState('signin');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -54,10 +54,10 @@ function AuthScreen() {
     finally { setBusy(false); }
   }
 
-  return <main className="auth-shell">
+  return <main className="auth-shell" style={branding?{"--school-primary":branding.primary_color,"--school-secondary":branding.secondary_color,"--school-accent":branding.accent_color}:undefined}>
     <section className="auth-brand">
-      <div className="brand-mark">E</div>
-      <p className="eyebrow">EKHAYA TECHNOLOGIES</p>
+      <div className="brand-mark">{branding?.logo_url?<img src={branding.logo_url} alt="" />:(branding?.school_name||"E").slice(0,1)}</div>
+      <p className="eyebrow">{branding?.school_name||"EKHAYA TECHNOLOGIES"}</p>
       <h1>Learn with confidence.<br/><span>Drive with purpose.</span></h1>
       <p className="muted lead">A smarter home for South African learner drivers and driving schools.</p>
       <div className="auth-points">
@@ -162,7 +162,12 @@ function PendingAdmin({ email, onSignOut }) {
 }
 
 function App() {
- const [session,setSession]=useState(null),[loading,setLoading]=useState(true),[section,setSection]=useState('overview'),[stats,setStats]=useState({schools:0,learners:0,questions:0,versions:0}),[admin,setAdmin]=useState(false),[mobileOpen,setMobileOpen]=useState(false),[recovery,setRecovery]=useState(false),[error,setError]=useState('');
+ const [session,setSession]=useState(null),[loading,setLoading]=useState(true),[schoolBranding,setSchoolBranding]=useState(null),[section,setSection]=useState('overview'),[stats,setStats]=useState({schools:0,learners:0,questions:0,versions:0}),[admin,setAdmin]=useState(false),[mobileOpen,setMobileOpen]=useState(false),[recovery,setRecovery]=useState(false),[error,setError]=useState('');
+ useEffect(()=>{
+   if(!supabase)return;
+   const host=window.location.hostname.toLowerCase();
+   supabase.rpc('k53_get_school_branding_by_domain',{p_domain:host}).then(({data})=>{if(data?.[0])setSchoolBranding(data[0])}).catch(()=>{});
+ },[]);
  useEffect(()=>{
    if(!supabase){setLoading(false);return}
    supabase.auth.getSession().then(({data})=>{setSession(data.session);setLoading(false)});
@@ -189,9 +194,9 @@ function App() {
  async function signOut(){await supabase.auth.signOut()}
  if(!isSupabaseConfigured)return <div className="config-screen"><div className="brand-mark">E</div><h1>Connect your K53 workspace</h1><p>Add the Supabase project URL and publishable key as environment variables to run this app.</p><code>VITE_SUPABASE_URL</code><code>VITE_SUPABASE_PUBLISHABLE_KEY</code></div>;
  if(loading)return <div className="loading-screen"><div className="brand-mark">E</div><p>Loading your secure workspace…</p></div>;
- if(!session)return <AuthScreen/>;
+ if(!session)return <AuthScreen branding={schoolBranding}/>;
  if(recovery)return <PasswordUpdate client={supabase} onDone={async()=>{setRecovery(false);await supabase.auth.signOut()}}/>;
- if(!admin)return <LearnerPortal client={supabase} user={session.user} onSignOut={signOut}/>;
+ if(!admin)return <LearnerPortal client={supabase} user={session.user} onSignOut={signOut} branding={schoolBranding}/>;
  const current=sections.find(s=>s.id===section)||sections[0];
  return <div className="app-shell">
    <aside className={'sidebar '+(mobileOpen?'open':'')}><div className="side-brand"><div className="brand-mark small">E</div><span><b>EKHAYA</b><small>K53 PLATFORM</small></span><button className="mobile-close" onClick={()=>setMobileOpen(false)}><X size={18}/></button></div>
