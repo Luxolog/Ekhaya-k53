@@ -229,3 +229,16 @@ test("question editing can add a missing answer key for imported draft questions
   assert.ok(migration.includes("private.is_platform_admin()"));
   assert.ok(migration.includes("status='draft'"));
 });
+
+
+test("instructors can read assessment sessions and answers only for explicitly assigned learners", async () => {
+  const migration = await read("supabase/migrations/20261216183000_k53_instructor_assessment_scope_hardening.sql");
+  assert.ok(migration.includes("drop policy if exists sessions_select_learner_school_or_admin"));
+  assert.ok(migration.includes("drop policy if exists answers_select_learner_school_or_admin"));
+  assert.ok(migration.includes("public.school_instructor_learners il"));
+  assert.ok(migration.includes("il.instructor_user_id = (select auth.uid())"));
+  assert.ok(migration.includes("il.learner_user_id = test_sessions.learner_user_id"));
+  assert.ok(migration.includes("il.learner_user_id = s.learner_user_id"));
+  assert.ok(migration.includes("private.can_manage_school(school_id)"));
+  assert.ok(migration.includes("private.is_platform_admin()"));
+});
