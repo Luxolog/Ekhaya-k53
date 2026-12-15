@@ -10,8 +10,8 @@ function json(req: Request, body: unknown, status = 200) {
 }
 
 Deno.serve(async (req: Request) => {
-  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeadersFor(req) });
   if (rejectDisallowedOrigin(req)) return json(req, { error: "Origin is not allowed" }, 403);
+  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeadersFor(req) });
   if (req.method !== "POST") return json(req, { error: "Method not allowed" }, 405);
 
   const authHeader = req.headers.get("Authorization");
