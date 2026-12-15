@@ -1,0 +1,91 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import { Activity, ArrowRight, BookOpen, CheckCircle2, Clock3, GraduationCap, LogOut, RotateCcw, ShieldCheck } from 'lucide-react';
+
+function formatTime(seconds) {
+  const m=Math.floor(seconds/60).toString().padStart(2,'0');
+  const s=(seconds%60).toString().padStart(2,'0');
+  return m+':'+s;
+}
+
+export default function LearnerPortal({ client, user, onSignOut }) {
+  const [profile,setProfile]=useState(null);
+  const [entitlement,setEntitlement]=useState(null);
+  const [tests,setTests]=useState([]);
+  const [busy,setBusy]=useState(true);
+  const [error,setError]=useState('');
+  const [sessionId,setSessionId]=useState(null);
+  const [activeTest,setActiveTest]=useState(null);
+  const [answers,setAnswers]=useState({});
+  const [remaining,setRemaining]=useState(0);
+  const [submitting,setSubmitting]=useState(false);
+  const [result,setResult]=useState(null);
+
+  async function refresh() {
+    setBusy(true);setError('');
+    const [p,e,t]=await Promise.all([
+      client.from('profiles').select('full_name').eq('id',user.id).maybeSingle(),
+      client.from('learner_entitlements').select('plan_code,free_tests_granted,free_tests_used,paid_tests_quota,paid_tests_used,billing_period_end,entitlement_status').eq('user_id',user.id).maybeSingle(),
+      client.from('test_templates').select('id,code,title,description,duration_minutes,pass_mark_percent,test_template_questions(question_id,display_order,questions(id,prompt,explanation,question_options(id,option_key,option_text)))').eq('status','published').order('title')
+    ]);
+    if(p.error||e.error||t.error)setError(p.error?.message||e.error?.message||t.error?.message||'Unable to load your learning workspace.');
+    setProfile(p.data);setEntitlement(e.data);setTests((t.data||[]).filter(x=>(x.test_template_questions||[]).length>0).map(x=>({...x,test_template_questions:[...x.test_template_questions].sort((a,b)=>a.display_order-b.display_order)})));
+    setBusy(false);
+  }
+  useEffect(()=>{refresh()},[]);
+  useEffect(()=>{
+    if(!sessionId||!activeTest)return;
+    const tick=()=>setRemaining(Math.max(0,Math.floor((new Date(activeTest.expires_at).getTime()-Date.now())/1000)));
+    tick();const timer=setInterval(tick,1000);return()=>clearInterval(timer);
+  },[sessionId,activeTest]);
+  useEffect(()=>{
+    if(sessionId&&remaining===0&&!result&&!submitting) {
+      setError('Time has expired. Submit your current answers if the test is still open.');
+    }
+  },[remaining,sessionId,result,submitting]);
+
+  const used=entitlement?.plan_code==='free'?entitlement.free_tests_used:entitlement?.paid_tests_used;
+  const quota=entitlement?.plan_code==='free'?entitlement.free_tests_granted:entitlement?.paid_tests_quota;
+  const left=entitlement?.plan_code==='premium_plus'?'Unlimited':Math.max(0,(quota||0)-(used||0));
+  const questionRows=activeTest?.test_template_questions||[];
+  const orderedQuestions=useMemo(()=>questionRows.map(row=>row.questions).filter(Boolean),[activeTest]);
+  const answered=Object.keys(answers).length;
+
+  async function startTest(test) {
+    setError('');setResult(null);setBusy(true);
+    const {data,error}=await client.rpc('k53_start_test_session',{p_test_template_id:test.id});
+    if(error){setError(error.message);setBusy(false);return}
+    const {data:session,error:sessionError}=await client.from('test_sessions').select('id,expires_at').eq('id',data).single();
+    if(sessionError){setError(sessionError.message);setBusy(false);return}
+    setSessionId(data);setActiveTest({...test,expires_at:session.expires_at});setAnswers({});setBusy(false);
+  }
+  async function submitTest() {
+    if(!sessionId||submitting)return;
+    if(answered!==orderedQuestions.length){setError('Please answer every question before submitting.');return}
+    setSubmitting(true);setError('');
+    const payload=orderedQuestions.map(q=>({question_id:q.id,option_id:answers[q.id]}));
+    const {data,error}=await client.rpc('k53_submit_test',{p_session_id:sessionId,p_answers:payload});
+    if(error){setError(error.message);setSubmitting(false);return}
+    setResult(data);setSubmitting(false);setSessionId(null);setActiveTest(null);refresh();
+  }
+  function leaveTest(){setSessionId(null);setActiveTest(null);setAnswers({});setResult(null);setError('Your test was not submitted, so it has not used a test credit.')}
+  if(busy&&!entitlement&&!activeTest)return <div className="learner-loading">Loading your K53 workspace…</div>;
+
+  return <div className="learner-shell">
+    <header className="learner-header"><div className="learner-brand"><span className="brand-mark small">E</span><span><b>EKHAYA K53</b><small>LEARNER SPACE</small></span></div><div className="learner-account"><span className="avatar">{(user.email||'L')[0].toUpperCase()}</span><span>{profile?.full_name||user.email}</span><button className="secondary small-button" onClick={onSignOut}><LogOut size={15}/> Sign out</button></div></header>
+    <main className="learner-main">
+      {!activeTest&&!result&&<><div className="learner-welcome"><div><p className="eyebrow">YOUR LEARNING JOURNEY</p><h1>Ready to practise?</h1><p className="muted">Build your confidence one question at a time.</p></div><div className="learner-shield"><ShieldCheck size={25}/><span>Account protected</span></div></div>
+        <section className="learner-quota"><div className="quota-icon"><Activity size={20}/></div><div><small>YOUR TEST ALLOWANCE</small><b>{left==='Unlimited'?'Unlimited tests':left+' tests remaining'}</b><span>{entitlement?.plan_code==='free'?'Free plan · three once-off completed tests':(entitlement?.plan_code||'Free').replace('_',' ')+' plan'}</span></div><span className="quota-pill">{entitlement?.entitlement_status||'active'}</span></section>
+        {error&&<div className="notice error">{error}</div>}
+        <div className="learner-section-title"><div><p className="eyebrow">PRACTICE LIBRARY</p><h2>Available practice tests</h2></div><span className="tag">{tests.length} available</span></div>
+        {tests.length===0?<div className="learner-empty"><BookOpen size={26}/><h3>Practice tests are being prepared</h3><p>There are no published tests yet. Your learning library will appear here when Ekhaya publishes the first verified K53 content release.</p></div>:<div className="test-grid">{tests.map(test=><article className="test-card" key={test.id}><div className="test-card-icon"><GraduationCap size={21}/></div><span className="tag green">Practice test</span><h3>{test.title}</h3><p>{test.description||'Prepare with a structured K53 practice assessment.'}</p><div className="test-meta"><span><BookOpen size={14}/>{test.test_template_questions.length} questions</span><span><Clock3 size={14}/>{test.duration_minutes} min</span></div><button className="primary full" disabled={busy||left===0} onClick={()=>startTest(test)}>Start practice test <ArrowRight size={16}/></button></article>)}</div>}
+        <div className="learner-footnote"><ShieldCheck size={16}/> Your completed-test allowance is checked and updated securely by the Ekhaya server. Leaving a test unfinished does not use a credit.</div>
+      </>}
+      {activeTest&&!result&&<section className="test-player"><div className="test-player-head"><div><p className="eyebrow">PRACTICE ASSESSMENT</p><h1>{activeTest.title}</h1><p className="muted">Question {answered} of {orderedQuestions.length} answered</p></div><div className={'timer '+(remaining<60?'urgent':'')}><Clock3 size={18}/>{formatTime(remaining)}</div></div><div className="progress-track"><span style={{width:(answered/Math.max(orderedQuestions.length,1)*100)+'%'}}/></div>
+        {error&&<div className="notice error">{error}</div>}
+        <div className="question-list">{orderedQuestions.map((q,index)=><article className="question-card" key={q.id}><div className="question-number">QUESTION {index+1} / {orderedQuestions.length}</div><h2>{q.prompt}</h2><div className="answer-options">{(q.question_options||[]).sort((a,b)=>a.option_key.localeCompare(b.option_key)).map(opt=><button key={opt.id} className={'answer-option '+(answers[q.id]===opt.id?'selected':'')} onClick={()=>setAnswers(a=>({...a,[q.id]:opt.id}))}><span className="option-key">{opt.option_key}</span><span>{opt.option_text}</span>{answers[q.id]===opt.id&&<CheckCircle2 size={17}/>}</button>)}</div></article>)}</div>
+        <div className="test-actions"><button className="secondary" onClick={leaveTest}>Leave test</button><button className="primary" disabled={submitting||answered!==orderedQuestions.length} onClick={submitTest}>{submitting?'Submitting…':'Submit test'} <ArrowRight size={16}/></button></div>
+      </section>}
+      {result&&<section className="result-card"><div className="result-icon"><CheckCircle2 size={28}/></div><p className="eyebrow">TEST COMPLETED</p><h1>{result.passed?'Well done!':'Keep practising.'}</h1><div className="result-score">{Number(result.score_percent).toFixed(0)}<small>%</small></div><p className="muted">You answered {result.correct_answers} out of {result.total_questions} questions correctly.</p><span className={'tag '+(result.passed?'green':'amber')}>{result.passed?'Passed':'Not passed'}</span><div className="result-actions"><button className="primary" onClick={()=>{setResult(null);setAnswers({});refresh()}}>Back to practice tests <ArrowRight size={16}/></button><button className="secondary" onClick={()=>{setResult(null);setAnswers({});refresh()}}><RotateCcw size={15}/> Review library</button></div><p className="fine-print">Your result has been saved to your learner account.</p></section>}
+    </main>
+  </div>;
+}
