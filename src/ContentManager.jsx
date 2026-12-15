@@ -60,16 +60,15 @@ export default function ContentManager({client}) {
    if(normalizedCode)seen.add(normalizedCode);
    if(!r.question_code)errors.push('Missing question_code');
    if(!r.prompt)errors.push('Missing prompt');
-   if(!r.explanation)errors.push('Missing explanation');
    if(options.some(o=>!o.option_text))errors.push('All four option_a to option_d fields are required');
-   if(!['A','B','C','D'].includes(key))errors.push('correct_option must be A, B, C or D');
-   return {...r,_options:options,_errors:errors};
+   if(key&&!['A','B','C','D'].includes(key))errors.push('correct_option must be A, B, C or D when supplied');
+   return {...r,_options:options,_correct_option_key:key||null,_needsAnswerReview:!key,_errors:errors};
   });
  }
  async function readImportFile(file){
   setImportFileName(file.name);setImportReport('');setError('');
   try{const rows=parseCsv(await file.text());if(!rows.length)throw new Error('CSV is empty or has no data rows.');if(rows.length>200)throw new Error('Maximum 200 question rows per import. Split larger files into smaller CSVs.');
-   const required=['question_code','prompt','explanation','option_a','option_b','option_c','option_d','correct_option'];
+   const required=['question_code','prompt','option_a','option_b','option_c','option_d'];
    const headers=Object.keys(rows[0]);const missing=required.filter(h=>!headers.includes(h));
    if(missing.length)throw new Error('Missing CSV columns: '+missing.join(', '));
    setImportRows(validateImportRows(rows));
@@ -80,24 +79,30 @@ export default function ContentManager({client}) {
   if(!valid.length){setError('There are no valid rows to import.');return}
   if(!versionId||!categoryId){setError('Choose a content version and category first.');return}
   setImportBusy(true);setError('');let success=0,failed=[];
+  let savedWithoutAnswerKey=0;
   for(const r of valid){
    const duplicateCheck=await client.rpc('k53_admin_find_question_duplicates',{p_prompt:r.prompt,p_question_code:r.question_code,p_exclude_question_id:null});
    if(duplicateCheck.error){failed.push(r._row+': Duplicate check failed: '+duplicateCheck.error.message);continue;}
    if((duplicateCheck.data||[]).length){failed.push(r._row+': Duplicate of existing question '+duplicateCheck.data[0].question_code);continue;}
-   const {error}=await client.rpc('k53_admin_create_question',{p_content_version_id:versionId,p_category_id:categoryId,p_question_code:r.question_code,p_prompt:r.prompt,p_explanation:r.explanation,p_options:r._options});
-   if(error)failed.push(r._row+': '+error.message);else success++;
+   const sourceReference=r.source_reference?.trim()||(r.source_page?.trim()?'CSV source: '+importFileName+'; page '+r.source_page:'CSV source: '+importFileName);
+   const {error}=await client.rpc('k53_admin_create_imported_question_draft',{
+    p_content_version_id:versionId,p_category_id:categoryId,p_question_code:r.question_code,p_prompt:r.prompt,
+    p_explanation:r.explanation?.trim()||null,p_source_reference:sourceReference,p_options:r._options,
+    p_correct_option_key:r._correct_option_key
+   });
+   if(error)failed.push(r._row+': '+error.message);else{success++;if(r._needsAnswerReview)savedWithoutAnswerKey++;}
   }
   const failedRows=failed.map(message=>{const rowNumber=Number(message.split(':')[0]);const source=valid.find(r=>r._row===rowNumber);return source?{...source,_errors:[message.slice(message.indexOf(':')+1).trim()]}:null}).filter(Boolean);
   const retained=[...importRows.filter(r=>r._errors.length),...failedRows];setImportRows(retained);
   const failureDetails=retained.map(r=>({row:r._row,question_code:r.question_code||'',errors:r._errors}));
   const historyResult=await client.rpc('k53_admin_record_question_import',{p_file_name:importFileName||'unknown.csv',p_total_rows:importRows.length,p_valid_rows:valid.length,p_imported_rows:success,p_failed_rows:retained.length,p_failures:failureDetails});
-  setImportReport(success+' question(s) imported as drafts.'+(retained.length?' '+retained.length+' row(s) need correction.':'')+(historyResult.error?' Import history save failed: '+historyResult.error.message:''));
+  setImportReport(success+' question(s) imported as drafts.'+(savedWithoutAnswerKey?' '+savedWithoutAnswerKey+' draft(s) have no answer key and must be verified before approval.':'')+(retained.length?' '+retained.length+' row(s) need correction.':'')+(historyResult.error?' Import history save failed: '+historyResult.error.message:''));
   setImportBusy(false);await load();
  }
  async function downloadFailedRows(){
   const failed=importRows.filter(r=>r._errors.length);if(!failed.length)return;
   const quote=value=>'"'+String(value??'').replace(/"/g,'""')+'"';
-  const lines=['question_code,prompt,explanation,option_a,option_b,option_c,option_d,correct_option,validation_errors,source_row',...failed.map(r=>[r.question_code,r.prompt,r.explanation,r.option_a||r.a,r.option_b||r.b,r.option_c||r.c,r.option_d||r.d,r.correct_option||r.correct_answer,r._errors.join('; '),r._row].map(quote).join(','))];
+  const lines=['question_code,prompt,explanation,option_a,option_b,option_c,option_d,correct_option,source_reference,source_page,validation_errors,source_row',...failed.map(r=>[r.question_code,r.prompt,r.explanation,r.option_a||r.a,r.option_b||r.b,r.option_c||r.c,r.option_d||r.d,r.correct_option||r.correct_answer,r.source_reference,r.source_page,r._errors.join('; '),r._row].map(quote).join(','))];
   const blob=new Blob([lines.join(String.fromCharCode(13,10))],{type:'text/csv;charset=utf-8;'});const url=URL.createObjectURL(blob);const link=document.createElement('a');link.href=url;link.download='k53-question-import-failed-rows.csv';link.click();URL.revokeObjectURL(url);
  }
  async function downloadHistoryFailures(batch){
@@ -257,10 +262,11 @@ export default function ContentManager({client}) {
   {showTestImport&&<TestPaperImport client={client} categories={categories} versions={versions} onImported={load} onClose={()=>setShowTestImport(false)}/>}
   {showImport&&<section className="surface csv-import-panel"><div className="section-heading"><div><p className="eyebrow">BULK QUESTION INTAKE</p><h2>Import question bank CSV</h2><p className="muted">Upload a CSV, validate every row and import approved-format content as drafts only.</p></div><button className="secondary" onClick={()=>{setShowImport(false);setImportRows([]);setImportReport('')}}>Close</button></div>
    <div className="csv-format-note"><b>Required columns</b><code>question_code,prompt,explanation,option_a,option_b,option_c,option_d,correct_option</code><small>correct_option must be A, B, C or D. Quote CSV fields containing commas or line breaks.</small></div>
+   <p className="muted">Required columns: question_code, prompt, option_a, option_b, option_c, option_d. Optional columns: explanation, correct_option, source_reference, source_page. Leave correct_option blank when the source does not clearly identify the answer; the question will remain a draft without an answer key.</p>
    <label className="csv-file-picker">Choose CSV file<input type="file" accept=".csv,text/csv" onChange={e=>{const file=e.target.files?.[0];if(file)readImportFile(file)}}/></label>
    {importFileName&&<p className="muted">File: {importFileName}</p>}
    <div className="csv-preview-summary"><span>{importRows.length} rows detected</span><span>{importRows.filter(r=>!r._errors.length).length} valid</span><span>{importRows.filter(r=>r._errors.length).length} with errors</span></div>
-   {importRows.length>0&&<div className="table-wrap csv-preview-table"><table><thead><tr><th>CSV row</th><th>Reference</th><th>Question</th><th>Correct</th><th>Validation</th></tr></thead><tbody>{importRows.slice(0,100).map(r=><tr key={r._row}><td>{r._row}</td><td>{r.question_code||'—'}</td><td>{r.prompt||'—'}</td><td>{r.correct_option||'—'}</td><td>{r._errors.length?<span className="tag amber">{r._errors.join('; ')}</span>:<span className="tag green">Valid</span>}</td></tr>)}</tbody></table></div>}
+   {importRows.length>0&&<div className="table-wrap csv-preview-table"><table><thead><tr><th>CSV row</th><th>Reference</th><th>Question</th><th>Answer key</th><th>Validation</th></tr></thead><tbody>{importRows.slice(0,100).map(r=><tr key={r._row}><td>{r._row}</td><td>{r.question_code||'—'}</td><td>{r.prompt||'—'}</td><td>{r._needsAnswerReview?<span className="tag amber">Not supplied</span>:r._correct_option_key}</td><td>{r._errors.length?<span className="tag amber">{r._errors.join('; ')}</span>:r._needsAnswerReview?<span className="tag amber">Answer review required</span>:<span className="tag green">Valid</span>}</td></tr>)}</tbody></table></div>}
    {importRows.length>100&&<small>Showing first 100 of {importRows.length} rows. All valid rows will be checked before import.</small>}
    {importReport&&<div className="notice success">{importReport}</div>}{importRows.some(r=>r._errors.length)>0&&<button type="button" className="secondary" onClick={downloadFailedRows}>Download failed rows CSV ({importRows.filter(r=>r._errors.length).length})</button>}
    <button className="primary" disabled={importBusy||!importRows.some(r=>!r._errors.length)||!versionId||!categoryId} onClick={importQuestions}>{importBusy?'Importing…':'Import valid rows as drafts'}</button>
