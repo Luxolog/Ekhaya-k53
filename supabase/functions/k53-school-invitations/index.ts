@@ -25,14 +25,13 @@ Deno.serve(async(req:Request)=>{
   if(!allowed)return reply({error:"Only school managers can invite members"},403);
   const {data:school}=await user.from("schools").select("id,status").eq("id",schoolId).maybeSingle();
   if(!school||school.status!=="active")return reply({error:"School workspace must be active before invitations can be issued"},409);
-  const {data:existing}=await admin.from("school_memberships").select("id").eq("school_id",schoolId).eq("status","active");
-  const {data:pending}=await admin.from("school_invitations").select("id").eq("school_id",schoolId).eq("email",email).eq("status","pending").gt("expires_at",new Date().toISOString()).maybeSingle();
+   const {data:pending}=await admin.from("school_invitations").select("id").eq("school_id",schoolId).eq("email",email).eq("status","pending").gt("expires_at",new Date().toISOString()).maybeSingle();
   if(pending)return reply({error:"An active invitation already exists for this email address"},409);
+  const origin=String(body.origin||"").replace(/\/$/,"");
+  if(!/^https?:\/\//i.test(origin))return reply({error:"A valid application origin is required"},400);
   const token=hex(crypto.getRandomValues(new Uint8Array(32))),tokenHash=await digest(token);
   const {data:invite,error}=await admin.from("school_invitations").insert({school_id:schoolId,email,role,token_hash:tokenHash,created_by:actor.id}).select("id,email,role,expires_at").single();
   if(error)return reply({error:error.message},500);
-  const origin=String(body.origin||"").replace(/\/$/,"");
-  if(!/^https?:\/\//i.test(origin))return reply({error:"A valid application origin is required"},400);
   return reply({invitation:invite,invite_url:origin+"/?invite="+encodeURIComponent(token),delivery:"link_only",message:"Invitation created. Share the secure link with the invited person; email delivery is not configured in this workflow."});
  }
  if(body.action==="accept"){
