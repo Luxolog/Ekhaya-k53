@@ -279,6 +279,16 @@ test("PDF extraction never infers correct answers from red markings or any other
 });
 
 
+
+test("editing an existing question retains editable wording and opens its image manager", async () => {
+  const manager = await read("src/ContentManager.jsx");
+  const edit = manager.slice(manager.indexOf("async function saveEditedQuestion"), manager.indexOf("async function reviewSelectedQuestions"));
+  assert.ok(edit.includes("p_prompt:prompt.trim()"));
+  assert.ok(edit.includes("p_question_code:questionCode.trim()"));
+  assert.ok(manager.includes("editingQuestion?'This question is marked as image-based."));
+  assert.ok(manager.includes("onClick={()=>openMedia(editingQuestion)}"));
+});
+
 test("learner assessments show one question at a time with image media and explicit next navigation", async () => {
   const learner = await read("src/LearnerPortal.jsx");
   assert.ok(learner.includes("currentQuestionIndex"));
