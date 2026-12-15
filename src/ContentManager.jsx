@@ -19,6 +19,7 @@ export default function ContentManager({client}) {
  const [imageFile,setImageFile]=useState(null),[imageFiles,setImageFiles]=useState([]),[imageAlt,setImageAlt]=useState(''),[imageCaption,setImageCaption]=useState('');
  const [searchText,setSearchText]=useState(''),[statusFilter,setStatusFilter]=useState('all'),[categoryFilter,setCategoryFilter]=useState('all'),[selectedQuestions,setSelectedQuestions]=useState([]),[editingQuestion,setEditingQuestion]=useState(null);
  const [importHistory,setImportHistory]=useState([]),[categoryStats,setCategoryStats]=useState([]);
+ const [previewOpen,setPreviewOpen]=useState(false),[duplicateMatches,setDuplicateMatches]=useState([]),[duplicateBusy,setDuplicateBusy]=useState(false);
 
  async function load(){
   setError('');
@@ -147,8 +148,19 @@ export default function ContentManager({client}) {
   setNotice('Selected AI draft loaded into the editor. Verify and save it as a draft.');
   setBatchDrafts(old=>old.filter(x=>x.batchId!==d.batchId));
  }
+ async function checkQuestionDuplicates(questionPrompt=prompt,code=questionCode,excludeId=editingQuestion?.id||null){
+  if(!questionPrompt.trim()&&!code.trim())return [];
+  setDuplicateBusy(true);
+  const {data,error}=await client.rpc('k53_admin_find_question_duplicates',{p_prompt:questionPrompt.trim(),p_question_code:code.trim(),p_exclude_question_id:excludeId});
+  setDuplicateBusy(false);
+  if(error){setError(error.message);return [];}
+  setDuplicateMatches(data||[]);
+  return data||[];
+ }
  async function addQuestion(e){
   e.preventDefault();setBusy(true);setError('');setNotice('');
+  const duplicates=await checkQuestionDuplicates();
+  if(duplicates.length){setBusy(false);setError('Possible duplicate found. Review the matches before saving.');return;}
   const {error}=await client.rpc('k53_admin_create_question',{
    p_content_version_id:versionId,p_category_id:categoryId,p_question_code:questionCode.trim(),
    p_prompt:prompt.trim(),p_explanation:explanation.trim(),
@@ -167,6 +179,8 @@ export default function ContentManager({client}) {
  }
  async function saveEditedQuestion(e){
   e.preventDefault();if(!editingQuestion)return;setBusy(true);setError('');setNotice('');
+  const duplicates=await checkQuestionDuplicates(prompt,questionCode,editingQuestion.id);
+  if(duplicates.length){setBusy(false);setError('Possible duplicate found. Review the matches before saving changes.');return;}
   const {error}=await client.rpc('k53_admin_update_question',{p_question_id:editingQuestion.id,p_question_code:questionCode.trim(),p_prompt:prompt.trim(),p_explanation:explanation.trim(),p_options:options.map(o=>({...o,option_text:o.option_text.trim()}))});
   if(error)setError(error.message);else{setNotice('Question updated and returned to draft for a fresh review.');setEditingQuestion(null);setShowQuestion(false);await load()}
   setBusy(false);
@@ -252,6 +266,9 @@ export default function ContentManager({client}) {
    {!editingQuestion&&<div className="form-grid"><label>Content version<select required value={versionId} onChange={e=>setVersionId(e.target.value)}><option value="">Choose a draft version</option>{versions.filter(v=>['draft','review'].includes(v.status)).map(v=><option key={v.id} value={v.id}>{v.title} · {v.version_code}</option>)}</select></label><label>Category<select required value={categoryId} onChange={e=>setCategoryId(e.target.value)}><option value="">Choose category</option>{categories.filter(c=>c.is_active).map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label><label>Question reference<input required value={questionCode} onChange={e=>setQuestionCode(e.target.value)} placeholder="RS-001"/></label><label className="span-two">Question text<textarea required rows="3" value={prompt} onChange={e=>setPrompt(e.target.value)} placeholder="Enter the question exactly as it should appear to learners."/></label><label className="span-two">Explanation<textarea rows="2" value={explanation} onChange={e=>setExplanation(e.target.value)} placeholder="Explain why the correct answer is correct."/></label></div>}
    <div className="options-heading"><b>Answer options</b><small>Select exactly one correct answer. The answer key is stored privately.</small></div>
    <div className="author-options">{options.map((o,i)=><div className="author-option" key={o.option_key}><span className="option-key">{o.option_key}</span><input required value={o.option_text} onChange={e=>updateOption(i,'option_text',e.target.value)} placeholder={'Option '+o.option_key}/><label className="correct-choice"><input type="radio" name="correct" checked={o.is_correct} onChange={()=>setOptions(old=>old.map((v,index)=>({...v,is_correct:index===i})))}/> Correct</label></div>)}</div>
+   <div className="button-row"><button type="button" className="secondary" onClick={()=>checkQuestionDuplicates()} disabled={duplicateBusy}>{duplicateBusy?'Checking…':'Check duplicates'}</button><button type="button" className="secondary" onClick={()=>setPreviewOpen(v=>!v)}>{previewOpen?'Hide learner preview':'Preview as learner'}</button></div>
+   {duplicateMatches.length>0&&<div className="notice error"><b>Potential duplicates found</b>{duplicateMatches.map(m=><p key={m.question_id}>{m.question_code} · {m.status} · {m.match_reason}: {m.prompt}</p>)}</div>}
+   {previewOpen&&<div className="surface learner-question-preview"><p className="eyebrow">LEARNER PREVIEW</p><h3>{prompt||'Your question will appear here'}</h3><div className="learner-preview-options">{options.map(o=><div key={o.option_key}><b>{o.option_key}</b><span>{o.option_text||'Answer option'}</span></div>)}</div><p className="muted">Explanation is hidden during the question and shown only during review.</p><details><summary>Admin review details</summary><p>{explanation||'No explanation entered.'}</p><p>Correct answer: {options.find(o=>o.is_correct)?.option_key||'Not selected'}</p></details></div>}
    <div className="form-actions"><button className="primary" disabled={busy||(!editingQuestion&&(!versionId||!categoryId))}>{busy?'Saving…':editingQuestion?'Save changes as draft':'Save question as draft'}</button><button type="button" className="secondary" onClick={()=>{setShowQuestion(false);setEditingQuestion(null)}}>Cancel</button></div>
   </form>}
   <section className="surface table-surface"><div className="section-heading"><div><p className="eyebrow">AUTHORING QUEUE</p><h2>Questions</h2></div><span className="tag">{questions.length} records</span></div>
