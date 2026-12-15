@@ -122,7 +122,7 @@ function Schools({ client }) {
 }
 
 function Content({ client }) {
-  const [categories,setCategories]=useState([]),[versions,setVersions]=useState([]),[questions,setQuestions]=useState(0),[show,setShow]=useState(false),[code,setCode]=useState(''),[title,setTitle]=useState(''),[error,setError]=useState('');
+  const [categories,setCategories]=useState([]),[versions,setVersions]=useState([]),[questions,setQuestions]=useState(0),[show,setShow]=useState(false),[code,setCode]=useState(''),[title,setTitle]=useState(''),[error,setError]=useState(''),[recovery,setRecovery]=useState(false);
   async function load(){const [c,v,q]=await Promise.all([client.from('content_categories').select('id,code,name,is_active').order('name'),client.from('content_versions').select('id,version_code,title,status,created_at').order('created_at',{ascending:false}),client.from('questions').select('id',{count:'exact',head:true})]);if(c.error||v.error||q.error)setError(c.error?.message||v.error?.message||q.error?.message);setCategories(c.data||[]);setVersions(v.data||[]);setQuestions(q.count||0)}
   useEffect(()=>{load()},[]);
   async function addCategory(e){e.preventDefault();setError('');const {error}=await client.from('content_categories').insert({code:code.trim().toUpperCase().replace(/[^A-Z0-9_-]/g,'_'),name:title.trim()});if(error)setError(error.message);else{setCode('');setTitle('');setShow(false);load()}}
