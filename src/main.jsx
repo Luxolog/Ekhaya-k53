@@ -165,7 +165,7 @@ function PendingAdmin({ email, onSignOut }) {
 }
 
 function App() {
- const [session,setSession]=useState(null),[loading,setLoading]=useState(true),[schoolBranding,setSchoolBranding]=useState(null),[section,setSection]=useState('overview'),[stats,setStats]=useState({schools:0,learners:0,questions:0,versions:0}),[admin,setAdmin]=useState(false),[schoolAccess,setSchoolAccess]=useState(null),[mobileOpen,setMobileOpen]=useState(false),[recovery,setRecovery]=useState(false),[error,setError]=useState('');
+ const [session,setSession]=useState(null),[loading,setLoading]=useState(true),[schoolBranding,setSchoolBranding]=useState(null),[section,setSection]=useState('overview'),[stats,setStats]=useState({schools:0,learners:0,questions:0,versions:0}),[admin,setAdmin]=useState(false),[schoolAccess,setSchoolAccess]=useState(null),[mobileOpen,setMobileOpen]=useState(false),[recovery,setRecovery]=useState(false),[error,setError]=useState(''),[inviteNotice,setInviteNotice]=useState('');
  useEffect(()=>{
    if(!supabase)return;
    const host=window.location.hostname.toLowerCase();
@@ -179,6 +179,14 @@ function App() {
  },[]);
  useEffect(()=>{
    if(!session)return;
+   const token=new URLSearchParams(window.location.search).get('invite');
+   if(!token)return;
+   let active=true;
+   (async()=>{const {data,error}=await supabase.functions.invoke('k53-school-invitations',{body:{action:'accept',token}});if(!active)return;if(error||data?.error){setInviteNotice(data?.error||error.message);return;}window.history.replaceState({},'',window.location.pathname);setInviteNotice('Invitation accepted. Opening your school workspace…');window.location.reload();})();
+   return ()=>{active=false};
+ },[session]);
+ useEffect(()=>{
+   if(!session)return;
    let active=true;
    (async()=>{
      const [role,schools,profiles,questions,versions,membership]=await Promise.all([
@@ -187,7 +195,7 @@ function App() {
        supabase.from('profiles').select('id',{count:'exact',head:true}),
        supabase.from('questions').select('id',{count:'exact',head:true}),
        supabase.from('content_versions').select('id',{count:'exact',head:true}),
-       supabase.from('school_memberships').select('id,school_id,role,status,schools(id,name,slug,status,branding)').eq('user_id',session.user.id).eq('status','active').in('role',['school_owner','school_admin','instructor']).limit(1).maybeSingle()
+       supabase.from('school_memberships').select('id,school_id,role,status,schools(id,name,slug,status,branding)').eq('user_id',session.user.id).eq('status','active').in('role',['school_owner','school_admin','instructor','learner']).limit(1).maybeSingle()
      ]);
      if(!active)return;
      if(role.error){setError(role.error.message);setAdmin(false)} else setAdmin((role.data||[]).some(r=>['platform_owner','content_admin','support_admin'].includes(r.role)));
@@ -199,7 +207,7 @@ function App() {
  async function signOut(){await supabase.auth.signOut()}
  if(!isSupabaseConfigured)return <div className="config-screen"><div className="brand-mark">E</div><h1>Connect your K53 workspace</h1><p>Add the Supabase project URL and publishable key as environment variables to run this app.</p><code>VITE_SUPABASE_URL</code><code>VITE_SUPABASE_PUBLISHABLE_KEY</code></div>;
  if(loading)return <div className="loading-screen"><div className="brand-mark">E</div><p>Loading your secure workspace…</p></div>;
- if(!session)return <AuthScreen branding={schoolBranding}/>;
+ if(!session)return <>{new URLSearchParams(window.location.search).has('invite')&&<div className="notice">You have a school invitation. Create an account or sign in using the invited email address, then verify that email to accept it.</div>}<AuthScreen branding={schoolBranding}/></>;
  if(recovery)return <PasswordUpdate client={supabase} onDone={async()=>{setRecovery(false);await supabase.auth.signOut()}}/>;
  if(!admin && schoolAccess)return <div className="app-shell"><aside className="sidebar"><div className="side-brand"><div className="brand-mark small">E</div><span><b>{schoolAccess.name}</b><small>K53 SCHOOL WORKSPACE</small></span></div><div className="side-label">SCHOOL</div><nav><div className="nav-item active">{schoolAccess.my_role==='instructor'?<Users size={18}/>:<School size={18}/>}{schoolAccess.my_role==='instructor'?'Instructor workspace':'Owner dashboard'}</div></nav><div className="sidebar-bottom"><div className="side-user"><span className="avatar">{session.user.email.slice(0,1).toUpperCase()}</span><span><b>{session.user.email}</b><small>{schoolAccess.my_role.replace('_',' ')}</small></span></div><button className="nav-item" onClick={signOut}><LogOut size={18}/> Sign out</button></div></aside><main className="main-area"><header className="topbar"><div className="breadcrumbs">Ekhaya K53 <ChevronRight size={14}/><b>School dashboard</b></div><span className="live-indicator">● Connected</span></header>{schoolAccess.my_role==='instructor'?<InstructorWorkspace client={supabase} school={schoolAccess} user={session.user}/>:<SchoolDashboard client={supabase} school={schoolAccess}/>}<footer className="app-footer">Ekhaya K53 · School workspace <span>Development workspace · Not a production deployment</span></footer></main></div>;
  if(!admin)return <LearnerPortal client={supabase} user={session.user} onSignOut={signOut} branding={schoolBranding}/>
