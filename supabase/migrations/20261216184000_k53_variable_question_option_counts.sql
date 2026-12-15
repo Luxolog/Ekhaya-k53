@@ -24,7 +24,6 @@ declare
  v_option_count integer;
  v_option_keys text;
  v_option_id uuid;
- v_option_id uuid;
 begin
  if auth.uid() is null or not private.is_platform_admin() then
   raise exception 'Platform administrator access required' using errcode='42501';
