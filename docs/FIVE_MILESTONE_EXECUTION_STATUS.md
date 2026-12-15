@@ -109,3 +109,19 @@ No migrations were applied. No Edge Functions were deployed. No preview or produ
 3. Verify all frontend RPC calls against database signatures.
 4. Fix any confirmed issues on this development branch and add regression tests.
 5. Continue school onboarding and assessment workflow verification with controlled test data.
+
+
+## Follow-up audit — 2026-12-15
+
+The migration-history analysis is now recorded in `docs/MIGRATION_HISTORY_RECONCILIATION.md`. The repository has 27 migration files: 15 foundation-era files and 12 later school/security/assessment files. The live database still reports 16 applied migration records. Fifteen foundation files map by migration name or a likely policy-hardening alias; the additional live-only record `restrict_platform_owner_bootstrap` has no matching repository SQL file. The alias and live-only migration require further effect-level verification. No migration ledger repair or migration execution has been performed.
+
+A further RLS gap was found in the existing instructor-assignment work: instructors could still read all school test sessions and answer rows through the original policies even though profile and submission visibility had been narrowed. Added development migration `20261216183000_k53_instructor_assessment_scope_hardening.sql` to restrict both assessment paths to explicitly assigned learners while retaining learner self-access, school-manager access and platform-admin access. Added a regression test to `tests/k53-release-contract.test.js`.
+
+Latest development commits:
+- `e1574d154f5c0f23e88295ed6f7b1597b25bb066` — instructor assessment RLS migration.
+- `7164d16e25d3382ea587a25e47efc386e58144e7` — instructor assessment isolation regression test.
+- `eed54ba501c719f7bb5f52e53198da4c13f94057` — migration-history reconciliation report.
+
+GitHub CI and security scanning both passed for the instructor-assessment isolation change at `7164d16e25d3382ea587a25e47efc386e58144e7`. The subsequent documentation-only commit still requires its own workflow result.
+
+The connected Supabase database remains unchanged. The new RLS migration is prepared in GitHub only and has not been applied. The 12 later migrations remain pending. No Edge Function, preview, or production deployment has been performed.
