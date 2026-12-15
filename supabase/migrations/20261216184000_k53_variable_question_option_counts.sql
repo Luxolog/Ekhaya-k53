@@ -250,7 +250,7 @@ begin
  if nullif(trim(coalesce(p_title,'')),'') is null then raise exception 'Test title is required'; end if;
  if p_duration_minutes is null or p_duration_minutes<1 or p_duration_minutes>240 then raise exception 'Duration must be between 1 and 240 minutes'; end if;
  if p_pass_mark_percent is null or p_pass_mark_percent<1 or p_pass_mark_percent>100 then raise exception 'Pass mark must be between 1 and 100'; end if;
- if p_question_ids is null or cardinality(p_question_ids)<1 then raise exception 'Select at least one approved question'; end if;
+ if p_question_ids is null or cardinality(p_question_ids)<>70 then raise exception 'Every K53 practice test must contain exactly 70 questions'; end if;
  if cardinality(p_question_ids)<>(select count(distinct x) from unnest(p_question_ids) x) then raise exception 'Duplicate questions are not allowed'; end if;
  if not exists(select 1 from public.content_versions v where v.id=p_content_version_id and v.status in ('draft','review','published')) then raise exception 'Content version not found'; end if;
  if not exists(select 1 from public.content_categories c where c.id=p_category_id and c.is_active) then raise exception 'Active category not found'; end if;
@@ -301,7 +301,8 @@ begin
   and (select string_agg(o.option_key,',' order by o.display_order) from public.question_options o where o.question_id=q.id)
       in ('A,B','A,B,C','A,B,C,D','A,B,C,D,E','A,B,C,D,E,F')
   and (select count(*) from private.question_answer_keys ak where ak.question_id=q.id and ak.is_correct)=1;
- if v_total=0 or v_total<>v_valid then raise exception 'Publishing blocked: every test question must be approved, complete, have 2–6 sequential options and exactly one verified answer'; end if;
+ if v_total<>70 then raise exception 'Publishing blocked: every K53 practice test must contain exactly 70 questions'; end if;
+ if v_total<>v_valid then raise exception 'Publishing blocked: every test question must be approved, complete, have 2–6 sequential options and exactly one verified answer'; end if;
  update public.test_templates set status='published' where id=p_test_template_id and status in ('draft','review');
  if not found then raise exception 'Test template is not in a publishable state'; end if;
 end;
