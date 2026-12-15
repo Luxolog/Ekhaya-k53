@@ -120,7 +120,7 @@ function Schools({ client }) {
   async function changeStatus(row){const next=row.status==='active'?'suspended':'active';if(!window.confirm((next==='active'?'Activate ':'Suspend ')+row.name+'?'))return;const {error}=await client.from('schools').update({status:next}).eq('id',row.id);if(error)setError(error.message);else load()}
   if(selected)return <SchoolBranding client={client} school={selected} onSaved={school=>{setSelected(school);load()}}/>;
   return <div className="page-content"><div className="page-title"><div><p className="eyebrow">TENANT MANAGEMENT</p><h1>Driving schools</h1><p className="muted">Manage independent school workspaces, branding and custom domains.</p></div><button className="primary" onClick={()=>setShow(!show)}><Plus size={17}/> Add school</button></div>
-    {show&&<form className="surface form-grid" onSubmit={create}><label>School name<input required value={name} onChange={e=>setName(e.target.value)} placeholder="e.g. City Driving Academy"/></label><label>Workspace slug<input required value={slug} onChange={e=>setSlug(e.target.value)} placeholder="city-driving-academy"/></label><div className="form-actions"><button className="primary">Create workspace</button><button type="button" className="secondary" onClick={()=>setShow(false)}>Cancel</button></div></form>}
+    {show&&<form className="surface form-grid" onSubmit={create}><label>School name<input required value={name} onChange={e=>setName(e.target.value)} placeholder="e.g. City Driving Academy"/></label><label>Workspace slug<input required value={slug} onChange={e=>{setSlugEdited(true);setSlug(e.target.value)}} placeholder="city-driving-academy"/></label><div className="form-actions"><button className="primary">Create workspace</button><button type="button" className="secondary" onClick={()=>setShow(false)}>Cancel</button></div></form>}
     {error&&<div className="notice error">{error}</div>}
     <section className="surface table-surface"><div className="section-heading"><h2>Registered schools</h2><span className="tag">{rows.length} total</span></div>{loading?<p className="muted">Loading schools…</p>:rows.length===0?<EmptyState icon={Building2} title="No schools registered yet" body="Create the first driving school workspace to begin testing tenant onboarding."/>:<div className="table-wrap"><table><thead><tr><th>School</th><th>Workspace</th><th>Status</th><th>Branding</th><th>Access</th><th>Created</th></tr></thead><tbody>{rows.map(r=><tr key={r.id}><td>{r.name}</td><td className="mono">{r.slug}</td><td><span className={'tag '+(r.status==='active'?'green':'')}>{r.status}</span></td><td><button className="secondary small-button" onClick={()=>setSelected(r)}>Manage branding & domain</button></td><td><button className={r.status==='active'?'secondary small-button':'primary small-button'} onClick={()=>changeStatus(r)}>{r.status==='active'?'Suspend':'Activate'}</button></td><td>{new Date(r.created_at).toLocaleDateString()}</td></tr>)}</tbody></table></div>}</section>
   </div>;
@@ -165,8 +165,8 @@ function PendingAdmin({ email, onSignOut }) {
 }
 
 function SchoolRegistration({ client, user }) {
-  const [name,setName]=useState(''),[slug,setSlug]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState('');
-  function updateName(value){setName(value);if(!slug)setSlug(value.toLowerCase().trim().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''))}
+  const [name,setName]=useState(''),[slug,setSlug]=useState(''),[slugEdited,setSlugEdited]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState('');
+  function updateName(value){setName(value);if(!slugEdited)setSlug(value.toLowerCase().trim().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''))}
   async function submit(e){
     e.preventDefault();setError('');
     const clean=slug.toLowerCase().trim();
