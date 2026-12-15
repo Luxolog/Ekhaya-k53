@@ -28,7 +28,7 @@ set search_path = ''
 as $
 begin
   if split_part(old.sender_email, '@', 2) is distinct from split_part(new.sender_email, '@', 2) then
-    new.verification_token := 'ekhaya-k53-mail=' || encode(gen_random_bytes(18), 'hex');
+    new.verification_token := 'ekhaya-k53-mail=' || encode(extensions.gen_random_bytes(18), 'hex');
     new.domain_verified_at := null;
     new.provider_status := 'pending';
   end if;
