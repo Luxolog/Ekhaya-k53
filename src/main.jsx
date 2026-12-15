@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import { isSupabaseConfigured, supabase } from './supabase';
 import './styles.css';
+import LearnerPortal from './LearnerPortal';
 
 const sections = [
   { id: 'overview', label: 'Overview', icon: LayoutDashboard },
@@ -173,7 +174,7 @@ function App() {
  if(!isSupabaseConfigured)return <div className="config-screen"><div className="brand-mark">E</div><h1>Connect your K53 workspace</h1><p>Add the Supabase project URL and publishable key as environment variables to run this app.</p><code>VITE_SUPABASE_URL</code><code>VITE_SUPABASE_PUBLISHABLE_KEY</code></div>;
  if(loading)return <div className="loading-screen"><div className="brand-mark">E</div><p>Loading your secure workspace…</p></div>;
  if(!session)return <AuthScreen/>;
- if(!admin)return <PendingAdmin email={session.user.email} onSignOut={signOut}/>;
+ if(!admin)return <LearnerPortal client={supabase} user={session.user} onSignOut={signOut}/>;
  const current=sections.find(s=>s.id===section)||sections[0];
  return <div className="app-shell">
    <aside className={'sidebar '+(mobileOpen?'open':'')}><div className="side-brand"><div className="brand-mark small">E</div><span><b>EKHAYA</b><small>K53 PLATFORM</small></span><button className="mobile-close" onClick={()=>setMobileOpen(false)}><X size={18}/></button></div>
