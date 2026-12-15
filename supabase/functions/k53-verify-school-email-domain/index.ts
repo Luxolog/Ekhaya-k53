@@ -7,8 +7,8 @@ const json = (req: Request, body: unknown, status = 200) =>
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeadersFor(req) });
-  if (rejectDisallowedOrigin(req)) return json(req, req, { error: "Origin is not allowed" }, 403);
-  if (req.method !== "POST") return json(req, req, { error: "Method not allowed" }, 405);
+  if (rejectDisallowedOrigin(req)) return json(req, { error: "Origin is not allowed" }, 403);
+  if (req.method !== "POST") return json(req, { error: "Method not allowed" }, 405);
   const auth = req.headers.get("Authorization");
   if (!auth?.startsWith("Bearer ")) return json(req, { error: "Authentication required" }, 401);
   const url = Deno.env.get("SUPABASE_URL"), anon = Deno.env.get("SUPABASE_ANON_KEY");
