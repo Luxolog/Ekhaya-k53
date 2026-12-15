@@ -90,3 +90,7 @@
 .auth-panel .primary,.learner-shell .primary{background:var(--school-secondary,#16a477)}
 .learner-brand .brand-mark{background:var(--school-primary,#0b1726)}
 .learner-brand b{color:var(--school-primary,#1a2b40)}
+
+
+.domain-add-row select{height:43px;flex:1;min-width:0;border:1px solid #dce4ea;border-radius:9px;padding:0 12px;font:12px 'DM Sans',sans-serif;background:#fff;color:#405168}
+@media(max-width:720px){.domain-add-row select{width:100%}}
