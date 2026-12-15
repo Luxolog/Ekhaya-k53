@@ -8,7 +8,12 @@ export default function SchoolDashboard({client,school}){
   setLoading(true);setError('');
   const {data:m,error:me}=await client.from('school_memberships').select('id,user_id,role,status,created_at').eq('school_id',school.id).order('created_at',{ascending:false});
   if(me){setError(me.message);setLoading(false);return}
-  const rows=m||[];\n  const userIds=rows.map(x=>x.user_id);\n  if(userIds.length){const {data:profiles}=await client.from('profiles').select('id,full_name').in('id',userIds);const names=new Map((profiles||[]).map(p=>[p.id,p.full_name]));rows.forEach(x=>{x.full_name=names.get(x.user_id)||null})}\n  setMembers(rows);
+  const rows=m||[];
+  const userIds=rows.map(x=>x.user_id);
+  if(userIds.length){const {data:profiles}=await client.from('profiles').select('id,full_name').in('id',userIds);const names=new Map((profiles||[]).map(p=>[p.id,p.full_name]));rows.forEach(x=>{x.full_name=names.get(x.user_id)||null})}
+  setMembers(rows);
+  const {data:assigned}=await client.from('school_instructor_learners').select('id,instructor_user_id,learner_user_id').eq('school_id',school.id);
+  setAssignments(assigned||[]);
   const learnerIds=rows.filter(x=>x.role==='learner'&&x.status==='active').map(x=>x.user_id);
   if(learnerIds.length){
    const [{data:s,error:se},{data:t,error:te}]=await Promise.all([
@@ -23,6 +28,13 @@ export default function SchoolDashboard({client,school}){
  const learners=members.filter(m=>m.role==='learner'&&m.status==='active');
  const filtered=members.filter(m=>filter==='all'||m.role===filter);
  const average=submissions.length?Math.round(submissions.reduce((a,b)=>a+Number(b.score_percent||0),0)/submissions.length):0;
+ async function assignLearner(e){
+  e.preventDefault();setError('');setMessage('');
+  const {data:user}=await client.auth.getUser();
+  const {error}=await client.from('school_instructor_learners').insert({school_id:school.id,instructor_user_id:instructor,learner_user_id:learner,assigned_by:user.user.id});
+  if(error)setError(error.message);else{setMessage('Learner assigned to instructor.');setInstructor('');setLearner('');setAssigning(false);load()}
+ }
+ async function removeAssignment(id){const {error}=await client.from('school_instructor_learners').delete().eq('id',id);if(error)setError(error.message);else load()}
  async function changeMember(row,field,value){
   if(!canManage)return;
   setError('');setMessage('');
@@ -39,6 +51,10 @@ export default function SchoolDashboard({client,school}){
    {loading?<p className="muted">Loading school members…</p>:filtered.length===0?<p className="muted">No members in this view yet.</p>:<div className="table-wrap"><table><thead><tr><th>Member</th><th>Role</th><th>Status</th><th>Joined</th><th>Controls</th></tr></thead><tbody>{filtered.map(row=><tr key={row.id}><td>{row.full_name||'K53 account'}<small className="mono" style={{display:'block'}}>{row.user_id.slice(0,8)}…</small></td><td>{row.role.replace('_',' ')}</td><td><span className={'tag '+(row.status==='active'?'green':row.status==='invited'?'amber':'')}>{row.status}</span></td><td>{new Date(row.created_at).toLocaleDateString()}</td><td>{canManage&&row.role!=='school_owner'?<div className="inline-controls"><select aria-label="Member role" value={row.role} onChange={e=>changeMember(row,'role',e.target.value)}><option value="school_admin">School admin</option><option value="instructor">Instructor</option><option value="learner">Learner</option></select><select aria-label="Member status" value={row.status} onChange={e=>changeMember(row,'status',e.target.value)}><option value="active">Active</option><option value="invited">Invited</option><option value="suspended">Suspended</option><option value="removed">Removed</option></select></div>:<span className="muted">View only</span>}</td></tr>)}</tbody></table></div>}
    <p className="fine-print">Role changes apply to existing memberships. Email invitations and new account provisioning are not part of this dashboard yet.</p>
   </section>
+  {canManage&&<section className="surface table-surface"><div className="section-heading"><div><h2>Instructor assignments</h2><p className="muted">Assign active school learners to active instructors.</p></div><button className="primary small-button" onClick={()=>setAssigning(v=>!v)}>Assign learner</button></div>
+   {assigning&&<form className="form-grid" onSubmit={assignLearner}><label>Instructor<select required value={instructor} onChange={e=>setInstructor(e.target.value)}><option value="">Choose instructor</option>{members.filter(m=>m.role==='instructor'&&m.status==='active').map(m=><option key={m.user_id} value={m.user_id}>{m.full_name||m.user_id.slice(0,8)}</option>)}</select></label><label>Learner<select required value={learner} onChange={e=>setLearner(e.target.value)}><option value="">Choose learner</option>{learners.map(m=><option key={m.user_id} value={m.user_id}>{m.full_name||m.user_id.slice(0,8)}</option>)}</select></label><div className="form-actions"><button className="primary" disabled={!instructor||!learner}>Save assignment</button><button type="button" className="secondary" onClick={()=>setAssigning(false)}>Cancel</button></div></form>}
+   {assignments.length===0?<p className="muted">No instructor assignments yet.</p>:<div className="table-wrap"><table><thead><tr><th>Instructor</th><th>Learner</th><th>Assigned</th></tr></thead><tbody>{assignments.map(a=><tr key={a.id}><td>{members.find(m=>m.user_id===a.instructor_user_id)?.full_name||'Instructor'}</td><td>{members.find(m=>m.user_id===a.learner_user_id)?.full_name||'Learner'}</td><td><button className="secondary small-button" onClick={()=>removeAssignment(a.id)}>Remove</button></td></tr>)}</tbody></table></div>}
+  </section>}
   <section className="surface table-surface"><div className="section-heading"><div><h2>Recent learner results</h2><p className="muted">Completed test submissions for active school learners.</p></div><span className="tag">{submissions.length} results</span></div>
    {recent.length===0?<p className="muted">No completed learner tests have been recorded for this school yet.</p>:<div className="table-wrap"><table><thead><tr><th>Completed</th><th>Learner</th><th>Score</th><th>Correct</th><th>Outcome</th></tr></thead><tbody>{recent.map(r=>{const member=members.find(m=>m.user_id===r.learner_user_id);return <tr key={r.id}><td>{new Date(r.completed_at).toLocaleString()}</td><td>{member?.full_name||'Learner'}</td><td><b>{Number(r.score_percent).toFixed(0)}%</b></td><td>{r.correct_answers}/{r.total_questions}</td><td><span className={'tag '+(r.passed?'green':'amber')}>{r.passed?'Passed':'Not passed'}</span></td></tr>})}</tbody></table></div>}
   </section>
