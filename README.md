@@ -1,32 +1,61 @@
 # Ekhaya Technologies K53
 
-A standalone Android learner's licence preparation application for South Africa.
+A standalone South African learner's licence preparation platform under the Ekhaya Technologies brand.
 
-## Product decisions
+## Product rules
 
-- Product: Ekhaya Technologies K53
-- Platform for initial release: Android
-- Application is independent of Inganathi Driving Academy.
 - First three completed practice tests are free per learner account.
-- Proposed Premium: R29.99/month for 20 completed tests per billing month.
+- A test credit is consumed only after a valid final submission is accepted by the backend.
+- Proposed Premium: R29.99/month for 20 completed tests per verified billing period.
 - Proposed Premium Plus: R49.99/month for unlimited practice.
-- Subscription prices and entitlements are configuration decisions to confirm before production.
-- A test allowance is consumed only after a valid test submission is accepted by the backend.
-- The app must not trust locally stored subscription or test-counter values as authoritative.
+- Pricing and subscription entitlements remain proposed until commercial approval and Google Play product configuration.
+- Server-side entitlements, test accounting and subscription status are authoritative.
+
+## Current implementation
+
+- React + Vite learner and platform administration web workspace.
+- Supabase Auth email/password registration, sign-in, email verification flow and password reset.
+- Platform-owner role gate; users cannot self-assign administrator permissions.
+- Driving school tenant and membership foundation.
+- Central K53 categories, content versions, question authoring and approval.
+- Correct answers stored in the private `private.question_answer_keys` table.
+- Secure timed test-session start, scoring, idempotent submission, allowance accounting and post-submission review RPCs.
+- Learner practice-test interface with timer, answer selection and result review.
+- CI build and repository secret scanning.
 
 ## Architecture
 
-- `app/`: Android application.
-- `web/`: reusable learner experience and K53 learning assets.
-- `backend/`: server-side authentication, test submissions, subscription verification and learner progress.
-- `docs/`: product, security, release and implementation documentation.
+- `src/`: React web application.
+- `supabase/migrations/`: versioned database schema and RPC migrations.
+- `docs/`: product, setup, security and implementation guidance.
+- Supabase project: `uokpkonbobxsmhfkdxug`.
+- Development branch: `foundation/supabase-central-k53`.
 
-The app will package a versioned learning-content snapshot for responsive loading and offline study where permitted. Server-side services remain authoritative for account entitlements, completed-test counting and subscription status.
+## Local development
 
-## Separation requirement
+Use Node.js 20 or newer.
 
-This repository is the Ekhaya K53 product repository. Do not add Inganathi branding, package IDs, endpoints, account systems or deployment configuration. Do not modify the Inganathi repository as part of this project.
+```bash
+npm install
+cp .env.example .env.local
+npm run dev
+```
 
-## Status
+Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` in `.env.local`. Never expose service-role keys or database credentials in client-side variables.
 
-Foundation stage. The initial project plan and subscription rules will be documented before implementation of learner-facing functionality.
+See [Local Setup and First Owner Bootstrap](docs/LOCAL_SETUP_AND_OWNER_BOOTSTRAP.md).
+
+## Still to implement
+
+- Verified K53 question bank and diagrams import.
+- Test content source audit and licensing confirmation.
+- Driving-school owner and instructor workspace UI, learner enrolment and invitations.
+- Expanded test template authoring and end-to-end learner history.
+- Google Play Billing and server-side subscription verification.
+- Android packaging, device QA and signed release preparation.
+
+## Separation and deployment rules
+
+This repository is the independent Ekhaya K53 product. Do not add Inganathi branding, package IDs, endpoints, account systems or runtime dependencies. Do not modify the Inganathi repository or live website.
+
+Do not deploy this branch or make production changes without Luxolo's explicit approval.
