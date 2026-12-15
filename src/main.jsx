@@ -10,6 +10,7 @@ import './styles.css';
 import LearnerPortal from './LearnerPortal';
 import ContentManager from './ContentManager';
 import TestTemplateManager from './TestTemplateManager';
+import SchoolBranding from './SchoolBranding';
 
 const sections = [
   { id: 'overview', label: 'Overview', icon: LayoutDashboard },
@@ -110,14 +111,15 @@ function Overview({ stats, email }) {
 }
 
 function Schools({ client }) {
-  const [rows,setRows]=useState([]), [loading,setLoading]=useState(true), [show,setShow]=useState(false), [name,setName]=useState(''), [slug,setSlug]=useState(''), [error,setError]=useState('');
-  async function load(){setLoading(true);const {data,error}=await client.from('schools').select('id,name,slug,status,created_at').order('created_at',{ascending:false});if(error)setError(error.message);else setRows(data||[]);setLoading(false)}
+  const [rows,setRows]=useState([]), [loading,setLoading]=useState(true), [show,setShow]=useState(false), [name,setName]=useState(''), [slug,setSlug]=useState(''), [error,setError]=useState(''), [selected,setSelected]=useState(null);
+  async function load(){setLoading(true);const {data,error}=await client.from('schools').select('id,name,slug,status,branding,created_at').order('created_at',{ascending:false});if(error)setError(error.message);else setRows(data||[]);setLoading(false)}
   useEffect(()=>{load()},[]);
-  async function create(e){e.preventDefault();setError('');const {data:userData}=await client.auth.getUser();const {error}=await client.from('schools').insert({name:name.trim(),slug:slug.trim().toLowerCase().replace(/[^a-z0-9-]/g,'-'),owner_user_id:userData.user.id,status:'pending'});if(error){setError(error.message);return}setName('');setSlug('');setShow(false);load()}
-  return <div className="page-content"><div className="page-title"><div><p className="eyebrow">TENANT MANAGEMENT</p><h1>Driving schools</h1><p className="muted">Manage independent school workspaces on the Ekhaya K53 platform.</p></div><button className="primary" onClick={()=>setShow(!show)}><Plus size={17}/> Add school</button></div>
+  async function create(e){e.preventDefault();setError('');const {data:userData}=await client.auth.getUser();const {error}=await client.from('schools').insert({name:name.trim(),slug:slug.trim().toLowerCase().replace(/[^a-z0-9-]/g,'-'),owner_user_id:userData.user.id,status:'pending',branding:{primary_color:'#0b1726',secondary_color:'#16a477',accent_color:'#e4f6ef'}});if(error){setError(error.message);return}setName('');setSlug('');setShow(false);load()}
+  if(selected)return <SchoolBranding client={client} school={selected} onSaved={school=>{setSelected(school);load()}}/>;
+  return <div className="page-content"><div className="page-title"><div><p className="eyebrow">TENANT MANAGEMENT</p><h1>Driving schools</h1><p className="muted">Manage independent school workspaces, branding and custom domains.</p></div><button className="primary" onClick={()=>setShow(!show)}><Plus size={17}/> Add school</button></div>
     {show&&<form className="surface form-grid" onSubmit={create}><label>School name<input required value={name} onChange={e=>setName(e.target.value)} placeholder="e.g. City Driving Academy"/></label><label>Workspace slug<input required value={slug} onChange={e=>setSlug(e.target.value)} placeholder="city-driving-academy"/></label><div className="form-actions"><button className="primary">Create workspace</button><button type="button" className="secondary" onClick={()=>setShow(false)}>Cancel</button></div></form>}
     {error&&<div className="notice error">{error}</div>}
-    <section className="surface table-surface"><div className="section-heading"><h2>Registered schools</h2><span className="tag">{rows.length} total</span></div>{loading?<p className="muted">Loading schools…</p>:rows.length===0?<EmptyState icon={Building2} title="No schools registered yet" body="Create the first driving school workspace to begin testing tenant onboarding."/>:<div className="table-wrap"><table><thead><tr><th>School</th><th>Workspace</th><th>Status</th><th>Created</th></tr></thead><tbody>{rows.map(r=><tr key={r.id}><td>{r.name}</td><td className="mono">{r.slug}</td><td><span className={'tag '+(r.status==='active'?'green':'')}>{r.status}</span></td><td>{new Date(r.created_at).toLocaleDateString()}</td></tr>)}</tbody></table></div>}</section>
+    <section className="surface table-surface"><div className="section-heading"><h2>Registered schools</h2><span className="tag">{rows.length} total</span></div>{loading?<p className="muted">Loading schools…</p>:rows.length===0?<EmptyState icon={Building2} title="No schools registered yet" body="Create the first driving school workspace to begin testing tenant onboarding."/>:<div className="table-wrap"><table><thead><tr><th>School</th><th>Workspace</th><th>Status</th><th>Branding</th><th>Created</th></tr></thead><tbody>{rows.map(r=><tr key={r.id}><td>{r.name}</td><td className="mono">{r.slug}</td><td><span className={'tag '+(r.status==='active'?'green':'')}>{r.status}</span></td><td><button className="secondary small-button" onClick={()=>setSelected(r)}>Manage branding & domain</button></td><td>{new Date(r.created_at).toLocaleDateString()}</td></tr>)}</tbody></table></div>}</section>
   </div>;
 }
 
