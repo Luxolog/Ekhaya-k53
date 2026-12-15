@@ -32,11 +32,33 @@ with check(
  (private.can_manage_school(school_id) or private.is_platform_admin())
  and assigned_by=(select auth.uid())
  and exists(select 1 from public.school_memberships m
-   where m.school_id=school_id and m.user_id=instructor_user_id
+   where m.school_id=school_instructor_learners.school_id and m.user_id=instructor_user_id
    and m.role='instructor' and m.status='active')
  and exists(select 1 from public.school_memberships m
-   where m.school_id=school_id and m.user_id=learner_user_id
+   where m.school_id=school_instructor_learners.school_id and m.user_id=learner_user_id
    and m.role='learner' and m.status='active')
 );
 
+
+-- Instructors can read only submissions from learners assigned to them.
+drop policy if exists submissions_select_learner_school_or_admin on public.test_submissions;
+create policy submissions_select_learner_school_or_admin on public.test_submissions
+for select to authenticated
+using (
+ learner_user_id=(select auth.uid())
+ or private.is_platform_admin()
+ or exists (
+  select 1 from public.test_sessions s
+  where s.id=test_submissions.session_id and s.school_id is not null
+   and private.can_manage_school(s.school_id)
+ )
+ or exists (
+  select 1 from public.test_sessions s
+  join public.school_instructor_learners il
+   on il.school_id=s.school_id and il.learner_user_id=test_submissions.learner_user_id
+  where s.id=test_submissions.session_id and il.instructor_user_id=(select auth.uid())
+ )
+);
+
 commit;
+
