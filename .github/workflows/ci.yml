@@ -27,6 +27,7 @@ jobs:
           deno-version: v2.x
       - name: Type-check Supabase Edge Functions
         run: |
+          deno check supabase/functions/k53-ai-draft-question/index.ts
           deno check supabase/functions/k53-ai-import-test/index.ts
           deno check supabase/functions/k53-school-invitations/index.ts
           deno check supabase/functions/k53-school-send-test-email/index.ts
