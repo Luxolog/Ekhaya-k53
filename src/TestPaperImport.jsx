@@ -58,7 +58,7 @@ export default function TestPaperImport({ client, categories, versions, onImport
       if (duplicate.error) { failures.push('Question ' + q.question_number + ': duplicate check failed.'); continue; }
       if ((duplicate.data || []).length) { failures.push('Question ' + q.question_number + ': possible duplicate of ' + duplicate.data[0].question_code + '.'); continue; }
       const options = q.options.map(o => ({ option_key: o.option_key, option_text: o.option_text.trim(), is_correct: o.option_key === q.correct }));
-      const sourceReference = 'Source PDF: ' + file.name + '; page ' + (q.source_page || 'not identified');
+      const sourceReference = 'Source PDF: ' + file.name + '; page ' + (q.source_page || 'not identified') + '; answer-key confidence: ' + (q.answer_key_confidence || 'not supplied') + '; review flags: ' + (q.review_flags || []).join(' | ');
       const { error: createError } = await client.rpc('k53_admin_create_imported_question_draft', {
         p_content_version_id: versionId, p_category_id: categoryId, p_question_code: code,
         p_prompt: q.prompt.trim(), p_explanation: q.explanation?.trim() || null,
