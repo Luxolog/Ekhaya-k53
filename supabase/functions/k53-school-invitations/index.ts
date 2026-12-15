@@ -4,6 +4,7 @@ import { corsHeadersFor, rejectDisallowedOrigin } from "../_shared/cors.ts";
 const reply=(req:Request,body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{...corsHeadersFor(req),"Content-Type":"application/json"}});
 const hex=(bytes:Uint8Array)=>Array.from(bytes).map(b=>b.toString(16).padStart(2,"0")).join("");
 async function digest(value:string){return hex(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(value))))}
+const escapeHtml=(value:string)=>value.replace(/[&<>"']/g,(ch)=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]||ch));
 Deno.serve(async(req:Request)=>{
  if(rejectDisallowedOrigin(req))return reply(req,{error:"Origin is not allowed"},403);
  if(req.method==="OPTIONS")return new Response("ok",{headers:corsHeadersFor(req)});
@@ -24,7 +25,7 @@ Deno.serve(async(req:Request)=>{
   ]);
   const allowed=["school_owner","school_admin"].includes(member?.role||"")||(platform||[]).some((r:any)=>["platform_owner","content_admin","support_admin"].includes(r.role));
   if(!allowed)return reply(req,{error:"Only school managers can invite members"},403);
-  const {data:school}=await user.from("schools").select("id,status").eq("id",schoolId).maybeSingle();
+  const {data:school}=await user.from("schools").select("id,status,name").eq("id",schoolId).maybeSingle();
   if(!school||school.status!=="active")return reply(req,{error:"School workspace must be active before invitations can be issued"},409);
    // Expire stale pending rows before checking for a duplicate; the partial unique index includes all pending rows.
   const {error:expireError}=await admin.from("school_invitations").update({status:"expired"}).eq("school_id",schoolId).eq("email",email).eq("status","pending").lte("expires_at",new Date().toISOString());
@@ -37,7 +38,33 @@ Deno.serve(async(req:Request)=>{
   const {data:invite,error}=await admin.from("school_invitations").insert({school_id:schoolId,email,role,token_hash:tokenHash,created_by:actor.id}).select("id,email,role,expires_at").single();
   if(error?.code==="23505")return reply(req,{error:"An active invitation already exists for this email address"},409);
   if(error)return reply(req,{error:"Invitation could not be created. Please retry."},500);
-  return reply(req,{invitation:invite,invite_url:origin+"/?invite="+encodeURIComponent(token),delivery:"link_only",message:"Invitation created. Share the secure link with the invited person; email delivery is not configured in this workflow."});
+  const inviteUrl=origin+"/?invite="+encodeURIComponent(token);
+  const resendKey=Deno.env.get("RESEND_API_KEY");
+  const fromEmail=Deno.env.get("K53_PLATFORM_FROM_EMAIL")||"Ekhaya Technologies <support@ekhayatech.co.za>";
+  let delivery="link_only";
+  let message="Invitation created. Email delivery is not configured; share the secure invitation link manually.";
+  if(resendKey){
+   try{
+    const roleLabel=String(role).replace(/_/g," ");
+    const schoolName=String(school.name||"the driving school");
+    const subject=("Invitation to join "+schoolName+" on Ekhaya K53").replace(/[\\r\\n]/g," ").slice(0,180);
+    const expires=new Date(invite.expires_at).toLocaleString("en-ZA",{timeZone:"Africa/Johannesburg"});
+    const emailResponse=await fetch("https://api.resend.com/emails",{
+     method:"POST",
+     headers:{Authorization:"Bearer "+resendKey,"Content-Type":"application/json"},
+     body:JSON.stringify({
+      from:fromEmail,to:[email],subject,
+      html:"<p>You have been invited to join <strong>"+escapeHtml(schoolName)+"</strong> on Ekhaya K53 as a "+escapeHtml(roleLabel)+".</p><p><a href=\\""+escapeHtml(inviteUrl)+"\\">Accept your invitation</a></p><p>This single-use invitation expires on "+escapeHtml(expires)+". You must sign in with the invited email address and verify it before accepting.</p>",
+      text:"You have been invited to join "+schoolName+" on Ekhaya K53 as a "+roleLabel+". Accept your invitation: "+inviteUrl+". This single-use invitation expires on "+expires+". Sign in with the invited email address and verify it before accepting."
+     })
+    });
+    if(emailResponse.ok){delivery="email_sent";message="Invitation created and email sent.";}
+    else{message="Invitation created, but email delivery failed. Share the secure link manually or check the Resend sender configuration.";}
+   }catch(_error){
+    message="Invitation created, but email delivery could not be completed. Share the secure link manually or check the Resend configuration.";
+   }
+  }
+  return reply(req,{invitation:invite,invite_url:inviteUrl,delivery,message});
  }
  if(body.action==="accept"){
   const token=String(body.token||"").trim();if(!/^[a-f0-9]{64}$/i.test(token))return reply(req,{error:"Invitation link is invalid"},400);
