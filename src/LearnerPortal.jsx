@@ -23,11 +23,21 @@ export default function LearnerPortal({ client, user, onSignOut, branding }) {
 
   async function refresh() {
     setBusy(true);setError('');
+    const assignedResult=branding?.school_id
+      ? await client.from('school_test_templates').select('test_template_id').eq('school_id',branding.school_id)
+      : null;
+    const assignedIds=(assignedResult?.data||[]).map(row=>row.test_template_id);
+    const testQuery=branding?.school_id
+      ? (assignedIds.length
+        ? client.from('test_templates').select('id,code,title,description,duration_minutes,pass_mark_percent,test_template_questions(question_id,display_order,questions(id,prompt,explanation,question_options(id,option_key,option_text)))').eq('status','published').in('id',assignedIds).order('title')
+        : Promise.resolve({data:[],error:null}))
+      : client.from('test_templates').select('id,code,title,description,duration_minutes,pass_mark_percent,test_template_questions(question_id,display_order,questions(id,prompt,explanation,question_options(id,option_key,option_text)))').eq('status','published').order('title');
     const [p,e,t]=await Promise.all([
       client.from('profiles').select('full_name').eq('id',user.id).maybeSingle(),
       client.from('learner_entitlements').select('plan_code,free_tests_granted,free_tests_used,paid_tests_quota,paid_tests_used,billing_period_end,entitlement_status').eq('user_id',user.id).maybeSingle(),
-      client.from('test_templates').select('id,code,title,description,duration_minutes,pass_mark_percent,test_template_questions(question_id,display_order,questions(id,prompt,explanation,question_options(id,option_key,option_text)))').eq('status','published').order('title')
+      testQuery
     ]);
+    if(assignedResult?.error)setError(assignedResult.error.message);
     if(p.error||e.error||t.error)setError(p.error?.message||e.error?.message||t.error?.message||'Unable to load your learning workspace.');
     setProfile(p.data);setEntitlement(e.data);setTests((t.data||[]).filter(x=>(x.test_template_questions||[]).length>0).map(x=>({...x,test_template_questions:[...x.test_template_questions].sort((a,b)=>a.display_order-b.display_order)})));
     setBusy(false);
@@ -53,7 +63,9 @@ export default function LearnerPortal({ client, user, onSignOut, branding }) {
 
   async function startTest(test) {
     setError('');setResult(null);setBusy(true);
-    const {data,error}=await client.rpc('k53_start_test_session',{p_test_template_id:test.id});
+    const {data,error}=branding?.school_id
+      ? await client.rpc('k53_start_school_test_session',{p_school_id:branding.school_id,p_test_template_id:test.id})
+      : await client.rpc('k53_start_test_session',{p_test_template_id:test.id});
     if(error){setError(error.message);setBusy(false);return}
     if(!data){setError('The server did not return a test session. Please refresh your practice library and try again.');setBusy(false);return}
     const {data:session,error:sessionError}=await client.from('test_sessions').select('id,expires_at').eq('id',data).single();
@@ -78,7 +90,7 @@ export default function LearnerPortal({ client, user, onSignOut, branding }) {
   if(busy&&!entitlement&&!activeTest)return <div className="learner-loading">Loading your K53 workspace…</div>;
 
   return <div className="learner-shell" style={branding?{"--school-primary":branding.primary_color,"--school-secondary":branding.secondary_color,"--school-accent":branding.accent_color}:undefined}>
-    <header className="learner-header"><div className="learner-brand"><span className="brand-mark small">E</span><span><b>EKHAYA K53</b><small>LEARNER SPACE</small></span></div><div className="learner-account"><span className="avatar">{(user.email||'L')[0].toUpperCase()}</span><span>{profile?.full_name||user.email}</span><button className="secondary small-button" onClick={onSignOut}><LogOut size={15}/> Sign out</button></div></header>
+    <header className="learner-header"><div className="learner-brand"><span className="brand-mark small">{branding?.logo_url?<img src={branding.logo_url} alt="" />:(branding?.school_name||"E").slice(0,1)}</span><span><b>{branding?.school_name||"EKHAYA K53"}</b><small>LEARNER SPACE</small></span></div><div className="learner-account"><span className="avatar">{(user.email||'L')[0].toUpperCase()}</span><span>{profile?.full_name||user.email}</span><button className="secondary small-button" onClick={onSignOut}><LogOut size={15}/> Sign out</button></div></header>
     <main className="learner-main">
       {!activeTest&&!result&&<><div className="learner-welcome"><div><p className="eyebrow">YOUR LEARNING JOURNEY</p><h1>Ready to practise?</h1><p className="muted">Build your confidence one question at a time.</p></div><div className="learner-shield"><ShieldCheck size={25}/><span>Account protected</span></div></div>
         <section className="learner-quota"><div className="quota-icon"><Activity size={20}/></div><div><small>YOUR TEST ALLOWANCE</small><b>{left==='Unlimited'?'Unlimited tests':left+' tests remaining'}</b><span>{entitlement?.plan_code==='free'?'Free plan · three once-off completed tests':(entitlement?.plan_code||'Free').replace('_',' ')+' plan'}</span></div><span className="quota-pill">{entitlement?.entitlement_status||'active'}</span></section>
