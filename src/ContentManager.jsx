@@ -2,7 +2,7 @@ import React,{useEffect,useState} from 'react';
 import TestPaperImport from './TestPaperImport';
 import {BookOpen,FilePlus2,ImagePlus,Library,Plus,ShieldCheck,Sparkles,Trash2,UploadCloud,X} from 'lucide-react';
 
-const blankOptions=()=>[{option_key:'A',option_text:'',is_correct:true},{option_key:'B',option_text:'',is_correct:false},{option_key:'C',option_text:'',is_correct:false},{option_key:'D',option_text:'',is_correct:false}];
+const blankOptions=()=>[{option_key:'A',option_text:'',is_correct:true},{option_key:'B',option_text:'',is_correct:false},{option_key:'C',option_text:'',is_correct:false}];
 const IMAGE_TYPES=['image/jpeg','image/png','image/webp'];
 const MAX_IMAGE_BYTES=10*1024*1024;
 
@@ -64,21 +64,25 @@ export default function ContentManager({client}) {
  function validateImportRows(rows){
   const seen=new Set();
   return rows.map(r=>{const key=(r.correct_option||r.correct_answer||'').toUpperCase().replace('OPTION ','').trim();
-   const options=['a','b','c','d'].map(k=>({option_key:k.toUpperCase(),option_text:r['option_'+k]||r[k]||'',is_correct:key===k.toUpperCase()}));
+   const optionLetters=['a','b','c','d','e','f'];
+   const present=optionLetters.filter(k=>String(r['option_'+k]||r[k]||'').trim()!=='');
+   const options=present.map(k=>({option_key:k.toUpperCase(),option_text:r['option_'+k]||r[k]||'',is_correct:key===k.toUpperCase()}));
    const errors=[];const normalizedCode=(r.question_code||'').toUpperCase();
    if(normalizedCode&&seen.has(normalizedCode))errors.push('Duplicate question_code in this CSV');
    if(normalizedCode)seen.add(normalizedCode);
    if(!r.question_code)errors.push('Missing question_code');
    if(!r.prompt)errors.push('Missing prompt');
-   if(options.some(o=>!o.option_text))errors.push('All four option_a to option_d fields are required');
-   if(key&&!['A','B','C','D'].includes(key))errors.push('correct_option must be A, B, C or D when supplied');
+   const expected=['A','B','C','D','E','F'].slice(0,options.length).join(',');
+   if(options.length<2||options.length>6||options.map(o=>o.option_key).join(',')!==expected)errors.push('Provide 2–6 consecutive options starting at A (option_a, option_b, etc.)');
+   if(key&&!['A','B','C','D','E','F'].includes(key))errors.push('correct_option must be A–F when supplied');
+   if(key&&!present.includes(key.toLowerCase()))errors.push('correct_option must match a supplied option');
    return {...r,_options:options,_correct_option_key:key||null,_needsAnswerReview:!key,_errors:errors};
   });
  }
  async function readImportFile(file){
   setImportFileName(file.name);setImportReport('');setError('');
   try{const rows=parseCsv(await file.text());if(!rows.length)throw new Error('CSV is empty or has no data rows.');if(rows.length>200)throw new Error('Maximum 200 question rows per import. Split larger files into smaller CSVs.');
-   const required=['question_code','prompt','option_a','option_b','option_c','option_d'];
+   const required=['question_code','prompt','option_a','option_b'];
    const headers=Object.keys(rows[0]);const missing=required.filter(h=>!headers.includes(h));
    if(missing.length)throw new Error('Missing CSV columns: '+missing.join(', '));
    setImportRows(validateImportRows(rows));
@@ -112,7 +116,7 @@ export default function ContentManager({client}) {
  async function downloadFailedRows(){
   const failed=importRows.filter(r=>r._errors.length);if(!failed.length)return;
   const quote=value=>'"'+String(value??'').replace(/"/g,'""')+'"';
-  const lines=['question_code,prompt,explanation,option_a,option_b,option_c,option_d,correct_option,source_reference,source_page,validation_errors,source_row',...failed.map(r=>[r.question_code,r.prompt,r.explanation,r.option_a||r.a,r.option_b||r.b,r.option_c||r.c,r.option_d||r.d,r.correct_option||r.correct_answer,r.source_reference,r.source_page,r._errors.join('; '),r._row].map(quote).join(','))];
+  const lines=['question_code,prompt,explanation,option_a,option_b,option_c,option_d,option_e,option_f,correct_option,source_reference,source_page,validation_errors,source_row',...failed.map(r=>[r.question_code,r.prompt,r.explanation,r.option_a||r.a,r.option_b||r.b,r.option_c||r.c,r.option_d||r.d,r.option_e||r.e,r.option_f||r.f,r.correct_option||r.correct_answer,r.source_reference,r.source_page,r._errors.join('; '),r._row].map(quote).join(','))];
   const blob=new Blob([lines.join(String.fromCharCode(13,10))],{type:'text/csv;charset=utf-8;'});const url=URL.createObjectURL(blob);const link=document.createElement('a');link.href=url;link.download='k53-question-import-failed-rows.csv';link.click();URL.revokeObjectURL(url);
  }
  async function downloadHistoryFailures(batch){
@@ -128,6 +132,8 @@ export default function ContentManager({client}) {
   setBusy(false);
  }
  function updateOption(i,key,value){setOptions(old=>old.map((o,index)=>index===i?{...o,[key]:value}:key==='is_correct'?{...o,is_correct:false}:o))}
+ function addOption(){setOptions(old=>old.length>=6?old:[...old,{option_key:String.fromCharCode(65+old.length),option_text:'',is_correct:false}])}
+ function removeOption(i){setOptions(old=>{if(old.length<=2)return old;const removedCorrect=old[i]?.is_correct;return old.filter((_,index)=>index!==i).map((o,index)=>({...o,option_key:String.fromCharCode(65+index),is_correct:removedCorrect?false:o.is_correct}))})}
  async function generateWithAI(){
   if(!aiTopic.trim()){setError('Enter a topic for OpenAI to draft.');return}
   setAiBusy(true);setError('');setAiNote('');
@@ -190,11 +196,12 @@ export default function ContentManager({client}) {
  }
  async function startEditQuestion(q){
   const rows=(q.question_options||[]).slice().sort((a,b)=>a.option_key.localeCompare(b.option_key));
-  if(rows.length!==4){setError('This question does not have four editable options.');return}
+  if(rows.length<2||rows.length>6){setError('This question does not have 2–6 editable options.');return}
   setEditingQuestion(q);setShowQuestion(true);setQuestionCode(q.question_code||'');setPrompt(q.prompt||'');setExplanation(q.explanation||'');
   setOptions(rows.map(o=>({option_key:o.option_key,option_text:o.option_text,is_correct:false})));
   const {data,error}=await client.rpc('k53_admin_get_question_answer_key',{p_question_id:q.id});
-  if(error)setError(error.message);else setOptions(old=>old.map(o=>({...o,is_correct:o.option_key===data})));
+  if(error&&!error.message?.includes('No verified correct answer'))setError(error.message);
+  setOptions(old=>old.map(o=>({...o,is_correct:o.option_key===data})));
  }
  async function saveEditedQuestion(e){
   e.preventDefault();if(!editingQuestion)return;setBusy(true);setError('');setNotice('');
@@ -272,7 +279,7 @@ export default function ContentManager({client}) {
   {showTestImport&&<TestPaperImport client={client} categories={categories} versions={versions} onImported={load} onClose={()=>setShowTestImport(false)}/>}
   {showImport&&<section className="surface csv-import-panel"><div className="section-heading"><div><p className="eyebrow">BULK QUESTION INTAKE</p><h2>Import question bank CSV</h2><p className="muted">Upload a CSV, validate every row and import approved-format content as drafts only.</p></div><button className="secondary" onClick={()=>{setShowImport(false);setImportRows([]);setImportReport('')}}>Close</button></div>
    <div className="csv-format-note"><b>Required columns</b><code>question_code,prompt,explanation,option_a,option_b,option_c,option_d,correct_option</code><small>correct_option must be A, B, C or D. Quote CSV fields containing commas or line breaks.</small></div>
-   <p className="muted">Required columns: question_code, prompt, option_a, option_b, option_c, option_d. Optional columns: explanation, correct_option, source_reference, source_page. Leave correct_option blank when the source does not clearly identify the answer; the question will remain a draft without an answer key.</p>
+   <p className="muted">Required columns: question_code, prompt, option_a, option_b. Add option_c through option_f only when present. Optional columns: explanation, correct_option, source_reference, source_page. Leave correct_option blank when the source does not clearly identify the answer; the question will remain a draft without an answer key.</p>
    <label className="csv-file-picker">Choose CSV file<input type="file" accept=".csv,text/csv" onChange={e=>{const file=e.target.files?.[0];if(file)readImportFile(file)}}/></label>
    {importFileName&&<p className="muted">File: {importFileName}</p>}
    <div className="csv-preview-summary"><span>{importRows.length} rows detected</span><span>{importRows.filter(r=>!r._errors.length).length} valid</span><span>{importRows.filter(r=>r._errors.length).length} with errors</span></div>
@@ -286,12 +293,13 @@ export default function ContentManager({client}) {
    <div className="section-heading"><div><p className="eyebrow">QUESTION AUTHORING</p><h2>{editingQuestion?'Edit K53 question':'New K53 question'}</h2></div><span className="tag amber">{editingQuestion?'Will return to draft':'Saved as draft'}</span></div>
    <section className="ai-draft-panel"><div className="ai-panel-title"><span className="ai-icon"><Sparkles size={17}/></span><div><b>Draft with OpenAI</b><small>Generate a starting point, then verify it yourself.</small></div></div><label>Topic<input value={aiTopic} onChange={e=>setAiTopic(e.target.value)} placeholder="e.g. Meaning of a stop sign at an intersection"/></label><label>Extra instructions<textarea rows="2" value={aiInstruction} onChange={e=>setAiInstruction(e.target.value)} placeholder="e.g. Make it scenario-based and suitable for a learner preparing for a light motor vehicle test."/></label><div className="button-row"><button type="button" className="secondary" disabled={aiBusy||!categoryId} onClick={generateWithAI}>{aiBusy?'Generating…':<><Sparkles size={15}/> Generate one draft</>}</button><label className="batch-count-label">Batch size<input type="number" min="1" max="10" value={batchCount} onChange={e=>setBatchCount(e.target.value)}/></label><button type="button" className="primary" disabled={aiBusy||!categoryId} onClick={generateBatch}>{aiBusy?(batchProgress||'Generating…'):<><Sparkles size={15}/> Generate batch</>}</button></div>{batchDrafts.length>0&&<div className="batch-draft-list"><div className="options-heading"><b>Generated draft queue</b><small>{batchDrafts.length} waiting for review · each draft must be loaded, checked and saved separately</small></div>{batchDrafts.map((d,i)=><div className="batch-draft-item" key={d.batchId}><div><b>Draft {i+1}</b><p>{d.prompt}</p></div><button type="button" className="mini-approve" onClick={()=>loadBatchDraft(d)}>Load into editor</button></div>)}</div>}{aiNote&&<p className="ai-review-note"><ShieldCheck size={14}/>{aiNote}</p>}</section>
    {!editingQuestion&&<div className="form-grid"><label>Content version<select required value={versionId} onChange={e=>setVersionId(e.target.value)}><option value="">Choose a draft version</option>{versions.filter(v=>['draft','review'].includes(v.status)).map(v=><option key={v.id} value={v.id}>{v.title} · {v.version_code}</option>)}</select></label><label>Category<select required value={categoryId} onChange={e=>setCategoryId(e.target.value)}><option value="">Choose category</option>{categories.filter(c=>c.is_active).map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label><label>Question reference<input required value={questionCode} onChange={e=>setQuestionCode(e.target.value)} placeholder="RS-001"/></label><label className="span-two">Question text<textarea required rows="3" value={prompt} onChange={e=>setPrompt(e.target.value)} placeholder="Enter the question exactly as it should appear to learners."/></label><label className="span-two">Explanation<textarea rows="2" value={explanation} onChange={e=>setExplanation(e.target.value)} placeholder="Explain why the correct answer is correct."/></label></div>}
-   <div className="options-heading"><b>Answer options</b><small>Select exactly one correct answer. The answer key is stored privately.</small></div>
-   <div className="author-options">{options.map((o,i)=><div className="author-option" key={o.option_key}><span className="option-key">{o.option_key}</span><input required value={o.option_text} onChange={e=>updateOption(i,'option_text',e.target.value)} placeholder={'Option '+o.option_key}/><label className="correct-choice"><input type="radio" name="correct" checked={o.is_correct} onChange={()=>setOptions(old=>old.map((v,index)=>({...v,is_correct:index===i})))}/> Correct</label></div>)}</div>
+   <div className="options-heading"><b>Answer options</b><small>Use 2–6 options (A–F). Select exactly one correct answer. The answer key is stored privately.</small></div>
+   <div className="author-options">{options.map((o,i)=><div className="author-option" key={o.option_key}><span className="option-key">{o.option_key}</span><input required value={o.option_text} onChange={e=>updateOption(i,'option_text',e.target.value)} placeholder={'Option '+o.option_key}/><label className="correct-choice"><input type="radio" name="correct" checked={o.is_correct} onChange={()=>setOptions(old=>old.map((v,index)=>({...v,is_correct:index===i})))}/> Correct</label><button type="button" className="mini-reject" disabled={options.length<=2} onClick={()=>removeOption(i)}><Trash2 size={13}/> Remove</button></div>)}</div>
+   <div className="button-row"><button type="button" className="secondary" disabled={options.length>=6} onClick={addOption}><Plus size={14}/> Add option</button>{!options.some(o=>o.is_correct)&&<small className="muted">Select the verified correct answer before saving.</small>}</div>
    <div className="button-row"><button type="button" className="secondary" onClick={()=>checkQuestionDuplicates()} disabled={duplicateBusy}>{duplicateBusy?'Checking…':'Check duplicates'}</button><button type="button" className="secondary" onClick={()=>setPreviewOpen(v=>!v)}>{previewOpen?'Hide learner preview':'Preview as learner'}</button></div>
    {duplicateMatches.length>0&&<div className="notice error"><b>Potential duplicates found</b>{duplicateMatches.map(m=><p key={m.question_id}>{m.question_code} · {m.status} · {m.match_reason}: {m.prompt}</p>)}</div>}
    {previewOpen&&<div className="surface learner-question-preview"><p className="eyebrow">LEARNER PREVIEW</p><h3>{prompt||'Your question will appear here'}</h3><div className="learner-preview-options">{options.map(o=><div key={o.option_key}><b>{o.option_key}</b><span>{o.option_text||'Answer option'}</span></div>)}</div><p className="muted">Explanation is hidden during the question and shown only during review.</p><details><summary>Admin review details</summary><p>{explanation||'No explanation entered.'}</p><p>Correct answer: {options.find(o=>o.is_correct)?.option_key||'Not selected'}</p></details></div>}
-   <div className="form-actions"><button className="primary" disabled={busy||(!editingQuestion&&(!versionId||!categoryId))}>{busy?'Saving…':editingQuestion?'Save changes as draft':'Save question as draft'}</button><button type="button" className="secondary" onClick={()=>{setShowQuestion(false);setEditingQuestion(null)}}>Cancel</button></div>
+   <div className="form-actions"><button className="primary" disabled={busy||(!editingQuestion&&(!versionId||!categoryId))||options.length<2||options.length>6||options.filter(o=>o.is_correct).length!==1}>{busy?'Saving…':editingQuestion?'Save changes as draft':'Save question as draft'}</button><button type="button" className="secondary" onClick={()=>{setShowQuestion(false);setEditingQuestion(null)}}>Cancel</button></div>
   </form>}
   <section className="surface table-surface"><div className="section-heading"><div><p className="eyebrow">AUTHORING QUEUE</p><h2>Questions</h2></div><span className="tag">{questions.length} records</span></div>
    <div className="question-filters"><input value={searchText} onChange={e=>setSearchText(e.target.value)} placeholder="Search reference or question text…"/><select value={statusFilter} onChange={e=>setStatusFilter(e.target.value)}><option value="all">All statuses</option>{['draft','review','approved','rejected'].map(x=><option key={x} value={x}>{x}</option>)}</select><select value={categoryFilter} onChange={e=>setCategoryFilter(e.target.value)}><option value="all">All categories</option>{categories.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></div>
