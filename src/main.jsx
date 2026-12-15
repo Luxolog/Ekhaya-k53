@@ -1,0 +1,196 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import { createRoot } from 'react-dom/client';
+import {
+  Activity, ArrowRight, BookOpen, Building2, CheckCircle2, ChevronRight,
+  CircleHelp, Clock3, GraduationCap, LayoutDashboard, Library, LogOut,
+  Menu, Plus, School, Settings, ShieldCheck, Users, X
+} from 'lucide-react';
+import { isSupabaseConfigured, supabase } from './supabase';
+import './styles.css';
+
+const sections = [
+  { id: 'overview', label: 'Overview', icon: LayoutDashboard },
+  { id: 'schools', label: 'Driving schools', icon: Building2 },
+  { id: 'content', label: 'Question bank', icon: Library },
+  { id: 'versions', label: 'Content versions', icon: BookOpen },
+  { id: 'learners', label: 'Learners', icon: Users }
+];
+
+function AuthScreen() {
+  const [mode, setMode] = useState('signin');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [name, setName] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
+
+  async function submit(e) {
+    e.preventDefault(); setBusy(true); setError(''); setMessage('');
+    try {
+      if (mode === 'signup') {
+        const { error } = await supabase.auth.signUp({
+          email: email.trim().toLowerCase(), password,
+          options: { data: { full_name: name.trim() } }
+        });
+        if (error) throw error;
+        setMessage('Account created. Check your email for the verification link, then sign in.');
+        setMode('signin');
+      } else {
+        const { error } = await supabase.auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
+        if (error) throw error;
+      }
+    } catch (e) { setError(e.message || 'Unable to complete authentication.'); }
+    finally { setBusy(false); }
+  }
+
+  return <main className="auth-shell">
+    <section className="auth-brand">
+      <div className="brand-mark">E</div>
+      <p className="eyebrow">EKHAYA TECHNOLOGIES</p>
+      <h1>Learn with confidence.<br/><span>Drive with purpose.</span></h1>
+      <p className="muted lead">A smarter home for South African learner drivers and driving schools.</p>
+      <div className="auth-points">
+        <div><ShieldCheck size={18}/> Secure learner accounts</div>
+        <div><BookOpen size={18}/> Structured K53 preparation</div>
+        <div><Activity size={18}/> Progress that follows the learner</div>
+      </div>
+    </section>
+    <section className="auth-panel">
+      <div className="panel-top"><span className="eyebrow">K53 LEARNING PLATFORM</span><span className="status-dot">Secure access</span></div>
+      <h2>{mode === 'signin' ? 'Welcome back' : 'Create your account'}</h2>
+      <p className="muted">{mode === 'signin' ? 'Sign in to continue to your learning workspace.' : 'Create an account to start your K53 journey.'}</p>
+      <form onSubmit={submit} className="stack">
+        {mode === 'signup' && <label>Full name<input required value={name} onChange={e=>setName(e.target.value)} placeholder="Your full name"/></label>}
+        <label>Email address<input required type="email" autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@example.com"/></label>
+        <label>Password<input required minLength={8} type="password" autoComplete={mode==='signin'?'current-password':'new-password'} value={password} onChange={e=>setPassword(e.target.value)} placeholder="At least 8 characters"/></label>
+        {error && <div className="notice error">{error}</div>}
+        {message && <div className="notice success">{message}</div>}
+        <button className="primary full" disabled={busy}>{busy ? 'Please wait…' : mode==='signin'?'Sign in':'Create account'} <ArrowRight size={17}/></button>
+      </form>
+      <div className="auth-switch">{mode==='signin'?'New to Ekhaya K53?':'Already registered?'} <button className="text-button" onClick={()=>{setMode(mode==='signin'?'signup':'signin');setError('');setMessage('')}}>{mode==='signin'?'Create an account':'Sign in'}</button></div>
+      <p className="fine-print">Your account is protected by Supabase authentication. Platform administration is restricted to approved Ekhaya administrators.</p>
+    </section>
+  </main>;
+}
+
+function Stat({ label, value, note, icon: Icon }) {
+  return <article className="stat-card"><div className="stat-icon"><Icon size={19}/></div><p>{label}</p><strong>{value}</strong><small>{note}</small></article>;
+}
+
+function EmptyState({ icon: Icon=CircleHelp, title, body }) {
+  return <div className="empty-state"><div className="empty-icon"><Icon size={22}/></div><h3>{title}</h3><p>{body}</p></div>;
+}
+
+function Overview({ stats, email }) {
+  return <div className="page-content">
+    <div className="welcome-row"><div><p className="eyebrow">PLATFORM OVERVIEW</p><h1>Good to see you.</h1><p className="muted">Your Ekhaya K53 workspace is ready for its next build milestone.</p></div><div className="user-pill"><span className="avatar">{(email||'E').slice(0,1).toUpperCase()}</span><span>{email}</span></div></div>
+    <div className="stats-grid">
+      <Stat label="Driving schools" value={stats.schools} note="Registered on platform" icon={School}/>
+      <Stat label="Learner accounts" value={stats.learners} note="Profiles created" icon={GraduationCap}/>
+      <Stat label="Questions" value={stats.questions} note="In the central question bank" icon={CircleHelp}/>
+      <Stat label="Content versions" value={stats.versions} note="Drafts and published releases" icon={BookOpen}/>
+    </div>
+    <div className="content-grid">
+      <section className="surface wide"><div className="section-heading"><div><p className="eyebrow">BUILD STATUS</p><h2>Platform foundation</h2></div><span className="tag green">Database connected</span></div>
+        {['Authentication and learner profiles','Driving school tenancy and memberships','Central question bank and content versioning','Private answer-key storage','Learner test history and entitlement records'].map((v,i)=><div className="check-row" key={v}><CheckCircle2 size={18}/><span>{v}</span><small>Foundation ready</small></div>)}
+      </section>
+      <section className="surface"><p className="eyebrow">NEXT UP</p><h2>Continue building</h2><div className="next-list"><div><span className="number">01</span><span><b>Import K53 content</b><small>Question bank, signs and diagrams</small></span></div><div><span className="number">02</span><span><b>Learner test experience</b><small>Study, timed tests and results</small></span></div><div><span className="number">03</span><span><b>School workspaces</b><small>Owners, instructors and learners</small></span></div></div></section>
+    </div>
+  </div>;
+}
+
+function Schools({ client }) {
+  const [rows,setRows]=useState([]), [loading,setLoading]=useState(true), [show,setShow]=useState(false), [name,setName]=useState(''), [slug,setSlug]=useState(''), [error,setError]=useState('');
+  async function load(){setLoading(true);const {data,error}=await client.from('schools').select('id,name,slug,status,created_at').order('created_at',{ascending:false});if(error)setError(error.message);else setRows(data||[]);setLoading(false)}
+  useEffect(()=>{load()},[]);
+  async function create(e){e.preventDefault();setError('');const {data:userData}=await client.auth.getUser();const {error}=await client.from('schools').insert({name:name.trim(),slug:slug.trim().toLowerCase().replace(/[^a-z0-9-]/g,'-'),owner_user_id:userData.user.id,status:'pending'});if(error){setError(error.message);return}setName('');setSlug('');setShow(false);load()}
+  return <div className="page-content"><div className="page-title"><div><p className="eyebrow">TENANT MANAGEMENT</p><h1>Driving schools</h1><p className="muted">Manage independent school workspaces on the Ekhaya K53 platform.</p></div><button className="primary" onClick={()=>setShow(!show)}><Plus size={17}/> Add school</button></div>
+    {show&&<form className="surface form-grid" onSubmit={create}><label>School name<input required value={name} onChange={e=>setName(e.target.value)} placeholder="e.g. City Driving Academy"/></label><label>Workspace slug<input required value={slug} onChange={e=>setSlug(e.target.value)} placeholder="city-driving-academy"/></label><div className="form-actions"><button className="primary">Create workspace</button><button type="button" className="secondary" onClick={()=>setShow(false)}>Cancel</button></div></form>}
+    {error&&<div className="notice error">{error}</div>}
+    <section className="surface table-surface"><div className="section-heading"><h2>Registered schools</h2><span className="tag">{rows.length} total</span></div>{loading?<p className="muted">Loading schools…</p>:rows.length===0?<EmptyState icon={Building2} title="No schools registered yet" body="Create the first driving school workspace to begin testing tenant onboarding."/>:<div className="table-wrap"><table><thead><tr><th>School</th><th>Workspace</th><th>Status</th><th>Created</th></tr></thead><tbody>{rows.map(r=><tr key={r.id}><td>{r.name}</td><td className="mono">{r.slug}</td><td><span className={'tag '+(r.status==='active'?'green':'')}>{r.status}</span></td><td>{new Date(r.created_at).toLocaleDateString()}</td></tr>)}</tbody></table></div>}</section>
+  </div>;
+}
+
+function Content({ client }) {
+  const [categories,setCategories]=useState([]),[versions,setVersions]=useState([]),[questions,setQuestions]=useState(0),[show,setShow]=useState(false),[code,setCode]=useState(''),[title,setTitle]=useState(''),[error,setError]=useState('');
+  async function load(){const [c,v,q]=await Promise.all([client.from('content_categories').select('id,code,name,is_active').order('name'),client.from('content_versions').select('id,version_code,title,status,created_at').order('created_at',{ascending:false}),client.from('questions').select('id',{count:'exact',head:true})]);if(c.error||v.error||q.error)setError(c.error?.message||v.error?.message||q.error?.message);setCategories(c.data||[]);setVersions(v.data||[]);setQuestions(q.count||0)}
+  useEffect(()=>{load()},[]);
+  async function addCategory(e){e.preventDefault();setError('');const {error}=await client.from('content_categories').insert({code:code.trim().toUpperCase().replace(/[^A-Z0-9_-]/g,'_'),name:title.trim()});if(error)setError(error.message);else{setCode('');setTitle('');setShow(false);load()}}
+  return <div className="page-content"><div className="page-title"><div><p className="eyebrow">CENTRAL CONTENT</p><h1>Question bank</h1><p className="muted">Ekhaya owns and publishes the verified K53 learning content used by learners and schools.</p></div><button className="primary" onClick={()=>setShow(!show)}><Plus size={17}/> Add category</button></div>
+    <div className="mini-stats"><div><b>{categories.length}</b><span>Categories</span></div><div><b>{questions}</b><span>Questions</span></div><div><b>{versions.length}</b><span>Content versions</span></div></div>
+    {show&&<form className="surface form-grid" onSubmit={addCategory}><label>Category code<input required value={code} onChange={e=>setCode(e.target.value)} placeholder="ROAD_SIGNS"/></label><label>Category name<input required value={title} onChange={e=>setTitle(e.target.value)} placeholder="Road signs"/></label><div className="form-actions"><button className="primary">Save category</button><button type="button" className="secondary" onClick={()=>setShow(false)}>Cancel</button></div></form>}
+    {error&&<div className="notice error">{error}</div>}
+    <div className="content-grid"><section className="surface"><div className="section-heading"><h2>Categories</h2><span className="tag">{categories.length}</span></div>{categories.length===0?<EmptyState icon={Library} title="No categories yet" body="Add categories to organise the K53 question bank."/>:categories.map(c=><div className="list-row" key={c.id}><div className="category-icon"><BookOpen size={17}/></div><span><b>{c.name}</b><small className="mono">{c.code}</small></span><span className="tag">{c.is_active?'Active':'Inactive'}</span></div>)}</section>
+    <section className="surface"><div className="section-heading"><h2>Content versions</h2><span className="tag">{versions.length}</span></div>{versions.length===0?<EmptyState icon={Clock3} title="No versions created" body="Versioning keeps published K53 content consistent across learner tests."/>:versions.map(v=><div className="list-row" key={v.id}><div className="category-icon"><BookOpen size={17}/></div><span><b>{v.title}</b><small className="mono">{v.version_code}</small></span><span className="tag">{v.status}</span></div>)}</section></div>
+  </div>;
+}
+
+function Versions({ client }) {
+ const [rows,setRows]=useState([]),[show,setShow]=useState(false),[code,setCode]=useState(''),[title,setTitle]=useState(''),[error,setError]=useState('');
+ async function load(){const {data,error}=await client.from('content_versions').select('*').order('created_at',{ascending:false});if(error)setError(error.message);setRows(data||[])}
+ useEffect(()=>{load()},[]);
+ async function add(e){e.preventDefault();const {data:user}=await client.auth.getUser();const {error}=await client.from('content_versions').insert({version_code:code.trim(),title:title.trim(),created_by:user.user.id,status:'draft'});if(error)setError(error.message);else{setCode('');setTitle('');setShow(false);load()}}
+ return <div className="page-content"><div className="page-title"><div><p className="eyebrow">RELEASE MANAGEMENT</p><h1>Content versions</h1><p className="muted">Prepare, review and publish controlled question-bank releases.</p></div><button className="primary" onClick={()=>setShow(!show)}><Plus size={17}/> New version</button></div>{show&&<form className="surface form-grid" onSubmit={add}><label>Version code<input required value={code} onChange={e=>setCode(e.target.value)} placeholder="k53-2027.1"/></label><label>Version title<input required value={title} onChange={e=>setTitle(e.target.value)} placeholder="K53 Learning Content 2027.1"/></label><div className="form-actions"><button className="primary">Create draft</button><button type="button" className="secondary" onClick={()=>setShow(false)}>Cancel</button></div></form>}{error&&<div className="notice error">{error}</div>}<section className="surface table-surface"><div className="section-heading"><h2>All versions</h2><span className="tag">{rows.length}</span></div>{rows.length===0?<EmptyState icon={BookOpen} title="No content versions" body="Create a draft version before importing questions."/>:<div className="table-wrap"><table><thead><tr><th>Version</th><th>Title</th><th>Status</th><th>Created</th></tr></thead><tbody>{rows.map(v=><tr key={v.id}><td className="mono">{v.version_code}</td><td>{v.title}</td><td><span className="tag">{v.status}</span></td><td>{new Date(v.created_at).toLocaleDateString()}</td></tr>)}</tbody></table></div>}</section></div>;
+}
+
+function Learners({ client }) {
+ const [rows,setRows]=useState([]),[error,setError]=useState('');
+ useEffect(()=>{(async()=>{const {data,error}=await client.from('profiles').select('id,full_name,created_at').order('created_at',{ascending:false}).limit(100);if(error)setError(error.message);setRows(data||[])})()},[]);
+ return <div className="page-content"><div className="page-title"><div><p className="eyebrow">USER MANAGEMENT</p><h1>Learners</h1><p className="muted">Learner profiles created on the platform.</p></div><span className="tag">{rows.length} shown</span></div>{error&&<div className="notice error">{error}</div>}<section className="surface table-surface"><div className="section-heading"><h2>Learner accounts</h2></div>{rows.length===0?<EmptyState icon={GraduationCap} title="No learner profiles yet" body="New verified accounts will appear here once registration is enabled."/>:<div className="table-wrap"><table><thead><tr><th>Learner</th><th>Account ID</th><th>Joined</th></tr></thead><tbody>{rows.map(r=><tr key={r.id}><td>{r.full_name||'Learner'}</td><td className="mono">{r.id.slice(0,8)}…</td><td>{new Date(r.created_at).toLocaleDateString()}</td></tr>)}</tbody></table></div>}</section></div>;
+}
+
+function PendingAdmin({ email, onSignOut }) {
+ return <main className="pending-shell"><div className="pending-card"><div className="brand-mark">E</div><span className="tag amber">ACCESS NOT YET ASSIGNED</span><h1>You're signed in.</h1><p className="muted">The account <b>{email}</b> is authenticated, but it does not yet have an Ekhaya platform administrator role.</p><p className="muted">For security, administrator privileges cannot be self-assigned. The Ekhaya owner must approve the first platform-owner account in the database.</p><button className="secondary" onClick={onSignOut}><LogOut size={16}/> Sign out</button></div></main>;
+}
+
+function App() {
+ const [session,setSession]=useState(null),[loading,setLoading]=useState(true),[section,setSection]=useState('overview'),[stats,setStats]=useState({schools:0,learners:0,questions:0,versions:0}),[admin,setAdmin]=useState(false),[mobileOpen,setMobileOpen]=useState(false),[error,setError]=useState('');
+ useEffect(()=>{
+   if(!supabase){setLoading(false);return}
+   supabase.auth.getSession().then(({data})=>{setSession(data.session);setLoading(false)});
+   const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,next)=>{setSession(next);setLoading(false)});
+   return ()=>subscription.unsubscribe();
+ },[]);
+ useEffect(()=>{
+   if(!session)return;
+   let active=true;
+   (async()=>{
+     const [role,schools,profiles,questions,versions]=await Promise.all([
+       supabase.from('platform_user_roles').select('role').eq('user_id',session.user.id),
+       supabase.from('schools').select('id',{count:'exact',head:true}),
+       supabase.from('profiles').select('id',{count:'exact',head:true}),
+       supabase.from('questions').select('id',{count:'exact',head:true}),
+       supabase.from('content_versions').select('id',{count:'exact',head:true})
+     ]);
+     if(!active)return;
+     if(role.error){setError(role.error.message);setAdmin(false)} else setAdmin((role.data||[]).some(r=>['platform_owner','content_admin','support_admin'].includes(r.role)));
+     setStats({schools:schools.count||0,learners:profiles.count||0,questions:questions.count||0,versions:versions.count||0});
+   })();
+   return ()=>{active=false};
+ },[session]);
+ async function signOut(){await supabase.auth.signOut()}
+ if(!isSupabaseConfigured)return <div className="config-screen"><div className="brand-mark">E</div><h1>Connect your K53 workspace</h1><p>Add the Supabase project URL and publishable key as environment variables to run this app.</p><code>VITE_SUPABASE_URL</code><code>VITE_SUPABASE_PUBLISHABLE_KEY</code></div>;
+ if(loading)return <div className="loading-screen"><div className="brand-mark">E</div><p>Loading your secure workspace…</p></div>;
+ if(!session)return <AuthScreen/>;
+ if(!admin)return <PendingAdmin email={session.user.email} onSignOut={signOut}/>;
+ const current=sections.find(s=>s.id===section)||sections[0];
+ return <div className="app-shell">
+   <aside className={'sidebar '+(mobileOpen?'open':'')}><div className="side-brand"><div className="brand-mark small">E</div><span><b>EKHAYA</b><small>K53 PLATFORM</small></span><button className="mobile-close" onClick={()=>setMobileOpen(false)}><X size={18}/></button></div>
+    <div className="side-label">WORKSPACE</div><nav>{sections.map(s=><button key={s.id} className={'nav-item '+(section===s.id?'active':'')} onClick={()=>{setSection(s.id);setMobileOpen(false)}}><s.icon size={18}/>{s.label}{section===s.id&&<ChevronRight size={15} className="nav-arrow"/>}</button>)}</nav>
+    <div className="sidebar-bottom"><div className="side-user"><span className="avatar">{session.user.email.slice(0,1).toUpperCase()}</span><span><b>{session.user.email}</b><small>Platform administrator</small></span></div><button className="nav-item" onClick={signOut}><LogOut size={18}/> Sign out</button></div>
+   </aside>
+   {mobileOpen&&<button className="scrim" onClick={()=>setMobileOpen(false)} aria-label="Close menu"/>}
+   <main className="main-area"><header className="topbar"><button className="mobile-menu" onClick={()=>setMobileOpen(true)}><Menu size={20}/></button><div className="breadcrumbs">Ekhaya K53 <ChevronRight size={14}/><b>{current.label}</b></div><div className="topbar-right"><span className="live-indicator">● Connected</span><button className="icon-button" title="Settings"><Settings size={18}/></button></div></header>
+    {error&&<div className="notice error global-error">{error}</div>}
+    {section==='overview'&&<Overview stats={stats} email={session.user.email}/>}
+    {section==='schools'&&<Schools client={supabase}/>}
+    {section==='content'&&<Content client={supabase}/>}
+    {section==='versions'&&<Versions client={supabase}/>}
+    {section==='learners'&&<Learners client={supabase}/>}
+    <footer className="app-footer">Ekhaya Technologies · K53 Platform <span>Development workspace · Not a production deployment</span></footer>
+   </main>
+ </div>;
+}
+
+createRoot(document.getElementById('root')).render(<React.StrictMode><App/></React.StrictMode>);
