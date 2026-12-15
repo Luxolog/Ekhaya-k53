@@ -32,7 +32,12 @@ function AuthScreen() {
   async function submit(e) {
     e.preventDefault(); setBusy(true); setError(''); setMessage('');
     try {
-      if (mode === 'signup') {
+      if (mode === 'reset') {
+        const { error } = await supabase.auth.resetPasswordForEmail(email.trim().toLowerCase(), { redirectTo: window.location.origin });
+        if (error) throw error;
+        setMessage('If an account exists for this email, a password reset link has been sent.');
+        setMode('signin');
+      } else if (mode === 'signup') {
         const { error } = await supabase.auth.signUp({
           email: email.trim().toLowerCase(), password,
           options: { data: { full_name: name.trim() } }
@@ -67,12 +72,12 @@ function AuthScreen() {
       <form onSubmit={submit} className="stack">
         {mode === 'signup' && <label>Full name<input required value={name} onChange={e=>setName(e.target.value)} placeholder="Your full name"/></label>}
         <label>Email address<input required type="email" autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@example.com"/></label>
-        <label>Password<input required minLength={8} type="password" autoComplete={mode==='signin'?'current-password':'new-password'} value={password} onChange={e=>setPassword(e.target.value)} placeholder="At least 8 characters"/></label>
+        {mode !== 'reset' && <label>Password<input required minLength={8} type="password" autoComplete={mode==='signin'?'current-password':'new-password'} value={password} onChange={e=>setPassword(e.target.value)} placeholder="At least 8 characters"/></label>}
         {error && <div className="notice error">{error}</div>}
         {message && <div className="notice success">{message}</div>}
-        <button className="primary full" disabled={busy}>{busy ? 'Please wait…' : mode==='signin'?'Sign in':'Create account'} <ArrowRight size={17}/></button>
+        <button className="primary full" disabled={busy}>{busy ? 'Please wait…' : mode==='signin'?'Sign in':mode==='reset'?'Send reset link':'Create account'} <ArrowRight size={17}/></button>
       </form>
-      <div className="auth-switch">{mode==='signin'?'New to Ekhaya K53?':'Already registered?'} <button className="text-button" onClick={()=>{setMode(mode==='signin'?'signup':'signin');setError('');setMessage('')}}>{mode==='signin'?'Create an account':'Sign in'}</button></div>
+      <div className="auth-switch">{mode==='signin'?'New to Ekhaya K53?':mode==='reset'?'Remembered your password?':'Already registered?'} <button className="text-button" onClick={()=>{setMode(mode==='signin'?'signup':'signin');setError('');setMessage('')}}>{mode==='signin'?'Create an account':'Sign in'}</button>{mode==='signin'&&<div style={{marginTop:12}}><button type="button" className="text-button" onClick={()=>{setMode('reset');setError('');setMessage('')}}>Forgot password?</button></div>}</div>
       <p className="fine-print">Your account is protected by Supabase authentication. Platform administration is restricted to approved Ekhaya administrators.</p>
     </section>
   </main>;
@@ -144,6 +149,12 @@ function Learners({ client }) {
  return <div className="page-content"><div className="page-title"><div><p className="eyebrow">USER MANAGEMENT</p><h1>Learners</h1><p className="muted">Learner profiles created on the platform.</p></div><span className="tag">{rows.length} shown</span></div>{error&&<div className="notice error">{error}</div>}<section className="surface table-surface"><div className="section-heading"><h2>Learner accounts</h2></div>{rows.length===0?<EmptyState icon={GraduationCap} title="No learner profiles yet" body="New verified accounts will appear here once registration is enabled."/>:<div className="table-wrap"><table><thead><tr><th>Learner</th><th>Account ID</th><th>Joined</th></tr></thead><tbody>{rows.map(r=><tr key={r.id}><td>{r.full_name||'Learner'}</td><td className="mono">{r.id.slice(0,8)}…</td><td>{new Date(r.created_at).toLocaleDateString()}</td></tr>)}</tbody></table></div>}</section></div>;
 }
 
+function PasswordUpdate({ client, onDone }) {
+ const [password,setPassword]=useState(''),[confirm,setConfirm]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false);
+ async function submit(e){e.preventDefault();setError('');if(password.length<8){setError('Use at least 8 characters.');return}if(password!==confirm){setError('Passwords do not match.');return}setBusy(true);const {error}=await client.auth.updateUser({password});setBusy(false);if(error)setError(error.message);else onDone()}
+ return <main className="pending-shell"><form className="pending-card" onSubmit={submit}><div className="brand-mark">E</div><p className="eyebrow">ACCOUNT RECOVERY</p><h1>Set a new password</h1><p className="muted">Choose a new password for your Ekhaya K53 account.</p><label>New password<input required minLength={8} type="password" value={password} onChange={e=>setPassword(e.target.value)}/></label><label>Confirm password<input required minLength={8} type="password" value={confirm} onChange={e=>setConfirm(e.target.value)}/></label>{error&&<div className="notice error">{error}</div>}<button className="primary full" disabled={busy}>{busy?'Saving…':'Update password'}</button></form></main>;
+}
+
 function PendingAdmin({ email, onSignOut }) {
  return <main className="pending-shell"><div className="pending-card"><div className="brand-mark">E</div><span className="tag amber">ACCESS NOT YET ASSIGNED</span><h1>You're signed in.</h1><p className="muted">The account <b>{email}</b> is authenticated, but it does not yet have an Ekhaya platform administrator role.</p><p className="muted">For security, administrator privileges cannot be self-assigned. The Ekhaya owner must approve the first platform-owner account in the database.</p><button className="secondary" onClick={onSignOut}><LogOut size={16}/> Sign out</button></div></main>;
 }
@@ -153,7 +164,7 @@ function App() {
  useEffect(()=>{
    if(!supabase){setLoading(false);return}
    supabase.auth.getSession().then(({data})=>{setSession(data.session);setLoading(false)});
-   const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,next)=>{setSession(next);setLoading(false)});
+   const {data:{subscription}}=supabase.auth.onAuthStateChange((event,next)=>{if(event==='PASSWORD_RECOVERY')setRecovery(true);setSession(next);setLoading(false)});
    return ()=>subscription.unsubscribe();
  },[]);
  useEffect(()=>{
@@ -177,6 +188,7 @@ function App() {
  if(!isSupabaseConfigured)return <div className="config-screen"><div className="brand-mark">E</div><h1>Connect your K53 workspace</h1><p>Add the Supabase project URL and publishable key as environment variables to run this app.</p><code>VITE_SUPABASE_URL</code><code>VITE_SUPABASE_PUBLISHABLE_KEY</code></div>;
  if(loading)return <div className="loading-screen"><div className="brand-mark">E</div><p>Loading your secure workspace…</p></div>;
  if(!session)return <AuthScreen/>;
+ if(recovery)return <PasswordUpdate client={supabase} onDone={async()=>{setRecovery(false);await supabase.auth.signOut()}}/>;
  if(!admin)return <LearnerPortal client={supabase} user={session.user} onSignOut={signOut}/>;
  const current=sections.find(s=>s.id===section)||sections[0];
  return <div className="app-shell">
