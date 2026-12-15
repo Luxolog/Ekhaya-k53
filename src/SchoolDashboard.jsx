@@ -1,10 +1,15 @@
 import React,{useEffect,useMemo,useState} from 'react';
 import {Activity,BookOpen,GraduationCap,RefreshCw,Users} from 'lucide-react';
 import SchoolInvitations from './SchoolInvitations';
+import SchoolBranding from './SchoolBranding';
 
 export default function SchoolDashboard({client,school}){
+ const [showSettings,setShowSettings]=useState(false),[schoolRecord,setSchoolRecord]=useState(school);
  const [members,setMembers]=useState([]),[submissions,setSubmissions]=useState([]),[tests,setTests]=useState([]),[assignments,setAssignments]=useState([]),[loading,setLoading]=useState(true),[error,setError]=useState(''),[message,setMessage]=useState(''),[filter,setFilter]=useState('all'),[assigning,setAssigning]=useState(false),[instructor,setInstructor]=useState(''),[learner,setLearner]=useState('');
  const canManage=['school_owner','school_admin'].includes(school.my_role);
+ const canOperate=canManage&&school.status==='active';
+ useEffect(()=>setSchoolRecord(school),[school.id]);
+ if(showSettings)return <SchoolBranding client={client} school={schoolRecord} onBack={()=>setShowSettings(false)} onSaved={updated=>setSchoolRecord(updated)}/>;
  async function load(){
   setLoading(true);setError('');
   const {data:m,error:me}=await client.from('school_memberships').select('id,user_id,role,status,created_at').eq('school_id',school.id).order('created_at',{ascending:false});
@@ -44,16 +49,16 @@ export default function SchoolDashboard({client,school}){
  }
  const recent=submissions.slice(0,12);
  return <div className="page-content">
-  <div className="page-title"><div><p className="eyebrow">SCHOOL OPERATIONS</p><h1>{school.name}</h1><p className="muted">Monitor your team, learner activity and practice-test outcomes.</p></div><button className="secondary" onClick={load}><RefreshCw size={15}/> Refresh</button></div>
+  <div className="page-title"><div><p className="eyebrow">SCHOOL OPERATIONS</p><h1>{school.name}</h1><p className="muted">Monitor your team, learner activity and practice-test outcomes.</p></div><div className="form-actions"><button className="secondary" onClick={()=>setShowSettings(true)}>Branding & school settings</button><button className="secondary" onClick={load}><RefreshCw size={15}/> Refresh</button></div></div>
   {error&&<div className="notice error">{error}</div>}{message&&<div className="notice success">{message}</div>}
   <div className="mini-stats school-dash-stats"><div><b>{members.length}</b><span><Users size={13}/> Team members</span></div><div><b>{learners.length}</b><span><GraduationCap size={13}/> Active learners</span></div><div><b>{tests.length}</b><span><BookOpen size={13}/> Test sessions</span></div><div><b>{average}%</b><span><Activity size={13}/> Average score</span></div></div>
-  {canManage&&<SchoolInvitations client={client} school={school}/>}
+  {canOperate&&<SchoolInvitations client={client} school={school}/ >}
   <section className="surface table-surface"><div className="section-heading"><div><h2>School team</h2><p className="muted">Manage members who have accepted an invitation or already belong to this school.</p></div><span className="tag">{members.length} members</span></div>
    <div className="toolbar-row"><label>Show <select value={filter} onChange={e=>setFilter(e.target.value)}><option value="all">Everyone</option><option value="school_owner">Owners</option><option value="school_admin">School admins</option><option value="instructor">Instructors</option><option value="learner">Learners</option></select></label></div>
    {loading?<p className="muted">Loading school members…</p>:filtered.length===0?<p className="muted">No members in this view yet.</p>:<div className="table-wrap"><table><thead><tr><th>Member</th><th>Role</th><th>Status</th><th>Joined</th><th>Controls</th></tr></thead><tbody>{filtered.map(row=><tr key={row.id}><td>{row.full_name||'K53 account'}<small className="mono" style={{display:'block'}}>{row.user_id.slice(0,8)}…</small></td><td>{row.role.replace('_',' ')}</td><td><span className={'tag '+(row.status==='active'?'green':row.status==='invited'?'amber':'')}>{row.status}</span></td><td>{new Date(row.created_at).toLocaleDateString()}</td><td>{canManage&&row.role!=='school_owner'?<div className="inline-controls"><select aria-label="Member role" value={row.role} onChange={e=>changeMember(row,'role',e.target.value)}><option value="school_admin">School admin</option><option value="instructor">Instructor</option><option value="learner">Learner</option></select><select aria-label="Member status" value={row.status} onChange={e=>changeMember(row,'status',e.target.value)}><option value="active">Active</option><option value="invited">Invited</option><option value="suspended">Suspended</option><option value="removed">Removed</option></select></div>:<span className="muted">View only</span>}</td></tr>)}</tbody></table></div>}
    <p className="fine-print">Role changes apply to existing memberships. New members should join through a secure school invitation.</p>
   </section>
-  {canManage&&<section className="surface table-surface"><div className="section-heading"><div><h2>Instructor assignments</h2><p className="muted">Assign active school learners to active instructors.</p></div><button className="primary small-button" onClick={()=>setAssigning(v=>!v)}>Assign learner</button></div>
+  {canOperate&&<section className="surface table-surface"><div className="section-heading"><div><h2>Instructor assignments</h2><p className="muted">Assign active school learners to active instructors.</p></div><button className="primary small-button" onClick={()=>setAssigning(v=>!v)}>Assign learner</button></div>
    {assigning&&<form className="form-grid" onSubmit={assignLearner}><label>Instructor<select required value={instructor} onChange={e=>setInstructor(e.target.value)}><option value="">Choose instructor</option>{members.filter(m=>m.role==='instructor'&&m.status==='active').map(m=><option key={m.user_id} value={m.user_id}>{m.full_name||m.user_id.slice(0,8)}</option>)}</select></label><label>Learner<select required value={learner} onChange={e=>setLearner(e.target.value)}><option value="">Choose learner</option>{learners.map(m=><option key={m.user_id} value={m.user_id}>{m.full_name||m.user_id.slice(0,8)}</option>)}</select></label><div className="form-actions"><button className="primary" disabled={!instructor||!learner}>Save assignment</button><button type="button" className="secondary" onClick={()=>setAssigning(false)}>Cancel</button></div></form>}
    {assignments.length===0?<p className="muted">No instructor assignments yet.</p>:<div className="table-wrap"><table><thead><tr><th>Instructor</th><th>Learner</th><th>Assigned</th></tr></thead><tbody>{assignments.map(a=><tr key={a.id}><td>{members.find(m=>m.user_id===a.instructor_user_id)?.full_name||'Instructor'}</td><td>{members.find(m=>m.user_id===a.learner_user_id)?.full_name||'Learner'}</td><td><button className="secondary small-button" onClick={()=>removeAssignment(a.id)}>Remove</button></td></tr>)}</tbody></table></div>}
   </section>}
