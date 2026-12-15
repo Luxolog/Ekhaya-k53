@@ -311,3 +311,16 @@ test("K53 content authoring and import support three-option questions and variab
   assert.ok(migration.includes("Exactly one option must be marked as correct"));
   assert.ok(migration.includes("question_options"));
 });
+
+
+test("school invitations can send through Resend while retaining a manual-link fallback", async () => {
+  const edge = await read("supabase/functions/k53-school-invitations/index.ts");
+  assert.ok(edge.includes('Deno.env.get("RESEND_API_KEY")'));
+  assert.ok(edge.includes('Deno.env.get("K53_PLATFORM_FROM_EMAIL")'));
+  assert.ok(edge.includes("support@ekhayatech.co.za"));
+  assert.ok(edge.includes('fetch("https://api.resend.com/emails"'));
+  assert.ok(edge.includes('delivery="email_sent"'));
+  assert.ok(edge.includes('let delivery="link_only"'));
+  assert.ok(edge.includes("invite_url:inviteUrl"));
+  assert.ok(edge.includes("share the secure link manually"));
+});
