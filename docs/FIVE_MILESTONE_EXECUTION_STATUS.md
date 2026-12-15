@@ -136,3 +136,32 @@ Regression coverage was added to ensure the importer does not infer an answer an
 A content-source audit is recorded in `docs/K53_CONTENT_SOURCE_AUDIT.md`. It identified a 30-page candidate question paper attributed in its metadata to IMSOR's Drivers Training Academy and two overlapping plain-text extracts. The source pages inspected show red-highlighted answer choices and embedded road-sign illustrations, but no licence or written permission to reproduce the third-party material was found. No questions were imported. Obtain reuse permission or an authorised K53 source before creating the publishable content pack. The PDF import function is not deployed in the connected project; only `k53-ai-draft-question` is currently active.
 
 Current development work remains limited to the feature branch. The connected Supabase database has not been changed, and no migration, Edge Function, preview or production deployment has been performed.
+
+
+## Security and importer audit follow-up — 2026-12-15
+
+The Supabase Security/Performance/Health issue report is recorded in `docs/SUPABASE_SECURITY_ADVISOR_REVIEW.md`. Current findings:
+- No critical advisor findings were returned.
+- Leaked-password protection is disabled and remains an external Auth configuration item.
+- Twelve authenticated SECURITY DEFINER RPC warnings were reviewed. Their function definitions pin an explicit search path; `anon` cannot execute them; administrative RPCs perform platform-admin checks and learner RPCs check authentication/session ownership. These are deliberate authenticated RPCs, not blanket-revocation candidates.
+- The private answer-key table has RLS enabled and no direct policies by design.
+- Eighteen unused-index notices are informational and should be reassessed after representative pilot traffic, not blindly removed.
+
+The Content Manager had two duplicate “Recent CSV imports” panels. Removed the duplicate and retained the richer panel with failed-row CSV export. Regression coverage confirms only one import-history panel is rendered.
+
+The PDF import Edge Function source was reviewed. It instructs extraction to use red-highlight markings only, never solve questions from model knowledge, and leave unclear answer keys null. A regression test now guards this behavior. The function remains undeployed; the live project still has only `k53-ai-draft-question` active.
+
+Latest relevant commits:
+- `5dd6a9d653574301d0412ce9a0a8767eb0abfa96` — remove duplicate CSV import history panel; CI passed.
+- `e787c41dbb30444be79c8a83c661c3b5a2ccde50` — regression test for the single import-history panel; CI and security scan passed.
+- `31c57a978d469749f91949a683e3db640e5d0a0a` — Supabase advisor review documentation.
+- `908839489a22c508c05cc85cc593067ef7d9f466` — PDF import answer-key safety regression test; workflow result pending at time of this update.
+
+Milestones remain:
+- Milestone 1: In progress / release blocked by live school role privileges and migration-ledger reconciliation.
+- Milestone 2: Development implementation in progress; live school invitation/branding/email flows blocked pending migrations, function configuration and approved release.
+- Milestone 3: Import tooling improved; verified content pack blocked pending reuse permission or an authorised source and human answer review.
+- Milestone 4: Blocked until approved migrations/functions and verified content are available.
+- Milestone 5: Blocked by milestones 1–4.
+
+No live Supabase data, migration ledger, Auth settings, Edge Functions, preview deployment or production deployment was changed.
