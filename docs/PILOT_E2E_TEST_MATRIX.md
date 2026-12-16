@@ -118,3 +118,15 @@ Do not mark M1 verified until these runtime tests pass in an isolated environmen
 - Server remains authoritative for score, pass/fail and entitlement usage; client-supplied score/correctness fields are not accepted.
 - Added source-contract regression coverage in `tests/k53-release-contract.test.js`.
 - Status: branch code only. SQL migration has **not** been applied or replayed against PostgreSQL. Runtime validation, transaction rollback behaviour and RLS remain unverified.
+
+### M1 durable answers and session recovery — branch implementation (16 Dec 2026)
+
+- Added `20261216213000_k53_durable_answer_drafts_and_session_recovery.sql`.
+- Learner answer drafts are stored in a dedicated table with direct table access revoked from client roles.
+- Save RPC checks authenticated learner ownership, active session state, server expiry, approved question membership and option/question relationship.
+- Read RPC returns only question and selected-option identifiers; it does not return answer keys or correctness.
+- Added global and school-scoped start-or-resume RPCs. They lock the learner entitlement row and reuse an unexpired in-progress session in the matching scope.
+- Learner portal now saves selections through the server RPC and attempts to restore the latest unexpired session and saved selections after refresh.
+- Added source-contract regression checks for ownership, expiry, school scope and persistence wiring.
+
+Status: **BRANCH IMPLEMENTATION ONLY — NOT VERIFIED AGAINST POSTGRESQL**. The SQL has not been replayed or applied. Concurrent-session guarantees, RLS behaviour, refresh recovery, and the interaction with the submission RPC still require isolated database tests. The existing submission RPC still accepts the submitted answer payload; draft-to-submission consistency must be validated in the runtime acceptance suite before M1 can be signed off.
