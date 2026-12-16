@@ -80,7 +80,7 @@ test("school owners with multiple workspaces can switch between them", async () 
 });
 
 
-test("practice test release gate validates complete questions and category/version consistency", async () => {
+test("historical pre-range template migration documents the original 70-question baseline", async () => {
   const migration = await read("supabase/migrations/20261216184000_k53_variable_question_option_counts.sql");
   assert.ok(migration.includes("p_question_ids is null or cardinality(p_question_ids)<>70"));
   assert.ok(migration.includes("count(*) from public.question_options o where o.question_id=q.id) between 2 and 6"));
