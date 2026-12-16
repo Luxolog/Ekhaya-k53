@@ -1,3 +1,5 @@
+begin;
+
 -- Secure school invitations. Apply only as part of the approved K53 release.
 create table if not exists public.school_invitations (
  id uuid primary key default gen_random_uuid(),
@@ -25,3 +27,5 @@ grant select on public.school_invitations to authenticated;
 -- Prevent duplicate live invitations for the same school and email.
 create unique index if not exists school_invitations_one_pending_email
 on public.school_invitations(school_id,email) where status='pending';
+
+commit;
