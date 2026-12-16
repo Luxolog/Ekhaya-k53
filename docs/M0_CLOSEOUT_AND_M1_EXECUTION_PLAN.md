@@ -115,3 +115,30 @@ If isolated DB replay is unavailable, M1 may be marked IMPLEMENTED IN BRANCH, bu
 4. Add/repair the journey and regression tests on the branch.
 5. Use synthetic fixture data until independently verified K53 content and isolated DB runtime are available.
 6. Report M1 as IMPLEMENTED IN BRANCH or BLOCKED with evidence; do not call it verified without isolated database execution.
+
+
+## Latest execution checkpoint — 16 December 2026
+
+Current branch: `foundation/supabase-central-k53`
+Latest implementation/test commit: `f3ad09e4e7371d4ff02216ecf8e3a29c85af4f66`
+
+### Evidence now completed
+- Disposable PostgreSQL 15 migration replay and database contract suite pass.
+- Synthetic M1 SQL runtime suite passes, including answer-draft consistency, server scoring, idempotent submission, expiry, learner isolation, school isolation and instructor assignment RLS.
+- Isolated Chromium learner journey passes: sign-in, school workspace, practice library, timed assessment, answer save, browser refresh recovery, submission and post-submit review.
+- K53 CI run `49768758154`: success.
+- Ekhaya Security Scanning run `49768758138`: success.
+- Browser screenshot artifact: https://github.com/Luxolog/Ekhaya-k53/actions/runs/49768758154/artifacts/16983968631
+
+### M1 status decision
+**IMPLEMENTED IN BRANCH — SYNTHETIC TESTS PASS — NOT YET VERIFIED END TO END.**
+
+The browser test currently mocks Supabase Auth/REST, while the PostgreSQL suite separately exercises the actual SQL migrations and functions. The browser and database layers are not yet connected in one isolated browser-to-PostgREST-to-PostgreSQL journey. Do not mark M1 Completed on the basis of the two separate test layers.
+
+### Next execution
+1. Connect the Chromium learner journey to disposable PostgREST backed by the same disposable PostgreSQL database and a synthetic signed learner JWT.
+2. Add a concurrent start/resume race test.
+3. Reconcile the live-only `20261215175029 — restrict_platform_owner_bootstrap` migration before any live migration operation.
+4. Keep authentic K53 content and answer-key approval separate from synthetic engineering fixtures.
+
+M2 remains prepared only and must not begin until the integrated M1 acceptance gate passes. No live Supabase writes, migration pushes, Auth changes, Edge Function deployments, previews, production deployments or merges occurred.
