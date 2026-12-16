@@ -75,5 +75,8 @@ done < <(find supabase/migrations -maxdepth 1 -type f -name '*.sql' -print | sor
 echo "Running K53 database contracts against disposable PostgreSQL..."
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/k53_database_contracts.sql
 
-echo "PASS: repository migration smoke replay and K53 database contracts."
+echo "Running synthetic M1 learner runtime acceptance checks..."
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/k53_m1_runtime_acceptance.sql
+
+echo "PASS: repository migration replay, database contracts, and synthetic M1 runtime checks."
 echo "LIMIT: synthetic Supabase auth/storage stubs; missing live-only migration omitted; not production parity."
