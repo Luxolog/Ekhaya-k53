@@ -228,3 +228,18 @@ At commit `4cf92e40327fc3ad671a18db7fe25d25e3e1ad36`:
 - Ekhaya Security Scanning run `49767586689`: **success**.
 
 This closes the tested synthetic PostgreSQL behaviours listed above. It does not prove concurrent-start race behaviour under parallel transactions, Supabase production Auth/Storage parity, browser UI refresh/media/navigation, or the missing live-only bootstrap migration's effect. M1 remains in progress pending those acceptance items.
+
+
+### Additional authenticated instructor and answer-key acceptance — 16 Dec 2026
+
+The synthetic PostgreSQL suite was extended to verify:
+- A normal learner cannot call the administrative answer-key read RPC.
+- An instructor can read only their explicitly assigned learner record, assessment session, result and profile.
+- An instructor cannot read unassigned learner sessions or results.
+- The test harness grants authenticated access to the Supabase `auth.uid()` helper, matching the minimum schema/function access required for policy evaluation.
+
+Latest CI evidence at `9e167f10412048d4c3da2d0891b9b25aba15f7d4`:
+- K53 CI run `49767918501`: **success** (build, Edge Function type-check, PostgreSQL migration replay, database contracts and expanded synthetic M1 runtime/RLS suite).
+- Ekhaya Security Scanning run `49767918588`: **success**.
+
+M1 remains unaccepted pending concurrent transaction tests, real Supabase Auth/Storage parity, browser-level learner journey testing, and resolution of the live-only migration-history discrepancy.
