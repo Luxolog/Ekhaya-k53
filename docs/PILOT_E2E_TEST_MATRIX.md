@@ -109,3 +109,12 @@ Not verified / still blocked:
 - Real approved K53 content and answer-key provenance.
 
 Do not mark M1 verified until these runtime tests pass in an isolated environment. The live Supabase project has not been used for testing.
+
+### M1 submission integrity hardening — branch implementation (16 Dec 2026)
+
+- Added `20261216202000_k53_submission_integrity_hardening.sql` as an additive replacement for the submission RPC.
+- Submission now rejects null/non-array payloads, malformed answer rows, repeated question IDs even when different options are selected, and question sets that do not exactly match the approved questions in the test.
+- Scoring is blocked unless each approved question has exactly one correct answer key.
+- Server remains authoritative for score, pass/fail and entitlement usage; client-supplied score/correctness fields are not accepted.
+- Added source-contract regression coverage in `tests/k53-release-contract.test.js`.
+- Status: branch code only. SQL migration has **not** been applied or replayed against PostgreSQL. Runtime validation, transaction rollback behaviour and RLS remain unverified.
