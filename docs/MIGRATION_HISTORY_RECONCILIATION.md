@@ -226,3 +226,26 @@ M0 remains open. Latest CI and security scanning pass on the documentation HEAD,
 ### M0.1 disposition
 
 Repository-side version alignment is complete for the 15 evidenced mappings. This is not permission to run `supabase db push`: the unmatched live-only version `20261215175029`, outstanding function-body verification, and pending migration review must be resolved first. The 1–70 question migration remains pending and is not enforced in the live database yet.
+
+
+## 2026-12-16 follow-up: M0 accelerated pending-migration and invitation-flow review
+
+- Reviewed the 15 pending migrations in dependency order at source level, including school branding/domain registration, school test assignment, instructor-to-learner scoping, per-school sender identity, invitation storage and acceptance, test release hardening, imported question drafts, school-role hardening, answer-key upsert, variable answer options, option-level media, and the 1–70 question-count override.
+- Confirmed the option-level media composite foreign key is supported by the foundation schema's existing unique constraint on `question_options(question_id,id)`.
+- Confirmed the variable-option migration supersedes earlier exactly-four-option authoring and publishing checks with sequential A–F options (2–6); the final 1–70 migration retains those validations.
+- Confirmed the school invitation Edge Function authenticates the caller using `auth.getUser()`, checks school-manager/platform-admin authority before creating or revoking invitations, stores only a SHA-256 token hash, and delegates acceptance to a service-role-only RPC. The RPC checks confirmed user email, expiry, active school, and existing membership before accepting.
+- Confirmed per-school email settings do not store SMTP/API credentials in database columns. Sender-domain changes reset verification state. Authenticated updates are column-restricted; the provider status and verification fields are not directly writable by school managers.
+- Identified and addressed a public-upload hardening issue: school branding storage now accepts PNG/JPEG/WebP only (SVG removed). The school branding and school-test-assignment migrations were also wrapped in explicit transactions.
+- Branch commits for these follow-up changes: `cba41889df364a6ab4de001e9830d147251caa91` and `2acb29c62ba77a296b0b1166b15072cc5560954b`.
+- Push-triggered K53 CI and Ekhaya Security Scanning both completed successfully on commit `2acb29c62ba77a296b0b1166b15072cc5560954b`.
+- No Supabase migration, live data, Auth setting, Edge Function deployment, preview deployment, or production deployment was changed.
+
+### Remaining M0 blockers
+
+1. Recover authoritative source/effect evidence for live-only migration `20261215175029 — restrict_platform_owner_bootstrap`; do not fabricate a replacement.
+2. Complete per-function source-to-live definition and ACL comparison for the foundation baseline.
+3. Complete a disposable/local migration replay and focused regression test run for all 15 pending migrations, including invitation lifecycle and school-scoped access; source inspection and GitHub CI do not substitute for a database replay.
+4. Prepare the consolidated, separately approved live migration and Edge Function release package. The Edge Function source is present in the branch, but no deployment has been performed.
+5. Branch protection remains disabled and needs an explicit release-governance decision; no repository protection setting was changed.
+
+M0 remains open. The 15 pending migrations remain unapplied to the live Supabase project. No live writes or deployments were performed.
