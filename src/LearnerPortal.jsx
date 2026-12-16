@@ -18,6 +18,7 @@ export default function LearnerPortal({ client, user, onSignOut, branding }) {
   const [answers,setAnswers]=useState({});
   const [remaining,setRemaining]=useState(0);
   const [submitting,setSubmitting]=useState(false);
+  const [savingAnswer,setSavingAnswer]=useState(false);
   const [result,setResult]=useState(null);
   const [review,setReview]=useState([]);
   const [currentQuestionIndex,setCurrentQuestionIndex]=useState(0);
@@ -119,7 +120,14 @@ export default function LearnerPortal({ client, user, onSignOut, branding }) {
       setError('Your test session was created, but the server expiry could not be loaded. Refresh the library and retry; the assessment will not start with an estimated timer.');
       return;
     }
-    setSessionId(data);setActiveTest({...test,expires_at:session.expires_at});setAnswers({});setCurrentQuestionIndex(0);setBusy(false);
+    const {data:drafts,error:draftError}=await client.rpc('k53_get_test_answer_drafts',{p_session_id:data});
+    if(draftError||!Array.isArray(drafts)){
+      setBusy(false);
+      setError('Your existing test session was found, but saved answers could not be restored. Please retry; the same session will be reused. '+(draftError?.message||''));
+      return;
+    }
+    const restored=Object.fromEntries(drafts.map(row=>[row.question_id,row.option_id]));
+    setSessionId(data);setActiveTest({...test,expires_at:session.expires_at});setAnswers(restored);setCurrentQuestionIndex(0);setBusy(false);
   }
   async function submitTest() {
     if(!sessionId||submitting)return;
@@ -128,6 +136,11 @@ export default function LearnerPortal({ client, user, onSignOut, branding }) {
     const payload=orderedQuestions.map(q=>({question_id:q.id,option_id:answers[q.id]}));
     const {data,error}=await client.rpc('k53_submit_test',{p_session_id:sessionId,p_answers:payload});
     if(error){setError(error.message);setSubmitting(false);return}
+    if(data?.expired){
+      setSessionId(null);setActiveTest(null);setAnswers({});
+      setError('This test session has expired. Your unfinished attempt did not use a test credit.');
+      setSubmitting(false);refresh();return;
+    }
     const {data:reviewData,error:reviewError}=await client.rpc('k53_get_test_review',{p_session_id:sessionId});
     if(reviewError||!Array.isArray(reviewData)){
       setError('Your result was saved, but answer review could not be loaded. Select Finish and submit again to safely retrieve the saved result and retry the review.');
@@ -153,9 +166,9 @@ export default function LearnerPortal({ client, user, onSignOut, branding }) {
         {error&&<div className="notice error">{error}</div>}
         {currentQuestion&&<article className="question-card single-question-card" key={currentQuestion.id}><div className="question-number">QUESTION {currentQuestionIndex+1} / {orderedQuestions.length}</div><h2>{currentQuestion.prompt}</h2>
           {(currentQuestion.question_media||[]).length>0&&<div className="question-illustrations">{currentQuestion.question_media.slice().sort((a,b)=>(a.display_order||0)-(b.display_order||0)).map(media=><figure key={media.id}><img src={media.display_url||''} alt={media.alt_text||'Question illustration'}/>{media.caption&&<figcaption>{media.caption}</figcaption>}</figure>)}</div>}
-          <div className="answer-options">{(currentQuestion.question_options||[]).slice().sort((a,b)=>a.option_key.localeCompare(b.option_key)).map(opt=><button key={opt.id} className={'answer-option '+(answers[currentQuestion.id]===opt.id?'selected':'')} disabled={remaining<=0} onClick={async()=>{const previous=answers[currentQuestion.id];setAnswers(a=>({...a,[currentQuestion.id]:opt.id}));const {error:saveError}=await client.rpc('k53_save_test_answer_draft',{p_session_id:sessionId,p_question_id:currentQuestion.id,p_option_id:opt.id});if(saveError){setAnswers(a=>({...a,[currentQuestion.id]:previous}));setError('Your answer could not be saved. Please try again: '+saveError.message);}}}><span className="option-key">{opt.option_key}</span><span>{opt.option_text}{(opt.question_media||[]).length>0&&<span className="option-illustrations">{opt.question_media.slice().sort((a,b)=>(a.display_order||0)-(b.display_order||0)).map(media=><figure key={media.id}><img src={media.display_url||""} alt={media.alt_text||"Answer option illustration"}/>{media.caption&&<small>{media.caption}</small>}</figure>)}</span>}</span>{answers[currentQuestion.id]===opt.id&&<CheckCircle2 size={17}/>}</button>)}</div>
+          <div className="answer-options">{(currentQuestion.question_options||[]).slice().sort((a,b)=>a.option_key.localeCompare(b.option_key)).map(opt=><button key={opt.id} className={'answer-option '+(answers[currentQuestion.id]===opt.id?'selected':'')} disabled={remaining<=0||savingAnswer} onClick={async()=>{if(savingAnswer)return;const previous=answers[currentQuestion.id];setSavingAnswer(true);setAnswers(a=>({...a,[currentQuestion.id]:opt.id}));const {error:saveError}=await client.rpc('k53_save_test_answer_draft',{p_session_id:sessionId,p_question_id:currentQuestion.id,p_option_id:opt.id});if(saveError){setAnswers(a=>({...a,[currentQuestion.id]:previous}));setError('Your answer could not be saved. Please try again: '+saveError.message);}setSavingAnswer(false);}}><span className="option-key">{opt.option_key}</span><span>{opt.option_text}{(opt.question_media||[]).length>0&&<span className="option-illustrations">{opt.question_media.slice().sort((a,b)=>(a.display_order||0)-(b.display_order||0)).map(media=><figure key={media.id}><img src={media.display_url||""} alt={media.alt_text||"Answer option illustration"}/>{media.caption&&<small>{media.caption}</small>}</figure>)}</span>}</span>{answers[currentQuestion.id]===opt.id&&<CheckCircle2 size={17}/>}</button>)}</div>
         </article>}
-        <div className="test-actions"><button className="secondary" onClick={leaveTest}>Return to practice tests</button><div className="button-row"><button className="secondary" disabled={currentQuestionIndex===0} onClick={()=>setCurrentQuestionIndex(i=>Math.max(0,i-1))}>Previous</button>{currentQuestionIndex<orderedQuestions.length-1?<button className="primary" disabled={!currentQuestion||!answers[currentQuestion.id]||remaining<=0} onClick={()=>setCurrentQuestionIndex(i=>Math.min(orderedQuestions.length-1,i+1))}>Next question <ArrowRight size={16}/></button>:<button className="primary" disabled={submitting||remaining<=0||answered!==orderedQuestions.length} onClick={submitTest}>{submitting?'Submitting…':'Finish and submit'} <ArrowRight size={16}/></button>}</div></div>
+        <div className="test-actions">{savingAnswer&&<span className="muted">Saving answer…</span>}<button className="secondary" disabled={savingAnswer||submitting} onClick={leaveTest}>Return to practice tests</button><div className="button-row"><button className="secondary" disabled={currentQuestionIndex===0} onClick={()=>setCurrentQuestionIndex(i=>Math.max(0,i-1))}>Previous</button>{currentQuestionIndex<orderedQuestions.length-1?<button className="primary" disabled={!currentQuestion||!answers[currentQuestion.id]||remaining<=0} onClick={()=>setCurrentQuestionIndex(i=>Math.min(orderedQuestions.length-1,i+1))}>Next question <ArrowRight size={16}/></button>:<button className="primary" disabled={submitting||savingAnswer||remaining<=0||answered!==orderedQuestions.length} onClick={submitTest}>{submitting?'Submitting…':'Finish and submit'} <ArrowRight size={16}/></button>}</div></div>
       </section>}
       {result&&<section className="result-card"><div className="result-icon"><CheckCircle2 size={28}/></div><p className="eyebrow">TEST COMPLETED</p><h1>{result.passed?'Well done!':'Keep practising.'}</h1><div className="result-score">{Number(result.score_percent).toFixed(0)}<small>%</small></div><p className="muted">You answered {result.correct_answers} out of {result.total_questions} questions correctly.</p><span className={'tag '+(result.passed?'green':'amber')}>{result.passed?'Passed':'Not passed'}</span><div className="result-actions"><button className="primary" onClick={()=>{setResult(null);setReview([]);setAnswers({});refresh()}}>Back to practice tests <ArrowRight size={16}/></button><button className="secondary" onClick={()=>{setResult(null);setAnswers({});refresh()}}><RotateCcw size={15}/> Review library</button></div><div className="review-list"><h2>Answer review</h2>{review.map((item,i)=><article className="review-item" key={item.question_id}><div className="review-item-head"><b>Question {i+1}</b><span className={'tag '+(item.is_correct?'green':'amber')}>{item.is_correct?'Correct':'Incorrect'}</span></div><p>{item.prompt}</p><div className="review-answer"><small>Your answer</small><b>{item.selected_option||'Not answered'}</b></div>{!item.is_correct&&<div className="review-answer correct"><small>Correct answer</small><b>{item.correct_option||'Not available'}</b></div>}{item.explanation&&<p className="review-explanation">{item.explanation}</p>}</article>)}</div><p className="fine-print">Your result has been saved to your learner account.</p></section>}
     </main>
