@@ -210,7 +210,7 @@ try {
   await page.getByText("Coki Driving School", { exact: true }).waitFor();
   await page.getByText("Synthetic PostgREST Practice Test", { exact: true }).waitFor();
 
-  await page.getByRole("button", { name: /Start practice test/ }).click();
+  await page.getByRole("button", { name: /(?:Start|Resume) practice test/ }).click();
   await page.getByText("QUESTION 1 / 1").waitFor({ timeout: 15000 });
   assert.equal(await page.getByText("Correct answer", { exact: true }).count(), 0,
     "answer review must not appear before submission");
