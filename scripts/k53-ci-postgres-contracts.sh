@@ -51,6 +51,12 @@ returns text[] language sql immutable
 as $$ select string_to_array(name, '/') $$;
 create extension if not exists pgcrypto with schema extensions;
 
+-- Supabase exposes pgcrypto through the extensions schema, while one legacy
+-- table default uses the unqualified name. Mirror that lookup for this harness.
+create or replace function public.gen_random_bytes(integer)
+returns bytea language sql volatile
+as $wrapper$ select extensions.gen_random_bytes($1) $wrapper$;
+
 -- The historical foundation assumes this legacy project helper exists.
 -- Provide a test-only trigger-function stub so the migration's ACL revocation
 -- can be exercised; it is not installed as a trigger and is not production SQL.
