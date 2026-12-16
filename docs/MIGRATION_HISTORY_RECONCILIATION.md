@@ -307,3 +307,6 @@ These failures are expected because the relevant branch migrations remain unappl
 ### M0 status
 
 Regression coverage has been expanded and the live database has been tested read-only. Full M0 sign-off remains blocked by the live-versus-branch RPC drift, the unapplied 1–70 and option-media migrations, the unmatched historical migration, and the need for a controlled disposable-database migration replay. No production database or Edge Function changes were made.
+
+
+- GitHub Actions on regression-test commit `aefabcc1d4d7b715d4cb878b1d898b330be39b56` completed successfully: Node tests, Vite production build, Edge Function type-check, and Ekhaya Security Scanning all passed. The docs-only follow-up and historical test-title clarification are committed after that successful code/test run.
