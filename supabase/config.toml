@@ -1,0 +1,7 @@
+project_id = "ekhaya-k53-local"
+
+[db]
+major_version = 15
+
+[db.seed]
+enabled = false
