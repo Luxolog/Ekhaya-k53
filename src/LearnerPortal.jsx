@@ -34,7 +34,7 @@ export default function LearnerPortal({ client, user, onSignOut, branding }) {
     const assignedIds=(assignedResult?.data||[]).map(row=>row.test_template_id);
     const testQuery=branding?.school_id
       ? (assignedIds.length
-        ? client.from('test_templates').select('id,code,title,description,duration_minutes,pass_mark_percent,test_template_questions(question_id,display_order,questions(id,prompt,explanation,question_options(id,option_key,option_text),question_media(id,storage_path,alt_text,caption,media_type,display_order)))').eq('status','published').in('id',assignedIds).order('title')
+        ? client.from('test_templates').select('id,code,title,description,duration_minutes,pass_mark_percent,test_template_questions(question_id,display_order,questions(id,prompt,explanation,question_options(id,option_key,option_text),question_media(id,storage_path,alt_text,caption,media_type,display_order,option_id)),question_options!inner(id,option_key,option_text,question_media!question_media_question_option_fkey(id,storage_path,alt_text,caption,media_type,display_order,option_id))))').eq('status','published').in('id',assignedIds).order('title')
         : Promise.resolve({data:[],error:null}))
       : client.from('test_templates').select('id,code,title,description,duration_minutes,pass_mark_percent,test_template_questions(question_id,display_order,questions(id,prompt,explanation,question_options(id,option_key,option_text),question_media(id,storage_path,alt_text,caption,media_type,display_order)))').eq('status','published').order('title');
     const [p,e,t]=await Promise.all([
@@ -50,11 +50,13 @@ export default function LearnerPortal({ client, user, onSignOut, branding }) {
       const preparedQuestions=await Promise.all(ordered.map(async row=>{
         const q=row.questions;
         if(!q)return row;
-        const media=await Promise.all((q.question_media||[]).map(async item=>{
+        const signMedia=async item=>{
           const {data:signed}=await client.storage.from('k53-content').createSignedUrl(item.storage_path,3600);
           return {...item,display_url:signed?.signedUrl||''};
-        }));
-        return {...row,questions:{...q,question_media:media}};
+        };
+        const media=await Promise.all((q.question_media||[]).filter(item=>!item.option_id).map(signMedia));
+        const options=await Promise.all((q.question_options||[]).map(async option=>({...option,question_media:await Promise.all((option.question_media||[]).map(signMedia))})));
+        return {...row,questions:{...q,question_media:media,question_options:options}};
       }));
       return {...test,test_template_questions:preparedQuestions};
     }));
@@ -123,7 +125,7 @@ export default function LearnerPortal({ client, user, onSignOut, branding }) {
         {error&&<div className="notice error">{error}</div>}
         {currentQuestion&&<article className="question-card single-question-card" key={currentQuestion.id}><div className="question-number">QUESTION {currentQuestionIndex+1} / {orderedQuestions.length}</div><h2>{currentQuestion.prompt}</h2>
           {(currentQuestion.question_media||[]).length>0&&<div className="question-illustrations">{currentQuestion.question_media.slice().sort((a,b)=>(a.display_order||0)-(b.display_order||0)).map(media=><figure key={media.id}><img src={media.display_url||''} alt={media.alt_text||'Question illustration'}/>{media.caption&&<figcaption>{media.caption}</figcaption>}</figure>)}</div>}
-          <div className="answer-options">{(currentQuestion.question_options||[]).slice().sort((a,b)=>a.option_key.localeCompare(b.option_key)).map(opt=><button key={opt.id} className={'answer-option '+(answers[currentQuestion.id]===opt.id?'selected':'')} disabled={remaining<=0} onClick={()=>setAnswers(a=>({...a,[currentQuestion.id]:opt.id}))}><span className="option-key">{opt.option_key}</span><span>{opt.option_text}</span>{answers[currentQuestion.id]===opt.id&&<CheckCircle2 size={17}/>}</button>)}</div>
+          <div className="answer-options">{(currentQuestion.question_options||[]).slice().sort((a,b)=>a.option_key.localeCompare(b.option_key)).map(opt=><button key={opt.id} className={'answer-option '+(answers[currentQuestion.id]===opt.id?'selected':'')} disabled={remaining<=0} onClick={()=>setAnswers(a=>({...a,[currentQuestion.id]:opt.id}))}><span className="option-key">{opt.option_key}</span><span>{opt.option_text}{(opt.question_media||[]).length>0&&<span className="option-illustrations">{opt.question_media.slice().sort((a,b)=>(a.display_order||0)-(b.display_order||0)).map(media=><figure key={media.id}><img src={media.display_url||""} alt={media.alt_text||"Answer option illustration"}/>{media.caption&&<small>{media.caption}</small>}</figure>)}</span>}</span>{answers[currentQuestion.id]===opt.id&&<CheckCircle2 size={17}/>}</button>)}</div>
         </article>}
         <div className="test-actions"><button className="secondary" onClick={leaveTest}>Return to practice tests</button><div className="button-row"><button className="secondary" disabled={currentQuestionIndex===0} onClick={()=>setCurrentQuestionIndex(i=>Math.max(0,i-1))}>Previous</button>{currentQuestionIndex<orderedQuestions.length-1?<button className="primary" disabled={!currentQuestion||!answers[currentQuestion.id]||remaining<=0} onClick={()=>setCurrentQuestionIndex(i=>Math.min(orderedQuestions.length-1,i+1))}>Next question <ArrowRight size={16}/></button>:<button className="primary" disabled={submitting||remaining<=0||answered!==orderedQuestions.length} onClick={submitTest}>{submitting?'Submitting…':'Finish and submit'} <ArrowRight size={16}/></button>}</div></div>
       </section>}
