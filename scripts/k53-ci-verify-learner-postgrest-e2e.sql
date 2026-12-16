@@ -5,16 +5,27 @@ declare
   v_score numeric;
   v_status text;
   v_submissions integer;
+  v_sessions integer;
   v_answers integer;
   v_usage integer;
   v_drafts integer;
   v_used integer;
 begin
+  select count(*) into v_sessions
+  from public.test_sessions
+  where learner_user_id='10000000-0000-4000-8000-000000000001'
+    and school_id='70000000-0000-4000-8000-000000000001'
+    and test_template_id='60000000-0000-4000-8000-000000000001';
+
   select id,status into v_session_id,v_status
   from public.test_sessions
   where learner_user_id='10000000-0000-4000-8000-000000000001'
     and school_id='70000000-0000-4000-8000-000000000001'
     and test_template_id='60000000-0000-4000-8000-000000000001';
+
+  if v_sessions<>1 then
+    raise exception 'FAIL: expected exactly one session after concurrent start/resume, got %',v_sessions;
+  end if;
 
   if v_session_id is null or v_status<>'submitted' then
     raise exception 'FAIL: browser journey did not complete the expected school session';
