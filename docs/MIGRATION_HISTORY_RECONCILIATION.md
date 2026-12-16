@@ -146,3 +146,26 @@ This is a catalogue/effect comparison, not proof that the original applied SQL b
 ### Revised foundation disposition
 
 The structural baseline for the principal tables, constraints, indexes and auth/school triggers is substantially corroborated. The foundation baseline is not yet safe to mark fully reconciled because of the unrecovered live-only bootstrap migration, unresolved policy-hardening alias, and incomplete function/grant comparison. Preserve the ledger and do not run a blanket migration push.
+
+
+## 2026-12-16 follow-up: function/grant and migration-alias verification
+
+A further read-only review inspected the live SECURITY DEFINER function inventory, effective execution privileges, relevant function bodies, and the seven content-management policy sets.
+
+### Function/grant results
+
+- The live K53-specific SECURITY DEFINER inventory includes the three private authorization helpers, the content-authoring/review/publish/import RPCs, learner test-session/submission/review RPCs, and auth/school trigger functions.
+- No inspected K53 function grants EXECUTE to `anon`; all application-facing K53 RPCs in the inspected inventory grant EXECUTE to `authenticated`, while trigger functions are not executable by anon/authenticated callers.
+- Application-facing admin RPCs inspected enforce an authenticated user and `private.is_platform_admin()`. Learner-facing session/submission/review functions enforce `auth.uid()` and learner session ownership where relevant. Private helpers use an empty search_path; the K53 SECURITY DEFINER functions inspected also use an empty search_path.
+- The three private helpers (`can_manage_school`, `has_school_role`, `is_platform_admin`) are SECURITY DEFINER and executable by authenticated users, but return predicates scoped to `auth.uid()`; this is intentional helper behavior, not an admin RPC bypass.
+- This is a live inventory/grant and targeted body review. It is not yet a byte-for-byte comparison of every live function body with every source migration; the reconciliation remains incomplete.
+
+### Policy-hardening alias: effect-level match
+
+The live migration ledger records `k53_rls_policy_lint_cleanup` (version `20261215175005`) and has no `k53_policy_hardening` record. The repository source `20261215191000_k53_policy_hardening.sql` drops the old broad admin-manage policies and creates separate admin INSERT/UPDATE/DELETE policies across content categories, content versions, questions, question options, question media, test templates and test-template questions; it also revokes direct execution of `public.rls_auto_enable()` from public, anon and authenticated.
+
+The live catalogue now shows the corresponding split admin policies on all seven tables, with platform-admin checks on writes. The live function ACL for `rls_auto_enable()` is postgres-only, with no anon/authenticated execution. Therefore the ledger entry `k53_rls_policy_lint_cleanup` is corroborated as an effect-level alias for the repository policy-hardening migration. This does not prove the original SQL bytes or exact execution sequence were identical; preserve the alias mapping as effect-verified, not byte-verified.
+
+### Updated M0 disposition
+
+The policy-hardening alias is no longer an open effect-level mismatch. The live-only `restrict_platform_owner_bootstrap` source/effect still requires authoritative recovery, and the full per-function source comparison and migration-ledger repair plan remain outstanding. The 14 later branch migrations remain pending review; school membership and instructor-assessment hardening are confirmed security fixes not yet applied. No database changes, ledger changes, Auth changes, imports, function deployments or application deployments were made.
