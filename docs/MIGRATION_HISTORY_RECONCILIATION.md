@@ -123,3 +123,26 @@ A push-triggered workflow lookup for commit `3b48a5ac6403cfb88fb71ea8a2d2dab2780
 ### Updated disposition
 
 M0 remains blocked pending authoritative reconstruction of the live-only `restrict_platform_owner_bootstrap` migration and full foundation-effect comparison. The two school/instructor security migrations are confirmed outstanding. No database DDL, migration-ledger change, Auth configuration change, import, Edge Function deployment or application deployment was performed in this follow-up.
+
+
+## 2026-12-16 follow-up: foundation object comparison
+
+A further read-only catalogue comparison inspected the live foundation tables, columns, constraints, indexes and triggers against the repository foundation migration definitions.
+
+### Confirmed matching effects
+
+- The expected core tables are present, including profiles, platform roles, schools, school memberships, content versions/categories, questions/options/media, test templates/template questions, learner entitlements, sessions, answers, submissions, usage events and platform audit events.
+- The private answer-key table exists with a composite primary key and a composite foreign key to question options.
+- The inspected core columns, defaults, nullability, primary/unique/check/foreign-key constraints align with the corresponding foundation definitions for the objects inspected.
+- The foundation indexes queried are present, including the original session/learner/question indexes and the later foreign-key index set. The additional FK index migration's named indexes are present in the live catalogue.
+- Both expected triggers are present: `auth.users.on_auth_user_created_k53` and `public.schools.on_k53_school_created`.
+- `question_media.caption` is present, consistent with the question-media captions migration.
+- `k53_question_import_batches` and its imported-by index are present, consistent with question-import history and the FK index migration.
+
+### Remaining limits / exceptions
+
+This is a catalogue/effect comparison, not proof that the original applied SQL bytes equal repository SQL. The live-only `restrict_platform_owner_bootstrap` migration remains unrecovered. The policy-hardening alias is not byte-verified, and the 12 SECURITY DEFINER function bodies and grants still require a complete per-function comparison against their source migrations. Some schema effects can be overwritten by later migrations, so migration attribution must not be inferred solely from current object shape.
+
+### Revised foundation disposition
+
+The structural baseline for the principal tables, constraints, indexes and auth/school triggers is substantially corroborated. The foundation baseline is not yet safe to mark fully reconciled because of the unrecovered live-only bootstrap migration, unresolved policy-hardening alias, and incomplete function/grant comparison. Preserve the ledger and do not run a blanket migration push.
