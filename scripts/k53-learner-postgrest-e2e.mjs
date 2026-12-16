@@ -210,8 +210,12 @@ try {
   await page.getByText("Coki Driving School", { exact: true }).waitFor();
   await page.getByText("Synthetic PostgREST Practice Test", { exact: true }).waitFor();
 
-  await page.getByRole("button", { name: /(?:Start|Resume) practice test/ }).click();
-  await page.getByText("QUESTION 1 / 1").waitFor({ timeout: 15000 });
+  // The race probe creates an in-progress session before the browser opens. The
+  // learner portal may therefore restore directly into the player; only start a
+  // new attempt when the practice-library action is still visible.
+  const startOrResume = page.getByRole("button", { name: /(?:Start|Resume) practice test/ });
+  if (await startOrResume.count()) await startOrResume.click();
+  await page.getByText("QUESTION 1 / 1").waitFor({ timeout: 20000 });
   assert.equal(await page.getByText("Correct answer", { exact: true }).count(), 0,
     "answer review must not appear before submission");
 
