@@ -447,3 +447,10 @@ This document is the canonical Milestone-by-Milestone Execution Master Plan for 
 - Push CI and security scan both passed on commit `3b48a5ac6403cfb88fb71ea8a2d2dab2780c35fe` (runs `49735108375`, `49735108379`). This is commit-specific evidence only.
 - M0 remains blocked by unresolved authoritative source/effect for live-only `restrict_platform_owner_bootstrap` and incomplete object-by-object comparison of the 15 foundation migrations. Do not run `supabase db push`.
 - No live schema, migration history, Auth configuration, content, Edge Functions, or deployments changed.
+
+
+## 2026-12-16 M0 follow-up — foundation schema effects
+
+- Read-only live catalogue comparison corroborated the principal foundation tables, inspected columns/defaults/nullability, primary/unique/check/foreign-key constraints, expected auth-user and school-created triggers, private answer-key table key/FK, question-media caption, import history table and named FK indexes.
+- This is schema-effect corroboration, not byte-for-byte proof of applied SQL. Foundation reconciliation remains blocked by the unrecovered live-only `restrict_platform_owner_bootstrap` migration, the unresolved policy-hardening alias and incomplete per-function/grant comparison.
+- No migration ledger, database DDL, Auth configuration, content, Edge Function or deployment was changed.
