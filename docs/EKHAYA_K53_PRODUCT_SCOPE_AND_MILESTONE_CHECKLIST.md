@@ -11,22 +11,24 @@
 
 ---
 
-## 1. Product purpose
+## 1. Product purpose and shared platform vision
 
-Ekhaya K53 is an independent South African learner's licence preparation and driving-school support platform under the Ekhaya Technologies brand.
+Ekhaya K53 is a **multi-tenant South African K53 learning and driving-school management platform** under the Ekhaya Technologies brand. It is a shared product with one centrally maintained application, assessment engine, content system and administration layer. Multiple driving schools use the same platform while each school operates inside its own isolated tenant workspace.
 
-It must help individual learners prepare for K53 learner's licence assessments and give driving schools a controlled workspace to manage their learners, instructors, learning access and progress.
+The platform serves both individual learners and driving schools. It provides K53 learning materials, practice assessments, timed examinations, learner account management, access controls, progress reporting and school administration. Platform-wide capabilities are built once and configured for each tenant; school branding and settings must not create separate, disconnected products.
 
-The product must be independently buildable, testable, deployable and supportable. It must not require Ekhaya Hub, Ekhaya POS, Coki Driving School or another application to operate.
+**Coki's Driving School is the first pilot tenant of Ekhaya K53.** Coki is a customer/pilot school using the shared platform, not the platform itself and not a separate product architecture. The first pilot must exercise the real multi-tenant model, including school branding, learner onboarding, school administrators, instructors, learner assignments, access/payment records and school-level reporting. Other schools must be onboardable without copying or forking the Coki implementation.
 
-## 2. Product boundaries and independence
+## 2. Product boundaries, tenancy and independence
 
-- This scope applies only to `Luxolog/Ekhaya-k53`.
+- This scope applies to the shared product in `Luxolog/Ekhaya-k53`.
 - The active development branch is `foundation/supabase-central-k53`.
 - The intended database project is `uokpkonbobxsmhfkdxug`.
-- K53 has its own application code, migrations, authentication configuration, content model and release process.
-- Do not move K53 into the Hub repository or make its runtime dependent on Hub.
-- Do not mix this product with Coki Driving School. Coki is explicitly paused and is outside this document.
+- Ekhaya K53 has its own application code, migrations, authentication configuration, tenant-aware content model and release process.
+- Do not move K53 into the Hub repository or make its runtime dependent on Hub or POS.
+- Coki's Driving School is the first pilot tenant within Ekhaya K53. Do not build a separate Coki-only platform, fork the product, or make Coki a runtime dependency. Keep the existing Coki-specific pilot scope as a tenant configuration and acceptance checklist within this shared product.
+- The platform must support multiple schools concurrently, with strict tenant isolation for users, learners, instructors, assignments, branding, payments, activity and reporting. Platform administrators may have cross-tenant oversight; school roles are restricted to their own tenant and explicit assignments.
+- Shared platform content and assessment templates are centrally governed. Tenant-specific assignments, learner records, school settings and operational data remain tenant-scoped. Define explicitly which content can be customised by a school and which remains centrally controlled.
 - Do not introduce Inganathi branding, package IDs, endpoints, account systems or runtime dependencies. Any source-content reuse must have its provenance and licensing/permission checked; do not depend on the source system at runtime.
 
 ## 3. Delivery strategy: prove the product first
@@ -285,7 +287,9 @@ The sequence below is the delivery checklist. Mark an item complete only when it
 
 **Exit:** The platform administrator can manage the K53 product and its content without direct database edits, while non-admin roles are denied privileged operations.
 
-### Milestone 4 — Driving-school pilot
+### Milestone 4 — First multi-tenant school pilot (Coki's Driving School)
+
+**Objective:** prove Coki can operate as the first tenant on the shared Ekhaya K53 platform, while a second test school remains isolated. Do not implement a Coki-specific fork.
 
 - [ ] School owner registration and pending activation.
 - [ ] Platform-admin activation/suspension.
@@ -295,10 +299,12 @@ The sequence below is the delivery checklist. Mark an item complete only when it
 - [ ] School test assignments.
 - [ ] School-scoped learner library.
 - [ ] School dashboard and progress views.
-- [ ] RLS tests across two separate schools.
+- [ ] RLS tests across two separate schools, including attempts to read or modify another tenant's learners, memberships, assignments, payment records and reports.
+- [ ] Confirm centrally managed K53 content can be assigned to a school without leaking tenant records.
 - [ ] Email and domain workflows verified after provider configuration.
+- [ ] Coki's agreed pilot functions demonstrated: branded learner experience; learner accounts and credential administration; digital K53 manual and road-sign illustrations; practice tests; timed examination with automatic expiry/submission; configurable daily learning-time allocation and administrator extensions; learner activity and progress reports; manual/offline payment recording and payment-status-controlled access; responsive mobile/tablet/desktop experience.
 
-**Exit:** One pilot school can onboard its team and learners, assign tests and monitor only its own permitted learners.
+**Exit:** Coki operates as the first tenant using shared Ekhaya K53 capabilities, and a second test school proves tenant isolation. Coki's brand, settings and records are tenant configuration/data—not a separate codebase.
 
 ### Milestone 5 — Complete assessment capability
 
@@ -362,7 +368,7 @@ Do not cut security, answer-key integrity, source accuracy or server-side scorin
 - No invented or inferred correct answers.
 - No publishing draft/unverified questions.
 - No use of real learner personal data for destructive tests.
-- No changes to Coki Driving School while paused.
+- Do not build or maintain a separate Coki application. Coki-specific work belongs in the shared Ekhaya K53 product as its first pilot tenant; any pilot activation or external release still follows the explicit approval gates.
 - Do not merge unrelated projects or introduce unnecessary migrations.
 - Every milestone report must include commit SHA, exact tests run, CI/security status, live-vs-branch distinction, blockers and next acceptance criteria.
 
@@ -395,6 +401,8 @@ A milestone is complete only when its exit criteria are met and evidence is reco
 
 **Second objective:** immediately after the POC, finish learner login/account workflows and platform administrator functions so the product can be operated without manual database intervention.
 
-**Longer objective:** onboard a pilot driving school, verify school/instructor/learner permissions, expand the verified question bank, complete formal mock examinations, and prepare commercial release.
+**Pilot objective:** configure Coki's Driving School as the first tenant and demonstrate the agreed Coki scope using shared platform capabilities. The pilot must include school branding, learner and administrator accounts, digital K53 learning materials, practice and timed assessments, configurable learning-time/access controls, offline payment recording, learner progress reporting and mobile-friendly access. These are platform capabilities, not one-off Coki features.
+
+**Longer objective:** onboard additional schools using the same tenant model, verify cross-tenant isolation and role permissions, expand the verified question bank, complete formal mock examinations, and prepare commercial release.
 
 This document is the canonical scope and milestone checklist for Ekhaya K53. When priorities change, update this document deliberately rather than creating conflicting scope lists in separate conversations.
