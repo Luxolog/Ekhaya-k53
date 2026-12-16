@@ -522,3 +522,20 @@ It does **not** prove:
 ### Updated disposition
 
 The repository now has a free, repeatable PostgreSQL CI replay path. M1 can advance to synthetic database runtime tests on that harness. M0 production reconciliation remains blocked until the missing historical migration is recovered and its effect is independently verified. No live migration, Auth setting, deployment, or paid infrastructure was changed.
+
+
+## 2026-12-16 follow-up: authenticated school-scope RLS runtime discovery
+
+The disposable PostgreSQL runtime suite exercised authenticated reads against the branch's school-scoped test-session policies. The first run failed because the policies query `public.school_instructor_learners`, but the authenticated role did not have SELECT privilege on that table.
+
+Added the additive migration:
+- `20261216230000_k53_instructor_assignment_policy_read_grant.sql`
+- Grants SELECT to `authenticated`; the existing table RLS read policy remains responsible for filtering rows to platform admins, school managers, or the instructor's own assignments.
+
+After this change, the expanded synthetic M1 suite passed, including personal-vs-school session separation, two-school isolation, learner-to-school membership enforcement, authenticated draft RPC access, direct draft-table denial, and cross-learner draft privacy.
+
+CI at `4cf92e40327fc3ad671a18db7fe25d25e3e1ad36`:
+- K53 CI `49767586827`: success.
+- Ekhaya Security Scanning `49767586689`: success.
+
+This is evidence of a genuine branch-level permission correction, not evidence that the missing production migration has been recovered. The live-only `restrict_platform_owner_bootstrap` SQL remains unavailable; no live database or migration ledger was modified.
