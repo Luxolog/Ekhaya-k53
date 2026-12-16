@@ -1,6 +1,6 @@
 import React,{useEffect,useState} from 'react';
 import TestPaperImport from './TestPaperImport';
-import {buildOptionMediaCleanupPlan,cleanupOptionMediaObjects,retryOptionMediaCleanup,getPendingOptionMediaCleanup} from './k53OptionMediaCleanup';
+import {processPendingOptionMediaCleanup} from './k53OptionMediaCleanup';
 import {BookOpen,FilePlus2,ImagePlus,Library,Plus,ShieldCheck,Sparkles,Trash2,UploadCloud,X} from 'lucide-react';
 
 const blankOptions=()=>[{option_key:'A',option_text:'',is_correct:false},{option_key:'B',option_text:'',is_correct:false},{option_key:'C',option_text:'',is_correct:false}];
@@ -210,22 +210,13 @@ export default function ContentManager({client}) {
   const duplicates=await checkQuestionDuplicates(prompt,questionCode,editingQuestion.id);
   if(duplicates.length){setBusy(false);setError('Possible duplicate found. Review the matches before saving changes.');return;}
   const desiredOptions=options.map(o=>({...o,option_text:o.option_text.trim()}));
-  // Snapshot trusted DB media paths before the RPC can cascade-delete metadata.
-  const [existingOptionsResult,optionMediaResult]=await Promise.all([
-   client.from('question_options').select('id,option_key').eq('question_id',editingQuestion.id),
-   client.from('question_media').select('id,storage_path,option_id').eq('question_id',editingQuestion.id).not('option_id','is',null)
-  ]);
-  if(existingOptionsResult.error||optionMediaResult.error){
-   setError('Could not safely inspect option images; question was not changed. '+(existingOptionsResult.error?.message||optionMediaResult.error?.message));
-   setBusy(false);return;
-  }
-  const cleanupPlan=buildOptionMediaCleanupPlan({questionId:editingQuestion.id,existingOptions:existingOptionsResult.data||[],media:optionMediaResult.data||[],updatedOptions:desiredOptions});
   const {error}=await client.rpc('k53_admin_update_question',{p_question_id:editingQuestion.id,p_question_code:questionCode.trim(),p_prompt:prompt.trim(),p_explanation:explanation.trim(),p_options:desiredOptions});
   if(error)setError(error.message);else{
-   const cleanup=await cleanupOptionMediaObjects(client.storage,cleanupPlan);
+   const cleanup=await processPendingOptionMediaCleanup(client,editingQuestion.id);
    if(cleanup.failed.length){
-    setPendingMediaCleanup(getPendingOptionMediaCleanup(editingQuestion.id));
-    setError('Question updated, but '+cleanup.failed.length+' removed-option image(s) could not be deleted from Storage. '+(cleanup.queueError||'They are saved for retry from the Images panel.'));
+    const pending=await client.rpc('k53_admin_list_pending_option_media_cleanup',{p_question_id:editingQuestion.id});
+    setPendingMediaCleanup(pending.data||[]);
+    setError('Question updated, but '+cleanup.failed.length+' removed-option image(s) could not be deleted from Storage. The server-side cleanup queue retains them for retry from the Images panel.');
    } else if(cleanup.deleted.length)setNotice('Question updated. '+cleanup.deleted.length+' removed-option image(s) deleted from Storage.');
    else setNotice('Question updated and returned to draft for a fresh review.');
    setEditingQuestion(null);setShowQuestion(false);await load();
@@ -253,7 +244,8 @@ export default function ContentManager({client}) {
  }
  async function openMedia(q){
   setError('');setMediaQuestion(q);setImageFile(null);setImageFiles([]);setImageAlt('');setImageCaption('');setMediaBusy(true);
-  setPendingMediaCleanup(getPendingOptionMediaCleanup(q.id));
+  const pending=await client.rpc('k53_admin_list_pending_option_media_cleanup',{p_question_id:q.id});
+  if(pending.error)setError(pending.error.message);else setPendingMediaCleanup(pending.data||[]);
   const [{data,error},{data:optionRows,error:optionError}]=await Promise.all([
    client.from('question_media').select('id,storage_path,alt_text,caption,media_type,display_order,option_id').eq('question_id',q.id).order('display_order'),
    client.from('question_options').select('id,option_key,option_text').eq('question_id',q.id).order('display_order')
@@ -269,8 +261,9 @@ export default function ContentManager({client}) {
  async function retryRemovedOptionMediaCleanup(){
   if(!mediaQuestion)return;
   setMediaBusy(true);setError('');
-  const result=await retryOptionMediaCleanup(client.storage,mediaQuestion.id);
-  setPendingMediaCleanup(getPendingOptionMediaCleanup(mediaQuestion.id));
+  const result=await processPendingOptionMediaCleanup(client,mediaQuestion.id);
+  const pending=await client.rpc('k53_admin_list_pending_option_media_cleanup',{p_question_id:mediaQuestion.id});
+  setPendingMediaCleanup(pending.data||[]);
   if(result.failed.length)setError(result.failed.length+' Storage object(s) still could not be deleted. Retry after checking Storage permissions or connectivity.');
   else if(result.deleted.length)setNotice(result.deleted.length+' pending Storage object(s) deleted successfully.');
   setMediaBusy(false);
@@ -356,7 +349,7 @@ export default function ContentManager({client}) {
   </section>
   {mediaQuestion&&<div className="media-modal-backdrop" onClick={()=>setMediaQuestion(null)}><section className="media-modal" onClick={e=>e.stopPropagation()}><div className="section-heading"><div><p className="eyebrow">QUESTION MEDIA</p><h2>Images for {mediaQuestion.question_code}</h2><p className="muted">{mediaQuestion.prompt}</p></div><button className="icon-button" onClick={()=>setMediaQuestion(null)}><X size={18}/></button></div>
    <form className="media-upload-form" onSubmit={uploadImage}><label className="upload-drop"><UploadCloud size={22}/><b>{imageFiles.length?imageFiles.length+' image(s) selected':imageFile?imageFile.name:'Choose image(s) from your computer'}</b><small>JPG, PNG or WebP · Maximum 10 MB each · select multiple files</small><input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={e=>{const files=Array.from(e.target.files||[]);setImageFiles(files);setImageFile(files[0]||null)}}/></label><label>Attach image to<select value={mediaOptionId} onChange={e=>setMediaOptionId(e.target.value)}><option value="">Whole question</option>{mediaOptions.map(option=><option key={option.id} value={option.id}>Option {option.option_key} — {option.option_text}</option>)}</select></label><label>Alternative text (optional; defaults to each filename)<input value={imageAlt} onChange={e=>setImageAlt(e.target.value)} placeholder="Describe the road sign or diagram for accessibility"/></label><label>Caption (optional)<input value={imageCaption} onChange={e=>setImageCaption(e.target.value)} placeholder="e.g. Stop sign at a controlled intersection"/></label><button className="primary" disabled={mediaBusy||(!imageFile&&!imageFiles.length)}>{mediaBusy?'Uploading…':'Upload and attach image(s)'}</button></form>
-   {pendingMediaCleanup.length>0&&<div className="notice error"><b>{pendingMediaCleanup.length} removed-option image(s) awaiting Storage cleanup.</b><p>These objects are detached and can be safely deleted.</p><button type="button" className="secondary" disabled={mediaBusy} onClick={retryRemovedOptionMediaCleanup}>Retry Storage cleanup</button></div>}
+   {pendingMediaCleanup.length>0&&<div className="notice error"><b>{pendingMediaCleanup.length} removed-option image(s) awaiting Storage cleanup.</b><p>These objects are detached from the question. The server retains their paths until Storage confirms deletion.</p><button type="button" className="secondary" disabled={mediaBusy} onClick={retryRemovedOptionMediaCleanup}>Retry Storage cleanup</button></div>}
    <div className="attached-media"><h3>Attached images</h3>{mediaBusy&&media.length===0?<p className="muted">Loading images…</p>:media.length===0?<p className="muted">No images attached yet.</p>:media.map(item=><div className="attached-media-row" key={item.id}>{item.previewUrl?<img src={item.previewUrl} alt={item.alt_text||''}/>:<div className="media-no-preview"><ImagePlus size={20}/></div>}<div><b>{item.caption||item.alt_text||'Question image'}</b><small>{item.option_id?'Option '+(mediaOptions.find(o=>o.id===item.option_id)?.option_key||'?')+' · ':''}{item.alt_text}</small></div><button className="mini-reject" onClick={()=>deleteMedia(item)} disabled={mediaBusy}><Trash2 size={14}/> Remove</button></div>)}</div>
   </section></div>}
  </div>;
