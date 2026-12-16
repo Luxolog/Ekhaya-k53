@@ -304,7 +304,7 @@ test("learner assessments show one question at a time with image media and expli
   const learner = await read("src/LearnerPortal.jsx");
   assert.ok(learner.includes("currentQuestionIndex"));
   assert.ok(learner.includes("Question {currentQuestionIndex+1} of"));
-  assert.ok(learner.includes("question_media(id,storage_path,alt_text,caption,media_type,display_order)"));
+  assert.ok(learner.includes("question_media(id,storage_path,alt_text,caption,media_type,display_order,option_id)"));
   assert.ok(learner.includes("createSignedUrl(item.storage_path,3600)"));
   assert.ok(learner.includes("className=\"question-illustrations\""));
   assert.ok(learner.includes(">Next question"));
