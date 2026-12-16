@@ -77,7 +77,7 @@ async function respondHead(route) {
   });
 }
 
-const server = spawn("npm", ["run", "dev", "--", "--host", "127.0.0.1"], {
+const server = spawn(process.execPath, ["node_modules/vite/bin/vite.js", "--host", "127.0.0.1"], {
   env: {
     ...process.env,
     VITE_SUPABASE_URL: "https://k53-browser-e2e.invalid",
