@@ -79,7 +79,7 @@ The following 14 files exist only in the development branch and are not represen
 3. Compare each of the 15 foundation SQL files against live schema objects, function definitions, grants, RLS policies, indexes, triggers and constraints. Record a per-file evidence checklist.
 4. Confirm the alias mapping for `k53_policy_hardening` versus `k53_rls_policy_lint_cleanup` by comparing all effects, not only policy names.
 5. Only after review, prepare a migration-ledger repair plan that records the existing live versions as applied without executing the foundation SQL again. Review that plan separately before any ledger mutation.
-6. Review the 12 pending migrations in dependency order. Obtain explicit approval before applying any migration.
+6. Review all 14 pending migrations in dependency order. Obtain explicit approval before applying any migration.
 
 ## Guardrails
 
@@ -88,3 +88,38 @@ The following 14 files exist only in the development branch and are not represen
 - No Edge Function was deployed.
 - No preview or production deployment was made.
 - This document is an audit record, not authorization to mutate the live database.
+
+
+## 2026-12-16 follow-up: live policy effects verified
+
+A further read-only inspection queried the live policy catalogue and SECURITY DEFINER function definitions directly.
+
+### School and membership policy gap confirmed
+
+The live policy definitions still show:
+
+- `school_memberships_update_manager`: `USING (private.can_manage_school(school_id) OR private.is_platform_admin())` and the same broad predicate in `WITH CHECK`. It does not include the branch migration's explicit prohibition on self-updating membership or changing an owner role.
+- `schools_update_manager`: still allows school managers or platform administrators at the row-policy level. The intended branch migration narrows authenticated column-level UPDATE privileges and moves school status changes to a platform-admin-only RPC.
+
+The branch migration `20261216181000_k53_school_membership_role_hardening.sql` is therefore a genuine pending security fix, not an already-present live effect. Its SQL revokes table-wide UPDATE, grants only named profile columns on schools and role/status columns on memberships, adds a platform-admin-only school-status RPC, and narrows membership update policy checks.
+
+### Instructor assessment scope gap confirmed
+
+The live `sessions_select_learner_school_or_admin` and `answers_select_learner_school_or_admin` policies still use `private.has_school_role(... instructor ...)`, which grants instructor visibility at school scope. The branch migration `20261216183000_k53_instructor_assessment_scope_hardening.sql` replaces that instructor branch with an explicit lookup in `public.school_instructor_learners` matching school, learner and instructor. This is also a genuine pending security fix.
+
+### SECURITY DEFINER review
+
+The current security advisor reports 12 authenticated-executable SECURITY DEFINER functions. The inspected function definitions include explicit `auth.uid()` and `private.is_platform_admin()` checks for administrative content operations; learner-facing test RPCs enforce session ownership and submission constraints. Keep these as an individually reviewed allowlist. Do not blanket-revoke authenticated execution: the learner RPCs are part of the application contract. Continue checking every function body, grants to anon/public, and any functions without the expected role/ownership guard.
+
+### Auth and answer-key findings
+
+- Leaked-password protection remains disabled (WARN); this is an Auth configuration change requiring owner review, not a migration to apply silently.
+- `private.question_answer_keys` remains RLS-enabled with no direct policies. This is intentional mediated access; do not add a broad authenticated SELECT policy to silence the informational advisor.
+
+### CI evidence
+
+A push-triggered workflow lookup for commit `3b48a5ac6403cfb88fb71ea8a2d2dab2780c35fe` returned successful runs for K53 CI (run `49735108375`) and Ekhaya Security Scanning (run `49735108379`). This statement applies only to that exact commit; it does not imply that later commits have passed.
+
+### Updated disposition
+
+M0 remains blocked pending authoritative reconstruction of the live-only `restrict_platform_owner_bootstrap` migration and full foundation-effect comparison. The two school/instructor security migrations are confirmed outstanding. No database DDL, migration-ledger change, Auth configuration change, import, Edge Function deployment or application deployment was performed in this follow-up.
