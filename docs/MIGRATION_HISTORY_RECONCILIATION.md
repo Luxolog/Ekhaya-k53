@@ -257,3 +257,12 @@ M0 remains open. The 15 pending migrations remain unapplied to the live Supabase
 - Commits: `9bddf1cf33b40d21fd83a102c8da6dd06ef2f83b` and `a970fbab613b289fdbec08aab30de3acad654dc0`.
 - The branch push triggered K53 CI and Ekhaya Security Scanning; both were in progress at the time of this note.
 - No live Supabase migration or Edge Function deployment was performed.
+
+
+## 2026-12-16 follow-up: live Edge Function inventory and CORS drift
+
+- Read-only Supabase inventory reports only one active Edge Function in project `uokpkonbobxsmhfkdxug`: `k53-ai-draft-question` (version 1, JWT verification enabled). The other school/invitation and AI import functions present in the repository are not currently deployed in this project.
+- Retrieved the deployed `k53-ai-draft-question` source and compared it with the branch source. The deployed version uses wildcard `Access-Control-Allow-Origin: *`; the branch source instead calls the shared origin allowlist (`rejectDisallowedOrigin` and `corsHeadersFor`). This is a real live-vs-branch security drift. The deployed function still validates the caller JWT and restricts drafting to platform content roles, but the CORS restriction fix is not live.
+- Do not deploy the branch fix without the user's separate explicit Edge Function deployment approval. Include this drift in the release approval package and test the configured allowed origins before deployment.
+- Read-only inspection of the live K53 RPC inventory confirms 12 public K53 SECURITY DEFINER functions, all with empty search_path; none grants EXECUTE to anon and all grant EXECUTE to authenticated. This confirms the previously reviewed permission posture but does not replace body-by-body source comparison.
+- No live Edge Function or database changes were performed.
