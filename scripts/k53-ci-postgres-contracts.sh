@@ -30,7 +30,7 @@ create table auth.users (
 );
 create or replace function auth.uid()
 returns uuid language sql stable
-as $ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $;
+as $function$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $function$;
 -- Match the minimal Supabase grants required for authenticated JWT identity helpers.
 grant usage on schema auth to anon, authenticated;
 grant execute on function auth.uid() to anon, authenticated;
