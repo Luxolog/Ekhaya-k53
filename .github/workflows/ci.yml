@@ -76,15 +76,7 @@ jobs:
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/k53-ci-seed-learner-postgrest-e2e.sql
       - name: Start disposable PostgREST over the migrated PostgreSQL service
         run: |
-          docker run -d --name k53-postgrest --network host \\
-            -e PGRST_DB_URI="postgresql://postgres:postgres@127.0.0.1:5432/k53_test" \\
-            -e PGRST_DB_SCHEMAS=public \\
-            -e PGRST_DB_ANON_ROLE=anon \\
-            -e PGRST_DB_EXTRA_SEARCH_PATH=public,extensions \\
-            -e PGRST_JWT_SECRET="$K53_TEST_JWT_SECRET" \\
-            -e PGRST_JWT_AUD=authenticated \\
-            -e PGRST_SERVER_PORT=3001 \\
-            postgrest/postgrest:v12.2.3
+          docker run -d --name k53-postgrest --network host -e PGRST_DB_URI="postgresql://postgres:postgres@127.0.0.1:5432/k53_test" -e PGRST_DB_SCHEMAS=public -e PGRST_DB_ANON_ROLE=anon -e PGRST_DB_EXTRA_SEARCH_PATH=public,extensions -e PGRST_JWT_SECRET="$K53_TEST_JWT_SECRET" -e PGRST_JWT_AUD=authenticated -e PGRST_SERVER_PORT=3001 postgrest/postgrest:v12.2.3
           for attempt in $(seq 1 40); do
             code=$(curl -sS -o /dev/null -w '%{http_code}' http://127.0.0.1:3001/ || true)
             if [[ "$code" =~ ^[1-4][0-9][0-9]$ ]]; then exit 0; fi
