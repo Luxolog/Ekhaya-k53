@@ -7,7 +7,7 @@ function formatTime(seconds) {
   return m+':'+s;
 }
 
-export default function LearnerPortal({ client, user, onSignOut, branding }) {
+export default function LearnerPortal({ client, user, onSignOut, branding, membershipConfirmed = false }) {
   const [profile,setProfile]=useState(null);
   const [entitlement,setEntitlement]=useState(null);
   const [tests,setTests]=useState([]);
@@ -25,7 +25,9 @@ export default function LearnerPortal({ client, user, onSignOut, branding }) {
 
   async function refresh() {
     setBusy(true);setError('');
-    const joinResult=branding?.school_id
+    // Existing active memberships are already authenticated and scoped by the parent
+    // workspace selector. Domain joining is only for a learner arriving without one.
+    const joinResult=branding?.school_id && !membershipConfirmed
       ? await client.rpc('k53_join_school_by_domain',{p_domain:window.location.hostname})
       : null;
     if(joinResult?.error)setError(joinResult.error.message);
