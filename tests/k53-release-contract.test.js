@@ -385,3 +385,20 @@ test("school invitation UI displays backend email delivery status and manual fal
   assert.ok(ui.includes("If Resend email delivery is configured"));
   assert.ok(ui.includes("<b>Secure invitation link</b>"));
 });
+
+
+test("learner player never substitutes a client-estimated expiry for the server session expiry", async () => {
+  const learner = await read("src/LearnerPortal.jsx");
+  assert.ok(learner.includes("if(sessionError||!session?.expires_at)"));
+  assert.ok(learner.includes("expires_at:session.expires_at"));
+  assert.ok(!learner.includes("fallbackExpiresAt"));
+  assert.ok(!learner.includes("Date.now()+Math.max(1,Number(test.duration_minutes)"));
+});
+
+test("learner result is retained for safe review retry when review retrieval fails", async () => {
+  const learner = await read("src/LearnerPortal.jsx");
+  assert.ok(learner.includes("error:reviewError"));
+  assert.ok(learner.includes("if(reviewError||!Array.isArray(reviewData))"));
+  assert.ok(learner.includes("Select Finish and submit again"));
+  assert.ok(learner.includes("setSessionId(null);setActiveTest(null);refresh()"));
+});
