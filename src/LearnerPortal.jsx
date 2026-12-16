@@ -91,12 +91,13 @@ export default function LearnerPortal({ client, user, onSignOut, branding }) {
     if(error){setError(error.message);setBusy(false);return}
     if(!data){setError('The server did not return a test session. Please refresh your practice library and try again.');setBusy(false);return}
     const {data:session,error:sessionError}=await client.from('test_sessions').select('id,expires_at').eq('id',data).single();
-    // Keep the learner moving if the session was created but its metadata read briefly fails.
-    // The server remains authoritative for expiry and submission validation.
-    const fallbackExpiresAt=new Date(Date.now()+Math.max(1,Number(test.duration_minutes)||1)*60000).toISOString();
-    const expiresAt=session?.expires_at||fallbackExpiresAt;
-    setSessionId(data);setActiveTest({...test,expires_at:expiresAt});setAnswers({});setCurrentQuestionIndex(0);setBusy(false);
-    if(sessionError)setError('Your test session was created, but its timer could not be confirmed. The on-screen timer is an estimate; the server will enforce the official test expiry.');
+    if(sessionError||!session?.expires_at){
+      setSessionId(data);
+      setBusy(false);
+      setError('Your test session was created, but the server expiry could not be loaded. Refresh the library and retry; the assessment will not start with an estimated timer.');
+      return;
+    }
+    setSessionId(data);setActiveTest({...test,expires_at:session.expires_at});setAnswers({});setCurrentQuestionIndex(0);setBusy(false);
   }
   async function submitTest() {
     if(!sessionId||submitting)return;
@@ -105,8 +106,13 @@ export default function LearnerPortal({ client, user, onSignOut, branding }) {
     const payload=orderedQuestions.map(q=>({question_id:q.id,option_id:answers[q.id]}));
     const {data,error}=await client.rpc('k53_submit_test',{p_session_id:sessionId,p_answers:payload});
     if(error){setError(error.message);setSubmitting(false);return}
-    const {data:reviewData}=await client.rpc('k53_get_test_review',{p_session_id:sessionId});
-    setReview(reviewData||[]);setResult(data);setSubmitting(false);setSessionId(null);setActiveTest(null);refresh();
+    const {data:reviewData,error:reviewError}=await client.rpc('k53_get_test_review',{p_session_id:sessionId});
+    if(reviewError||!Array.isArray(reviewData)){
+      setError('Your result was saved, but answer review could not be loaded. Select Finish and submit again to safely retrieve the saved result and retry the review.');
+      setSubmitting(false);
+      return;
+    }
+    setReview(reviewData);setResult(data);setSubmitting(false);setSessionId(null);setActiveTest(null);refresh();
   }
   function leaveTest(){setSessionId(null);setActiveTest(null);setAnswers({});setResult(null);setError('Your test was not submitted, so it has not used a test credit.')}
   if(busy&&!entitlement&&!activeTest)return <div className="learner-loading">Loading your K53 workspace…</div>;
