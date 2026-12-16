@@ -186,3 +186,25 @@ Do not mark M1 complete. Continue with isolated database setup and authoritative
 - K53 CI run `49766193751` and security scan `49766193768` passed at `90b5034121d0a6d9a607ce51fa031698603ac964`.
 
 This closes the **repository SQL replay prerequisite** for a synthetic PostgreSQL environment. It does not close production migration reconciliation, because the live-only `20261215175029 restrict_platform_owner_bootstrap` SQL remains unrecovered. It also does not yet prove full authenticated RLS, concurrency, or browser-level learner acceptance. Continue M1 with synthetic database runtime tests; do not mark M1 accepted yet.
+
+
+### Synthetic M1 PostgreSQL runtime tests — 16 Dec 2026
+
+Added `supabase/tests/k53_m1_runtime_acceptance.sql` and wired it into the disposable PostgreSQL CI harness.
+
+Passed runtime assertions using synthetic-only users, content and test data:
+- Start-or-resume returns the same active personal session on repeat calls.
+- Saved answer draft can be retrieved by its owner.
+- Draft response contains no answer-key metadata.
+- A submitted option that differs from the saved draft is rejected.
+- Rejected submission leaves the session active and does not debit allowance.
+- Correct submission is scored server-side and returns the expected 100% result for the synthetic one-question test.
+- Repeated submission returns the existing result and does not debit allowance or write a second usage event.
+- Expired submission persists `expired`, produces no result, and consumes no credit.
+- A different learner cannot retrieve the first learner's saved drafts.
+
+CI evidence at `182fd4097fa78ad32480c3b1efc9e67f3cf169db`:
+- K53 CI run `49766606050`: **success** (build, Edge Function type-check, repository migration replay, database contracts and synthetic M1 runtime checks).
+- Ekhaya Security Scanning run `49766606346`: **success**.
+
+Scope limits: tests run as the database owner against synthetic PostgreSQL with Supabase compatibility stubs. They do not prove actual JWT/RLS enforcement, concurrent transaction races, school cross-tenant isolation, browser refresh/navigation, media loading, or parity with the live-only migration. M1 remains in progress until those remaining tests are completed.
