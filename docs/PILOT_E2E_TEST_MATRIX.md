@@ -208,3 +208,23 @@ CI evidence at `182fd4097fa78ad32480c3b1efc9e67f3cf169db`:
 - Ekhaya Security Scanning run `49766606346`: **success**.
 
 Scope limits: tests run as the database owner against synthetic PostgreSQL with Supabase compatibility stubs. They do not prove actual JWT/RLS enforcement, concurrent transaction races, school cross-tenant isolation, browser refresh/navigation, media loading, or parity with the live-only migration. M1 remains in progress until those remaining tests are completed.
+
+
+### M1 school-scope and authenticated RLS runtime follow-up — 16 Dec 2026
+
+The expanded synthetic runtime suite now also checks:
+- Two distinct school tenants and separate learner membership.
+- School A learner cannot start an assessment assigned only to School B.
+- School start-or-resume returns the same session within one school.
+- Personal, School A and School B sessions remain distinct.
+- Authenticated learner sees only sessions in their own school scope.
+- Authenticated learner can use the narrowly granted draft RPC but cannot directly read the private draft table.
+- A second learner cannot read the first learner's saved drafts.
+
+The first authenticated RLS run exposed a real missing table privilege: the session and answer RLS policies query `public.school_instructor_learners`, but authenticated users had no SELECT privilege on that table. Added additive migration `20261216230000_k53_instructor_assignment_policy_read_grant.sql`, granting SELECT while preserving the table's own RLS read policy as the row filter.
+
+At commit `4cf92e40327fc3ad671a18db7fe25d25e3e1ad36`:
+- K53 CI run `49767586827`: **success** (build, Edge Function type-check, all repository migrations, database contracts, synthetic M1 runtime/RLS checks).
+- Ekhaya Security Scanning run `49767586689`: **success**.
+
+This closes the tested synthetic PostgreSQL behaviours listed above. It does not prove concurrent-start race behaviour under parallel transactions, Supabase production Auth/Storage parity, browser UI refresh/media/navigation, or the missing live-only bootstrap migration's effect. M1 remains in progress pending those acceptance items.
