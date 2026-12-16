@@ -1,12 +1,12 @@
-# Ekhaya K53 — Product Scope, Capability Register & Delivery Checklist
+# Ekhaya K53 — Milestone-by-Milestone Execution Master Plan
 
-**Document type:** Canonical product scope and milestone checklist  
+**Document type:** Canonical milestone-by-milestone execution master plan  
 **Product:** Ekhaya K53  
 **Repository:** `Luxolog/Ekhaya-k53`  
 **Active branch:** `foundation/supabase-central-k53`  
 **Supabase project:** `uokpkonbobxsmhfkdxug`  
 **Product owner:** Luxolo Gozongo  
-**Scope status:** Baseline scope; update this document as milestones are verified  
+**Plan status:** Active execution baseline; update this same document as milestones are delivered and verified  
 **Delivery priority:** Working proof of concept in 2–3 days, followed by learner login and administrator functions.
 
 ---
@@ -221,9 +221,36 @@ Status meanings:
 
 ---
 
-## 6. Priority delivery milestones
+## 6. Milestone-by-milestone execution plan
 
 The sequence below is the delivery checklist. Mark an item complete only when its acceptance evidence exists. A code commit alone does not mean the user journey is complete.
+
+### Execution method used for every milestone
+
+Each milestone is executed in this order:
+
+1. **Inspect:** review the current branch, relevant application flows, migrations, database state and existing tests before changing anything.
+2. **Define the slice:** identify the smallest complete user-facing workflow that satisfies the milestone objective.
+3. **Implement:** make focused changes on the active development branch; avoid unrelated refactors and isolated feature branches that do not advance the shared platform.
+4. **Test:** run targeted unit/contract tests, security checks and end-to-end tests appropriate to the workflow.
+5. **Verify tenancy and permissions:** test both allowed and denied actions, including cross-school access where applicable.
+6. **Record evidence:** update this document with changed capabilities, commit SHA, test names/results, screenshots or logs, blockers and live-versus-branch status.
+7. **Gate the next step:** do not advance past a dependency or approval gate simply because code is committed.
+
+### Milestone execution cards
+
+| Milestone | Execution order | Required deliverables | Verification / exit gate |
+|---|---|---|---|
+| M0 — Baseline and release safety | Inspect repository and live schema; compare migration history; map unapplied migrations; review role/RLS risks; establish safe test environment. | Reconciled schema/migration report; security blocker list; test-environment plan; agreed baseline SHA. | No ambiguous migration history; no unresolved critical tenant privilege path; safe test environment available or exact approval requested. |
+| M1 — 2–3 day learner POC | Select independently verified sample questions; prepare test content; configure a controlled test assessment; exercise learner journey; test timer, expiry, scoring, review and duplicate submission. | Small approved POC question set; one working practice assessment; POC test report with screenshots/logs; known-issues list. | A tester completes the full journey; server calculates result; answer key remains private until submission; retry is idempotent. |
+| M2 — Learner accounts and login | Complete registration and verification; login/logout; password reset; protected learner routes; profile/dashboard; allowance display; test history; negative auth tests. | Complete learner account journey and learner-facing account/help states. | New learner can verify, sign in, access only learner permissions, recover account and see their own records. |
+| M3 — Platform administrator | Secure owner bootstrap; admin routes; school oversight; user/role controls; content/category/version tools; question/media review; answer-key controls; test publishing; audit views. | Operational platform-admin dashboard and content administration workflows. | Admin tasks work without manual database edits; learner/school roles cannot invoke platform-only actions. |
+| M4 — Coki first-tenant pilot and multi-tenant proof | Configure Coki as tenant one; apply school branding; onboard school team and learners; assign instructors and tests; configure access/time and offline payment records; test a second synthetic school. | Coki tenant configuration; school admin/instructor/learner journeys; school reports; two-tenant isolation test report. | Coki can run its agreed pilot workflow on shared capabilities; second school cannot read or change Coki data and vice versa. |
+| M5 — Complete assessment capability | Separate practice from formal mock mode; confirm official assessment rules; implement section blueprint and result snapshots; expand content and scoring tests. | Flexible practice templates; formal mock engine; documented official-rule source; section-level result reporting. | Practice and formal mock rules are distinct, traceable and regression-tested; no provisional exam rules are represented as official. |
+| M6 — Commercial and controlled release | Approve plans; implement billing/entitlements; Android packaging; privacy/support readiness; hosting/domain/SSL; backups/monitoring; release and rollback rehearsal. | Commercial configuration; tested purchase lifecycle; signed app package if required; release checklist and support runbook. | Security, operations, billing and product acceptance are signed off; explicit release approval obtained before deployment. |
+
+**Parallelism rule:** Only work that does not share a risky dependency may proceed in parallel. Do not parallelise migrations that touch the same schema, multiple edits to the same file, or changes that could invalidate a shared test baseline. M1 remains the immediate priority; M2 and M3 follow as the next focused delivery sequence.
+
 
 ### Milestone 0 — Baseline and release safety
 
@@ -405,4 +432,4 @@ A milestone is complete only when its exit criteria are met and evidence is reco
 
 **Longer objective:** onboard additional schools using the same tenant model, verify cross-tenant isolation and role permissions, expand the verified question bank, complete formal mock examinations, and prepare commercial release.
 
-This document is the canonical scope and milestone checklist for Ekhaya K53. When priorities change, update this document deliberately rather than creating conflicting scope lists in separate conversations.
+This document is the canonical Milestone-by-Milestone Execution Master Plan for Ekhaya K53. It combines product scope, capability acceptance criteria, execution order, milestone checklists and evidence tracking. Update this same document after every milestone; do not create competing plans or conflicting scope lists.
