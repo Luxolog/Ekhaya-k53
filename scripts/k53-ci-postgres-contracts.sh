@@ -81,6 +81,13 @@ while IFS= read -r migration; do
   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$migration"
 done < <(find supabase/migrations -maxdepth 1 -type f -name '*.sql' -print | sort)
 
+# Supabase service_role bypasses RLS and receives broad table access by design.
+# Mirror that platform role behaviour in this disposable PostgreSQL harness.
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
+grant all privileges on all tables in schema public to service_role;
+grant usage, select on all sequences in schema public to service_role;
+SQL
+
 echo "Running K53 database contracts against disposable PostgreSQL..."
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/k53_database_contracts.sql
 
