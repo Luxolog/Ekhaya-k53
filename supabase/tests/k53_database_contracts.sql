@@ -9,6 +9,11 @@ declare
   v_publish_template text;
   v_create_question text;
   v_review_question text;
+  v_trigger_function regprocedure;
+  v_trigger_config text;
+  v_policy_qual text;
+  v_policy_check text;
+  v_policy_count integer;
 begin
   select pg_get_functiondef(
     'public.k53_admin_create_test_template(uuid,uuid,text,text,text,integer,integer,uuid[])'::regprocedure
@@ -54,6 +59,113 @@ begin
     raise exception 'FAIL: question media must support its optional answer-option relationship';
   end if;
 
-  raise notice 'PASS: K53 database contracts — authoring answer validation, approval gate, 1–70 test limits, and option-level media foreign key.';
+
+  -- Transactional option-media cleanup must be durable and private.
+  if to_regclass('private.k53_option_media_storage_cleanup') is null then
+    raise exception 'FAIL: private option-media cleanup queue is missing';
+  end if;
+
+  if has_table_privilege('anon','private.k53_option_media_storage_cleanup','SELECT')
+     or has_table_privilege('authenticated','private.k53_option_media_storage_cleanup','SELECT')
+     or has_table_privilege('authenticated','private.k53_option_media_storage_cleanup','INSERT')
+     or has_table_privilege('authenticated','private.k53_option_media_storage_cleanup','DELETE') then
+    raise exception 'FAIL: option-media cleanup queue must not be directly accessible to API roles';
+  end if;
+
+  if not exists (
+    select 1 from pg_trigger t
+    join pg_class c on c.oid=t.tgrelid
+    join pg_namespace n on n.oid=c.relnamespace
+    where n.nspname='public' and c.relname='question_options'
+      and t.tgname='k53_queue_option_media_storage_cleanup'
+      and not t.tgisinternal and (t.tgtype & 2)=2
+  ) then
+    raise exception 'FAIL: option deletion must trigger transactional media cleanup capture';
+  end if;
+
+  select p.oid::regprocedure,p.proconfig::text
+    into v_trigger_function,v_trigger_config
+  from pg_proc p
+  join pg_namespace n on n.oid=p.pronamespace
+  where n.nspname='private' and p.proname='k53_queue_option_media_storage_cleanup';
+
+  if v_trigger_function is null or not exists (
+    select 1 from pg_proc p
+    where p.oid=v_trigger_function and p.prosecdef
+      and p.proconfig @> array['search_path=""']
+  ) then
+    raise exception 'FAIL: cleanup trigger function must be SECURITY DEFINER with empty search_path';
+  end if;
+
+  if not exists (
+    select 1 from pg_proc p
+    where p.oid='public.k53_admin_list_pending_option_media_cleanup(uuid)'::regprocedure
+      and p.prosecdef and p.proconfig @> array['search_path=""']
+      and has_function_privilege('authenticated',p.oid,'EXECUTE')
+      and not has_function_privilege('anon',p.oid,'EXECUTE')
+      and not has_function_privilege('public',p.oid,'EXECUTE')
+  ) then
+    raise exception 'FAIL: pending cleanup RPC must be admin-guarded SECURITY DEFINER with empty search_path and authenticated-only execution';
+  end if;
+
+  if not exists (
+    select 1 from pg_proc p
+    where p.oid='public.k53_admin_complete_option_media_cleanup(uuid)'::regprocedure
+      and p.prosecdef and p.proconfig @> array['search_path=""']
+      and has_function_privilege('authenticated',p.oid,'EXECUTE')
+      and not has_function_privilege('anon',p.oid,'EXECUTE')
+      and not has_function_privilege('public',p.oid,'EXECUTE')
+  ) then
+    raise exception 'FAIL: cleanup acknowledgement RPC privilege contract is invalid';
+  end if;
+
+  -- Membership role hardening must block self-promotion and promotion to owner.
+  select qual,with_check into v_policy_qual,v_policy_check
+  from pg_policies
+  where schemaname='public' and tablename='school_memberships'
+    and policyname='school_memberships_update_manager';
+  if v_policy_qual is null or v_policy_check is null
+     or v_policy_qual not ilike '%user_id <>%'
+     or v_policy_qual not ilike '%school_owner%'
+     or v_policy_check not ilike '%user_id <>%'
+     or v_policy_check not ilike '%school_admin%'
+     or v_policy_check not ilike '%instructor%'
+     or v_policy_check not ilike '%learner%' then
+    raise exception 'FAIL: school membership update policy must block self-updates and restrict assignable roles';
+  end if;
+
+  -- Instructor access must be explicitly assignment-scoped, not school-wide.
+  select qual into v_policy_qual
+  from pg_policies
+  where schemaname='public' and tablename='test_sessions'
+    and policyname='sessions_select_learner_school_or_admin';
+  if v_policy_qual is null or v_policy_qual not ilike '%school_instructor_learners%'
+     or v_policy_qual not ilike '%instructor_user_id%' then
+    raise exception 'FAIL: instructor session visibility must require an explicit learner assignment';
+  end if;
+
+  select qual into v_policy_qual
+  from pg_policies
+  where schemaname='public' and tablename='test_answers'
+    and policyname='answers_select_learner_school_or_admin';
+  if v_policy_qual is null or v_policy_qual not ilike '%school_instructor_learners%'
+     or v_policy_qual not ilike '%instructor_user_id%' then
+    raise exception 'FAIL: instructor answer visibility must require an explicit learner assignment';
+  end if;
+
+  -- Invitations are readable only by school managers/platform admins; direct writes are revoked.
+  select count(*) into v_policy_count
+  from pg_policies
+  where schemaname='public' and tablename='school_invitations'
+    and policyname='school_invitations_manager_read' and cmd='SELECT';
+  if v_policy_count <> 1
+     or has_table_privilege('authenticated','public.school_invitations','INSERT')
+     or has_table_privilege('authenticated','public.school_invitations','UPDATE')
+     or has_table_privilege('authenticated','public.school_invitations','DELETE')
+     or has_table_privilege('anon','public.school_invitations','SELECT') then
+    raise exception 'FAIL: school invitation table grants/policy are too broad';
+  end if;
+
+  raise notice 'PASS: K53 database contracts — authoring, 1–70 limits, option media, transactional cleanup queue, membership hardening, instructor scope, and invitation grants.';
 end;
 $$;
