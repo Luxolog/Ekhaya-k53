@@ -194,3 +194,19 @@ M0 remains open. The successful CI and security scan establish branch validation
 5. Keep Auth configuration changes, migration application, Edge Function deployment, and application deployment behind their separate explicit approvals.
 
 No live database write, migration-ledger repair, Auth setting change, Edge Function deployment, preview deployment, or production deployment was performed in this follow-up.
+
+
+## 2026-12-16 follow-up: latest branch CI and live test-template enforcement
+
+- Documentation HEAD before this note: `047338a468726bb66a199fe02298113c73d0611b`.
+- Push-triggered K53 CI run `49740000208` completed successfully on that HEAD.
+- Push-triggered Ekhaya Security Scanning run `49740000298` completed successfully on that HEAD.
+- Read-only inspection of live PostgreSQL confirms `k53_admin_create_test_template` and `k53_admin_publish_test_template` still have the older function bodies from the installed foundation baseline. The live create function checks only for at least one selected question; the live publish function checks non-empty and valid membership. Neither currently enforces the agreed 70-question maximum.
+- The branch-only additive migration `20261216190000_k53_test_template_question_count_range.sql` was source-reviewed. It enforces 1–70 at both template creation and publication, and retains the current 2–6 sequential option rule, approved-question requirement, exactly-one-answer-key check, category/version matching, administrator authorization, and execute grants for authenticated callers (with public/anon revoked).
+- This migration remains unapplied. The live database therefore does not yet enforce the 1–70 rule. No live SQL writes were made.
+- The live function inventory confirms the K53 application RPCs are SECURITY DEFINER with empty search_path; inspected ACLs grant authenticated execution for application RPCs and do not grant anon execution. Trigger functions remain postgres-only. Full function-by-function source-body comparison is still outstanding.
+- GitHub repository code search again returned zero matches for `restrict_platform_owner_bootstrap`; the live-only migration's original SQL/effect remains unrecovered from an authoritative artifact.
+
+### Updated M0 disposition
+
+M0 remains open. Latest CI and security scanning pass on the documentation HEAD, but live database readiness is not established. Outstanding items remain: authoritative recovery of `restrict_platform_owner_bootstrap`; full per-function source comparison; ordered review and approval packaging for all 15 pending migrations; and explicit approval before any live migration, Auth configuration, Edge Function or application deployment. No database or deployment changes were made.
