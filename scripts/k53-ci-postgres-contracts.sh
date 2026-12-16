@@ -1,0 +1,66 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+# Disposable PostgreSQL contract harness for repository migrations only.
+# This intentionally does NOT claim equivalence with Supabase production:
+# the live-only 20261215175029 restrict_platform_owner_bootstrap source is
+# unavailable and is not recreated or silently substituted here.
+
+: "${DATABASE_URL:?DATABASE_URL must point to the disposable CI PostgreSQL service}"
+case "$DATABASE_URL" in
+  *localhost*|*127.0.0.1*|*postgres*) ;;
+  *) echo "Refusing non-local DATABASE_URL" >&2; exit 4 ;;
+esac
+
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$ROOT_DIR"
+
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
+create role anon nologin;
+create role authenticated nologin;
+create role service_role nologin bypassrls;
+create schema auth;
+create schema storage;
+create schema extensions;
+create table auth.users (
+  id uuid primary key,
+  email text unique,
+  raw_user_meta_data jsonb not null default '{}'::jsonb,
+  created_at timestamptz not null default now()
+);
+create or replace function auth.uid()
+returns uuid language sql stable
+as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
+create table storage.buckets (
+  id text primary key,
+  name text not null,
+  public boolean not null default false,
+  file_size_limit bigint,
+  allowed_mime_types text[]
+);
+create table storage.objects (
+  id uuid primary key default gen_random_uuid(),
+  bucket_id text references storage.buckets(id),
+  name text not null,
+  owner uuid,
+  metadata jsonb not null default '{}'::jsonb
+);
+alter table storage.objects enable row level security;
+create or replace function storage.foldername(name text)
+returns text[] language sql immutable
+as $$ select string_to_array(name, '/') $$;
+create extension if not exists pgcrypto with schema extensions;
+SQL
+
+# The missing live-only bootstrap migration is deliberately not included.
+# Apply the exact SQL files present in this branch in lexical version order.
+while IFS= read -r migration; do
+  echo "Applying repository migration: $migration"
+  psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$migration"
+done < <(find supabase/migrations -maxdepth 1 -type f -name '*.sql' -print | sort)
+
+echo "Running K53 database contracts against disposable PostgreSQL..."
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/k53_database_contracts.sql
+
+echo "PASS: repository migration smoke replay and K53 database contracts."
+echo "LIMIT: synthetic Supabase auth/storage stubs; missing live-only migration omitted; not production parity."
