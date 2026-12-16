@@ -77,3 +77,35 @@ Record:
 5. Deploy Edge Functions only after explicit approval.
 6. Verify official K53 content provenance and answer keys.
 7. Run this matrix against the approved pilot environment.
+
+
+## M1 learner POC — branch implementation evidence (16 Dec 2026)
+
+Status: **IN PROGRESS — IMPLEMENTED IN BRANCH, NOT VERIFIED IN TEST ENVIRONMENT**
+
+Branch-level learner journey includes:
+- Published practice library with school assignment filtering.
+- Server RPC session creation and server-issued expiry display.
+- One-question-at-a-time player, previous/next navigation and answer state.
+- Question and option image rendering using signed URLs.
+- Server-side submission RPC and server-calculated result.
+- Post-submission review RPC, scoped to the signed-in learner and submitted session.
+- Practice template question count accepts 1–70 inclusive.
+
+M1 hardening in this execution:
+- Removed the browser-generated fallback expiry. The player now refuses to start the timed assessment when the server session expiry cannot be read.
+- If result submission succeeds but review retrieval fails, the learner remains able to retry the idempotent submission RPC and retrieve the saved result/review instead of being shown an incomplete result screen.
+- Added regression tests for both behaviours.
+
+Automated source-level regression checks added:
+- `tests/k53-release-contract.test.js`: server expiry must be used; client-estimated expiry fallback must not return; review failure must preserve a safe retry path.
+
+Not verified / still blocked:
+- Full synthetic learner journey against isolated PostgreSQL/Supabase.
+- Runtime proof of answer-key non-disclosure and RLS across learners/schools.
+- Duplicate submission and entitlement accounting under actual database execution.
+- Session recovery after browser refresh and concurrent/repeated start behaviour.
+- Timer expiry and late submission against the server database.
+- Real approved K53 content and answer-key provenance.
+
+Do not mark M1 verified until these runtime tests pass in an isolated environment. The live Supabase project has not been used for testing.
