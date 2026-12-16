@@ -1,6 +1,6 @@
 # K53 Migration History Reconciliation
 
-Audit date: 2026-12-15  
+Audit date: 2026-12-16  
 Repository: `Luxolog/Ekhaya-k53`  
 Branch: `foundation/supabase-central-k53`  
 Supabase project: `uokpkonbobxsmhfkdxug` (Ekhaya Central Platform)
@@ -8,7 +8,7 @@ Supabase project: `uokpkonbobxsmhfkdxug` (Ekhaya Central Platform)
 ## Executive result
 
 - Supabase reports 16 applied migration records.
-- The repository currently contains 28 migration files: 15 foundation-era files and 13 later school/security/assessment files.
+- The repository currently contains 29 migration files: 15 foundation-era files and 14 later school/security/assessment files.
 - The 15 repository foundation-era migrations have corresponding live migration records by name or a documented likely name alias.
 - One additional live record, `restrict_platform_owner_bootstrap`, has no same-named repository migration file.
 - The live migration versions differ from the repository filenames. A normal `supabase db push` would therefore risk treating already-installed foundation SQL as pending.
@@ -40,11 +40,11 @@ Supabase project: `uokpkonbobxsmhfkdxug` (Ekhaya Central Platform)
 1. Supabase migration history was read directly and contains the 16 records listed above.
 2. Current public RLS policies were inspected. The live policy set includes the split admin policies present in `20261215191000_k53_policy_hardening.sql`; this supports, but does not prove byte-for-byte, the likely alias to `k53_rls_policy_lint_cleanup`.
 3. `public.platform_user_roles` has RLS enabled. The live grants inspected show no authenticated INSERT, UPDATE, or DELETE privileges on this table; this is consistent with a bootstrap-hardening effect. The original `restrict_platform_owner_bootstrap` SQL is not present in the repository, so its exact original implementation remains unverified.
-4. The connected database currently contains the K53 foundation tables, one question, four options, two schools, and no test templates or test sessions.
+4. The 2026-12-16 read-only recheck found 2 schools, 2 school memberships, 1 content version, 3 categories, 1 question, 4 options, 0 test templates, 0 test sessions and 0 submissions. The database still has no usable assessment dataset for an end-to-end POC.
 
 ## Later migrations not yet installed
 
-The following 13 files exist only in the development branch and are not represented in the live migration ledger:
+The following 14 files exist only in the development branch and are not represented in the live migration ledger:
 
 - `20261216090000_k53_school_white_label.sql`
 - `20261216093000_k53_school_test_assignments.sql`
@@ -59,6 +59,18 @@ The following 13 files exist only in the development branch and are not represen
 - `20261216182000_k53_admin_update_question_answer_key_upsert.sql`
 - `20261216183000_k53_instructor_assessment_scope_hardening.sql`
 - `20261216184000_k53_variable_question_option_counts.sql`
+- `20261216185000_k53_option_level_question_media.sql`
+
+## 2026-12-16 recheck
+
+- Repository branch HEAD: `dd57f99c1c3d57dee90519500f7ba96e8f533022`.
+- Repository migration files: 29.
+- Live migration records: 16.
+- Pending branch migrations: 14, including the latest option-level question-media migration.
+- Live-only migration record: `restrict_platform_owner_bootstrap` remains without a same-named source migration.
+- Latest branch CI run `49732257450` and security scan `49732257525` both completed successfully on the HEAD commit.
+- Security advisor still reports: leaked-password protection disabled; 12 authenticated-executable SECURITY DEFINER functions (reviewed allowlist, not to blanket revoke); private answer-key table with RLS and no policies (intentional mediated access).
+- Current security blocker remains broad UPDATE privileges on school and membership records pending hardening migration review/application.
 
 ## Required safe resolution
 
