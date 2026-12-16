@@ -130,3 +130,15 @@ Do not mark M1 verified until these runtime tests pass in an isolated environmen
 - Added source-contract regression checks for ownership, expiry, school scope and persistence wiring.
 
 Status: **BRANCH IMPLEMENTATION ONLY — NOT VERIFIED AGAINST POSTGRESQL**. The SQL has not been replayed or applied. Concurrent-session guarantees, RLS behaviour, refresh recovery, and the interaction with the submission RPC still require isolated database tests. The existing submission RPC still accepts the submitted answer payload; draft-to-submission consistency must be validated in the runtime acceptance suite before M1 can be signed off.
+
+
+### M1 submission/draft consistency and expiry correction — branch implementation (16 Dec 2026)
+
+- Added `20261216220000_k53_submission_uses_saved_drafts_and_persists_expiry.sql`.
+- Submission now requires the submitted question/option pairs to match the server-stored answer drafts exactly before scoring.
+- Expired submission attempts update the session to `expired` and return a structured expiry response normally, allowing the status update to commit rather than raising an exception that rolls it back.
+- Learner portal restores server-saved drafts when resuming a session returned by the start-or-resume RPC.
+- Learner portal prevents answer selection and final submission while an answer save is pending, and handles the server expiry response without showing a result.
+- Added source-contract regression tests for these behaviours.
+
+Status: **IMPLEMENTED IN BRANCH — NOT VERIFIED AGAINST POSTGRESQL**. The new SQL migration has not been replayed or applied. Database syntax, RLS, transaction semantics, concurrency, and complete learner behaviour remain unverified until isolated PostgreSQL execution is available.
