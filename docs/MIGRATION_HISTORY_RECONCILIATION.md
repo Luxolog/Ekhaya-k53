@@ -439,3 +439,44 @@ The complete migration sources were fetched from the current branch and reviewed
 - This eliminates the browser-local retry limitation and makes cleanup durable across refreshes/devices. If the update fails, the trigger's queue insert rolls back; if Storage deletion fails, the queue item remains for retry.
 - Final relevant commits: `947c83bd17e0926a7021362f8c6d1ccce36f42da` (migration), `4d6c4bae853d130434727038bc023e9dedf98fa1` (queue processor), `bd6c59589f59e05378082a518d37e99bf1b99086` (editor integration), and `6267ce994144e3965d70ffd5cb8c8bb865f74671` (trigger/RPC regression contract).
 - The new migration is pending and has not been applied to the live Supabase project. The existing option-media source review classification now includes this 16th migration; runtime validation remains part of the outstanding local database replay.
+
+
+## 2026-12-16 M0.2 — database security acceptance preparation
+
+### Environment check
+
+- Attempted to discover local replay prerequisites in the execution environment.
+- Docker CLI is not installed; Supabase CLI and psql are also unavailable. The local replay script was therefore **not executed**. No attempt was made to install system packages or access a remote database as a substitute.
+- The local replay script's final message was corrected to say that Supabase services are stopped on exit; it does not claim that Docker volumes are destroyed. Each run performs a fresh `supabase db reset --local` before assertions.
+
+### Expanded read-only database acceptance checks
+
+Extended `supabase/tests/k53_database_contracts.sql` to assert:
+
+- The private option-media cleanup queue exists and grants no direct SELECT/INSERT/DELETE to anon or authenticated roles.
+- The question-option BEFORE DELETE trigger exists and is a DELETE trigger.
+- Its trigger function is SECURITY DEFINER and pins an empty search_path.
+- Pending-list and acknowledgement RPCs are SECURITY DEFINER, pin an empty search_path, permit authenticated invocation only, and do not grant anon or PUBLIC execution.
+- School membership update policy prevents self-updates and restricts assignable roles to school_admin, instructor and learner.
+- Instructor session and answer policies require an explicit `school_instructor_learners` assignment.
+- School invitation policy and table grants remain read-only to authenticated school managers/platform admins, with no anon SELECT or direct authenticated writes.
+- The contract file remains read-only: it uses catalogue inspection and raises exceptions on failed assertions; it does not create fixtures or alter schema/data.
+
+Added a Node regression assertion that ensures these database acceptance contracts remain present in the checked-in SQL. These are executable checks prepared for the disposable replay; they have **not** been executed against PostgreSQL in this environment.
+
+### Historical migration search extension
+
+- GitHub commit search for `restrict_platform_owner_bootstrap` returned no commits.
+- GitHub code search returned no matching source file.
+- Repository releases endpoint returned no releases.
+- The first 100 repository Actions artifacts were inspected; the available artifacts are security scan SARIF reports, not migration-source archives.
+- The original SQL remains unrecovered. An authoritative developer checkout, backup, or deployment source bundle is still required.
+
+### Current M0.2 disposition
+
+- Source-level migration review: completed for 16 pending migrations, including the new cleanup queue migration.
+- Database security acceptance SQL: expanded and committed; NOT RUN.
+- Local disposable replay: BLOCKED by absent Docker, Supabase CLI and psql in this execution environment.
+- Historical migration: unresolved.
+- Live database and production: untouched.
+- Do not use the remote project as a replay target and do not apply migrations to live as a substitute for M0.2.
