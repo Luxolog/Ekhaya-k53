@@ -14,3 +14,14 @@ test("pending server queue objects are removed and acknowledged after successful
 test("failed Storage deletion is visible and leaves the server queue item pending",async()=>{const c=mockClient({storageFailures:["questions/question-1/option-b.webp"]});const r=await processPendingOptionMediaCleanup(c,"question-1");assert.equal(r.failed.length,1);assert.equal(r.pending,1);assert.equal(c.calls.filter(x=>x.name==="k53_admin_complete_option_media_cleanup").length,0)});
 test("failed queue acknowledgement is visible so a repeat cleanup can safely retry",async()=>{const c=mockClient({completeError:"database unavailable"});const r=await processPendingOptionMediaCleanup(c,"question-1");assert.equal(r.failed.length,1);assert.match(r.failed[0].error,/acknowledgement failed/)});
 test("queue read failure never attempts Storage deletion",async()=>{const c=mockClient({listError:"permission denied"});const r=await processPendingOptionMediaCleanup(c,"question-1");assert.equal(r.failed.length,1);assert.equal(c.calls.filter(x=>x.type==="remove").length,0)});
+
+test("database trigger queues removed-option media in the same transaction and exposes only admin RPCs",async()=>{
+ const migration=await (await import("node:fs/promises")).readFile(new URL("../supabase/migrations/20261216191000_k53_option_media_storage_cleanup_queue.sql",import.meta.url),"utf8");
+ assert.match(migration,/before delete on public\.question_options/i);
+ assert.match(migration,/insert into private\.k53_option_media_storage_cleanup/i);
+ assert.match(migration,/m\.option_id=old\.id/i);
+ assert.match(migration,/set search_path\s*=\s*''/i);
+ assert.match(migration,/revoke all on private\.k53_option_media_storage_cleanup from public, anon, authenticated/i);
+ assert.match(migration,/grant execute on function public\.k53_admin_list_pending_option_media_cleanup\(uuid\) to authenticated/i);
+ assert.match(migration,/grant execute on function public\.k53_admin_complete_option_media_cleanup\(uuid\) to authenticated/i);
+});
