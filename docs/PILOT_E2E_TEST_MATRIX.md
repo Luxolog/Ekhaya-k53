@@ -1,6 +1,6 @@
 # Ekhaya K53 — Pilot End-to-End Test Matrix
 
-Status: Prepared; live end-to-end execution is blocked pending approved migrations, Edge Function release and verified K53 content.
+Status: Synthetic PostgreSQL runtime and mocked-browser learner journeys pass. Full browser-to-database acceptance, live migration reconciliation and verified K53 content remain outstanding.
 
 ## Test environment
 
@@ -221,7 +221,7 @@ The expanded synthetic runtime suite now also checks:
 - Authenticated learner can use the narrowly granted draft RPC but cannot directly read the private draft table.
 - A second learner cannot read the first learner's saved drafts.
 
-The first authenticated RLS run exposed a real missing table privilege: the session and answer RLS policies query `public.school_instructor_learners`, but authenticated users had no SELECT privilege on that table. Added additive migration `20261216230000_k53_instructor_assignment_policy_read_grant.sql`, granting SELECT while preserving the table's own RLS read policy as the row filter.
+The first authenticated RLS run exposed a real missing table privilege: the session and answer RLS policies query `public.school_instructor_learners`, but authenticated users had no SELECT privilege on that table. Added additive migration `20261216230000_k53_instructor_assignment_table_grants.sql`, granting SELECT while preserving the table's own RLS read policy as the row filter.
 
 At commit `4cf92e40327fc3ad671a18db7fe25d25e3e1ad36`:
 - K53 CI run `49767586827`: **success** (build, Edge Function type-check, all repository migrations, database contracts, synthetic M1 runtime/RLS checks).
@@ -243,3 +243,46 @@ Latest CI evidence at `9e167f10412048d4c3da2d0891b9b25aba15f7d4`:
 - Ekhaya Security Scanning run `49767918588`: **success**.
 
 M1 remains unaccepted pending concurrent transaction tests, real Supabase Auth/Storage parity, browser-level learner journey testing, and resolution of the live-only migration-history discrepancy.
+
+
+### Latest M1 technical acceptance checkpoint — 16 Dec 2026
+
+**Status: IMPLEMENTED IN BRANCH — SYNTHETIC TECHNICAL TESTS PASS; FULL INTEGRATED M1 ACCEPTANCE PENDING.**
+
+Latest branch commit: `f3ad09e4e7371d4ff02216ecf8e3a29c85af4f66`
+
+CI evidence:
+- K53 CI run `49768758154`: **success** — unit/source tests, production build, Edge Function type-check, disposable PostgreSQL migration replay, database contracts, synthetic learner runtime/RLS tests and browser learner journey.
+- Ekhaya Security Scanning run `49768758138`: **success**.
+- Browser evidence artifact: [K53 learner browser acceptance screenshot](https://github.com/Luxolog/Ekhaya-k53/actions/runs/49768758154/artifacts/16983968631).
+
+#### Passed synthetic PostgreSQL runtime coverage
+- Server-issued session start/resume and school-specific session scope.
+- Draft save/read and exact draft-to-submission matching.
+- Server-side scoring, idempotent repeat submission and one-time entitlement debit.
+- Expired-session rejection and persisted expiry state.
+- Learner answer-key and draft-table privacy.
+- Cross-learner and cross-school isolation.
+- Instructor visibility limited to explicitly assigned learner profiles, sessions and results.
+- Non-admin learner is denied the administrative answer-key RPC.
+
+These tests replay repository migrations and call the actual SQL functions against disposable PostgreSQL. They use a synthetic Supabase compatibility layer and do not write to the live Supabase project.
+
+#### Passed browser journey
+The isolated Chromium test covers learner sign-in, school workspace, practice library, timed assessment, answer save, browser refresh and draft recovery, submission, result and post-submission review.
+
+**Important limitation:** the browser test currently mocks the Supabase Auth/REST responses. The database runtime suite tests the real SQL functions separately. These two test layers have not yet been connected in one browser-to-PostgREST-to-PostgreSQL run. Therefore the browser result is not proof of live Supabase integration.
+
+#### Remaining M1 acceptance blockers
+1. Connect the browser journey to a disposable PostgREST instance backed by the same disposable PostgreSQL migration replay, using a synthetic signed learner JWT.
+2. Add a parallel start/resume race test to verify only one active session is created for the same learner and school scope.
+3. Recover the live-only migration `20261215175029 — restrict_platform_owner_bootstrap`; its source remains absent from the repository and must not be guessed or replaced with a no-op.
+4. Verify the live Supabase migration ledger and branch migration sequence before any approved migration operation.
+5. Obtain and approve authentic K53 question wording, images and answer keys. Synthetic fixtures must never be presented as official learning content.
+6. Complete real Supabase Auth/Storage and pilot invitation/registration tests in an approved isolated environment.
+
+#### Release and milestone decision
+- M0 remains closed for branch development only; production migration reconciliation is not closed.
+- M1 is **not yet marked Completed**. The technical implementation and separate synthetic test layers pass, but the required integrated isolated learner journey is still outstanding.
+- M2 remains prepared only and must not start until M1 passes its acceptance gate.
+- No live database migration, Auth change, Edge Function deployment, preview deployment, production deployment or branch merge occurred in this execution.
