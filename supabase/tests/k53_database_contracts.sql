@@ -177,6 +177,17 @@ begin
     raise exception 'FAIL: instructor assignment grants must be limited to authenticated select/insert/delete and protected by RLS';
   end if;
 
-  raise notice 'PASS: K53 database contracts — authoring, 1–70 limits, option media, transactional cleanup queue, membership hardening, instructor scope, invitation grants, and assignment grants.';
+  -- School test assignments are visible to active members, but table operations are explicitly least-privilege.
+  if not has_table_privilege('authenticated','public.school_test_templates','SELECT')
+     or not has_table_privilege('authenticated','public.school_test_templates','INSERT')
+     or not has_table_privilege('authenticated','public.school_test_templates','DELETE')
+     or has_table_privilege('authenticated','public.school_test_templates','UPDATE')
+     or has_table_privilege('anon','public.school_test_templates','SELECT')
+     or has_table_privilege('anon','public.school_test_templates','INSERT')
+     or has_table_privilege('anon','public.school_test_templates','DELETE') then
+    raise exception 'FAIL: school test assignment grants must be limited to authenticated select/insert/delete and protected by RLS';
+  end if;
+
+  raise notice 'PASS: K53 database contracts — authoring, 1–70 limits, option media, transactional cleanup queue, membership hardening, instructor scope, invitation grants, instructor assignment grants and school test assignment grants.';
 end;
 $$;
