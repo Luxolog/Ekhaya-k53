@@ -51,4 +51,4 @@ echo "Running read-only K53 database contract assertions..."
 psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/k53_database_contracts.sql
 
 echo "PASS: local migration replay and K53 database contract checks completed."
-echo "The local stack will now be destroyed by the exit cleanup."
+echo "The local Supabase services will now be stopped by the exit cleanup."
