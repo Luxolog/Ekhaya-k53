@@ -17,7 +17,7 @@ export default function ContentManager({client}) {
  const [aiTopic,setAiTopic]=useState(''),[aiInstruction,setAiInstruction]=useState(''),[aiBusy,setAiBusy]=useState(false),[aiNote,setAiNote]=useState('');
  const [batchCount,setBatchCount]=useState(5),[batchDrafts,setBatchDrafts]=useState([]),[batchProgress,setBatchProgress]=useState('');
  const [showImport,setShowImport]=useState(false),[showTestImport,setShowTestImport]=useState(false),[importRows,setImportRows]=useState([]),[importFileName,setImportFileName]=useState(''),[importBusy,setImportBusy]=useState(false),[importReport,setImportReport]=useState('');
- const [mediaQuestion,setMediaQuestion]=useState(null),[media,setMedia]=useState([]),[mediaBusy,setMediaBusy]=useState(false);
+ const [mediaQuestion,setMediaQuestion]=useState(null),[media,setMedia]=useState([]),[mediaOptions,setMediaOptions]=useState([]),[mediaOptionId,setMediaOptionId]=useState(''),[mediaBusy,setMediaBusy]=useState(false);
  const [imageFile,setImageFile]=useState(null),[imageFiles,setImageFiles]=useState([]),[imageAlt,setImageAlt]=useState(''),[imageCaption,setImageCaption]=useState('');
  const [searchText,setSearchText]=useState(''),[statusFilter,setStatusFilter]=useState('all'),[categoryFilter,setCategoryFilter]=useState('all'),[selectedQuestions,setSelectedQuestions]=useState([]),[editingQuestion,setEditingQuestion]=useState(null);
  const [importHistory,setImportHistory]=useState([]),[categoryStats,setCategoryStats]=useState([]);
@@ -233,8 +233,12 @@ export default function ContentManager({client}) {
  }
  async function openMedia(q){
   setError('');setMediaQuestion(q);setImageFile(null);setImageFiles([]);setImageAlt('');setImageCaption('');setMediaBusy(true);
-  const {data,error}=await client.from('question_media').select('id,storage_path,alt_text,caption,media_type,display_order').eq('question_id',q.id).order('display_order');
-  if(error)setError(error.message);
+  const [{data,error},{data:optionRows,error:optionError}]=await Promise.all([
+   client.from('question_media').select('id,storage_path,alt_text,caption,media_type,display_order,option_id').eq('question_id',q.id).order('display_order'),
+   client.from('question_options').select('id,option_key,option_text').eq('question_id',q.id).order('display_order')
+  ]);
+  if(error||optionError)setError(error?.message||optionError?.message);
+  setMediaOptions(optionRows||[]);setMediaOptionId('');
   const rows=await Promise.all((data||[]).map(async item=>{
    const {data:signed}=await client.storage.from('k53-content').createSignedUrl(item.storage_path,3600);
    return {...item,previewUrl:signed?.signedUrl||null};
@@ -257,7 +261,7 @@ export default function ContentManager({client}) {
    const uploaded=await client.storage.from('k53-content').upload(path,file,{contentType:file.type,upsert:false});
    if(uploaded.error){setError(file.name+': '+uploaded.error.message);break}
    const fallbackAlt=file.name.replace(/\\.[^.]+$/,'').replace(/[_-]+/g,' ').trim();
-   const inserted=await client.from('question_media').insert({question_id:mediaQuestion.id,storage_path:path,alt_text:imageAlt.trim()||fallbackAlt||'Question illustration',caption:imageCaption.trim()||null,media_type:'image',display_order:nextOrder++}).select('id,storage_path,alt_text,caption,media_type,display_order').single();
+   const inserted=await client.from('question_media').insert({question_id:mediaQuestion.id,storage_path:path,alt_text:imageAlt.trim()||fallbackAlt||'Question illustration',caption:imageCaption.trim()||null,media_type:'image',display_order:nextOrder++,option_id:mediaOptionId||null}).select('id,storage_path,alt_text,caption,media_type,display_order,option_id').single();
    if(inserted.error){await client.storage.from('k53-content').remove([path]);setError(file.name+': '+inserted.error.message);break}
    const {data:signed}=await client.storage.from('k53-content').createSignedUrl(path,3600);
    added.push({...inserted.data,previewUrl:signed?.signedUrl||null});
@@ -321,8 +325,8 @@ export default function ContentManager({client}) {
    {versions.length===0&&<div className="empty-state"><BookOpen size={22}/><h3>No content versions yet</h3><p>Create a draft version from the Content Versions section.</p></div>}
   </section>
   {mediaQuestion&&<div className="media-modal-backdrop" onClick={()=>setMediaQuestion(null)}><section className="media-modal" onClick={e=>e.stopPropagation()}><div className="section-heading"><div><p className="eyebrow">QUESTION MEDIA</p><h2>Images for {mediaQuestion.question_code}</h2><p className="muted">{mediaQuestion.prompt}</p></div><button className="icon-button" onClick={()=>setMediaQuestion(null)}><X size={18}/></button></div>
-   <form className="media-upload-form" onSubmit={uploadImage}><label className="upload-drop"><UploadCloud size={22}/><b>{imageFiles.length?imageFiles.length+' image(s) selected':imageFile?imageFile.name:'Choose image(s) from your computer'}</b><small>JPG, PNG or WebP · Maximum 10 MB each · select multiple files</small><input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={e=>{const files=Array.from(e.target.files||[]);setImageFiles(files);setImageFile(files[0]||null)}}/></label><label>Alternative text (optional; defaults to each filename)<input value={imageAlt} onChange={e=>setImageAlt(e.target.value)} placeholder="Describe the road sign or diagram for accessibility"/></label><label>Caption (optional)<input value={imageCaption} onChange={e=>setImageCaption(e.target.value)} placeholder="e.g. Stop sign at a controlled intersection"/></label><button className="primary" disabled={mediaBusy||(!imageFile&&!imageFiles.length)}>{mediaBusy?'Uploading…':'Upload and attach image(s)'}</button></form>
-   <div className="attached-media"><h3>Attached images</h3>{mediaBusy&&media.length===0?<p className="muted">Loading images…</p>:media.length===0?<p className="muted">No images attached yet.</p>:media.map(item=><div className="attached-media-row" key={item.id}>{item.previewUrl?<img src={item.previewUrl} alt={item.alt_text||''}/>:<div className="media-no-preview"><ImagePlus size={20}/></div>}<div><b>{item.caption||item.alt_text||'Question image'}</b><small>{item.alt_text}</small></div><button className="mini-reject" onClick={()=>deleteMedia(item)} disabled={mediaBusy}><Trash2 size={14}/> Remove</button></div>)}</div>
+   <form className="media-upload-form" onSubmit={uploadImage}><label className="upload-drop"><UploadCloud size={22}/><b>{imageFiles.length?imageFiles.length+' image(s) selected':imageFile?imageFile.name:'Choose image(s) from your computer'}</b><small>JPG, PNG or WebP · Maximum 10 MB each · select multiple files</small><input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={e=>{const files=Array.from(e.target.files||[]);setImageFiles(files);setImageFile(files[0]||null)}}/></label><label>Attach image to<select value={mediaOptionId} onChange={e=>setMediaOptionId(e.target.value)}><option value="">Whole question</option>{mediaOptions.map(option=><option key={option.id} value={option.id}>Option {option.option_key} — {option.option_text}</option>)}</select></label><label>Alternative text (optional; defaults to each filename)<input value={imageAlt} onChange={e=>setImageAlt(e.target.value)} placeholder="Describe the road sign or diagram for accessibility"/></label><label>Caption (optional)<input value={imageCaption} onChange={e=>setImageCaption(e.target.value)} placeholder="e.g. Stop sign at a controlled intersection"/></label><button className="primary" disabled={mediaBusy||(!imageFile&&!imageFiles.length)}>{mediaBusy?'Uploading…':'Upload and attach image(s)'}</button></form>
+   <div className="attached-media"><h3>Attached images</h3>{mediaBusy&&media.length===0?<p className="muted">Loading images…</p>:media.length===0?<p className="muted">No images attached yet.</p>:media.map(item=><div className="attached-media-row" key={item.id}>{item.previewUrl?<img src={item.previewUrl} alt={item.alt_text||''}/>:<div className="media-no-preview"><ImagePlus size={20}/></div>}<div><b>{item.caption||item.alt_text||'Question image'}</b><small>{item.option_id?'Option '+(mediaOptions.find(o=>o.id===item.option_id)?.option_key||'?')+' · ':''}{item.alt_text}</small></div><button className="mini-reject" onClick={()=>deleteMedia(item)} disabled={mediaBusy}><Trash2 size={14}/> Remove</button></div>)}</div>
   </section></div>}
  </div>;
 }
