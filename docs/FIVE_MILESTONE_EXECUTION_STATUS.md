@@ -200,3 +200,14 @@ Commits:
 - `882e29f618347aeab7c9b2de3531a53c99efd33a` — regression assertion correction; both CI and security workflows passed.
 
 The connected Supabase project still has only `k53-ai-draft-question` deployed. `k53-school-invitations` remains branch-only; `RESEND_API_KEY`, `K53_PLATFORM_FROM_EMAIL`, and the exact `K53_ALLOWED_ORIGINS` configuration have not been verified in the live project. No invitation emails have been sent and no Edge Function was deployed.
+
+
+## 2026-12-16 — M0 follow-up: K53 function grants and migration alias
+
+- Latest branch HEAD checked: `6f4c743d570cf8453ff867f6d7cded5752208761`.
+- Push-triggered K53 CI run `49735785726`: completed successfully.
+- Push-triggered Ekhaya Security Scanning run `49735785691`: completed successfully.
+- Read-only live function inventory confirms no inspected K53 SECURITY DEFINER function grants EXECUTE to anon. Application-facing admin RPCs require authenticated platform-admin context; learner RPCs enforce authenticated session ownership. The private auth helpers are user-scoped and use an empty search_path. Full per-function source-migration equivalence remains to be completed.
+- Effect-level alias verified: live ledger `k53_rls_policy_lint_cleanup` corresponds to the split admin write policies and postgres-only `rls_auto_enable()` ACL authored by `20261215191000_k53_policy_hardening.sql`. Not byte-verified.
+- Live-only `restrict_platform_owner_bootstrap` still has no matching repository migration source; authoritative recovery remains required.
+- M0 remains blocked. The two school/instructor hardening migrations remain pending. No live database, Auth, function or deployment changes were made.
