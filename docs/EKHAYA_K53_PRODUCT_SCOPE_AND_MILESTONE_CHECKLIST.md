@@ -419,6 +419,9 @@ A milestone is complete only when its exit criteria are met and evidence is reco
 |---|---|---|---|---|---|
 | 2026-12-16 | Repository foundation, learner assessment and content-authoring baseline | Implemented in branch; live release and E2E verification outstanding | `b89127de7ab13930e82c7f37bd9fcc1487836b4c` | CI and security scan passed on this SHA | Live migration reconciliation and verified content remain outstanding |
 | 2026-12-16 | Assessment engine architecture plan | Documented in branch; implementation outstanding | `60059b64f64e9beb3782bb26fb20ae8af2ea61e5` | Architecture plan committed | No live schema changes authorised |
+| 2026-12-16 | Full milestone audit against fixed execution plan | M0 in progress/blocked; M1 outstanding; M2–M3 partially implemented but unverified; M4–M6 outstanding | `dd57f99c1c3d57dee90519500f7ba96e8f533022` | K53 CI run `49732257450` and security scan `49732257525` passed on this SHA; read-only Supabase audit: 2 schools, 2 memberships, 1 content version, 3 categories, 1 question, 4 options, 0 test templates, 0 sessions, 0 submissions | 29 repository migrations vs 16 live records; 14 branch migrations pending and one live-only migration record; school/membership privilege hardening outstanding; no live changes authorised |
+| 2026-12-16 | Migration/security baseline recheck | Documentation refreshed; M0 still blocked | `d10da9aab21ad09e9db147bb40b9d66362c61f90` | Reconciliation report updated with 29/16 migration counts, current data counts and advisor findings | Need exact effect-by-effect migration reconciliation and approval before applying pending changes |
+
 
 ---
 
