@@ -188,6 +188,19 @@ begin
     raise exception 'FAIL: school test assignment grants must be limited to authenticated select/insert/delete and protected by RLS';
   end if;
 
-  raise notice 'PASS: K53 database contracts — authoring, 1–70 limits, option media, transactional cleanup queue, membership hardening, instructor scope, invitation grants, instructor assignment grants and school test assignment grants.';
+  -- Invitation metadata is manager-readable; the stored token verifier and write paths remain server-only.
+  if has_table_privilege('authenticated','public.school_invitations','SELECT')
+     or has_table_privilege('authenticated','public.school_invitations','INSERT')
+     or has_table_privilege('authenticated','public.school_invitations','UPDATE')
+     or has_table_privilege('authenticated','public.school_invitations','DELETE')
+     or has_column_privilege('authenticated','public.school_invitations','token_hash','SELECT')
+     or not has_column_privilege('authenticated','public.school_invitations','email','SELECT')
+     or has_column_privilege('anon','public.school_invitations','email','SELECT')
+     or has_function_privilege('authenticated','public.k53_accept_school_invitation(text,uuid,text)','EXECUTE')
+     or not has_function_privilege('service_role','public.k53_accept_school_invitation(text,uuid,text)','EXECUTE') then
+    raise exception 'FAIL: invitation metadata/token/function privileges are not least-privilege';
+  end if;
+
+  raise notice 'PASS: K53 database contracts — authoring, 1–70 limits, option media, transactional cleanup queue, membership hardening, instructor scope, invitation grants and token privacy, instructor assignment grants and school test assignment grants.';
 end;
 $$;
