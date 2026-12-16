@@ -12,3 +12,13 @@ test("failed Storage deletion is reported and retryable",async()=>{const plan=bu
 test("repeated cleanup is idempotent and does not target retained media",async()=>{const plan=buildOptionMediaCleanupPlan({questionId:"q-1",existingOptions:options,media,updatedOptions:[{option_key:"A"}]});const storage=mockStorage();await cleanupOptionMediaObjects(storage,plan);await cleanupOptionMediaObjects(storage,plan);assert.ok(storage.removed.every(p=>p==="questions/q-1/b.webp"))});
 test("six-to-two edits preserve A/B and clean C-F",()=>{const six=options.map(o=>({id:o.id,option_id:o.id,storage_path:"questions/q-1/"+o.option_key+".webp"}));const plan=buildOptionMediaCleanupPlan({questionId:"q-1",existingOptions:options,media:six,updatedOptions:[{option_key:"A"},{option_key:"B"}]});assert.deepEqual(plan.map(x=>x.path),["questions/q-1/C.webp","questions/q-1/D.webp","questions/q-1/E.webp","questions/q-1/F.webp"])});
 test("untrusted cross-question paths are rejected",()=>{const plan=buildOptionMediaCleanupPlan({questionId:"q-1",existingOptions:options,media:[{id:"bad",option_id:"B-id",storage_path:"questions/q-2/b.webp"}],updatedOptions:[{option_key:"A"}]});assert.deepEqual(plan,[])});
+
+test("editor only invokes Storage cleanup after a successful question update",async()=>{
+ const ui=await (await import("node:fs/promises")).readFile(new URL("../src/ContentManager.jsx",import.meta.url),"utf8");
+ const save=ui.slice(ui.indexOf("async function saveEditedQuestion"),ui.indexOf("async function reviewSelectedQuestions"));
+ const rpc=save.indexOf("client.rpc('k53_admin_update_question'");
+ const cleanup=save.indexOf("cleanupOptionMediaObjects(client.storage,cleanupPlan)");
+ assert.ok(rpc>=0&&cleanup>rpc,"Storage cleanup must follow the update RPC");
+ assert.ok(save.slice(rpc,cleanup).includes("if(error)setError(error.message);else{"),"cleanup must be inside the successful RPC branch");
+ assert.ok(save.includes("if(existingOptionsResult.error||optionMediaResult.error)"),"metadata inspection failure must abort before updating");
+});
