@@ -1,0 +1,205 @@
+import assert from "node:assert/strict";
+import { createHmac } from "node:crypto";
+import { spawn } from "node:child_process";
+import { mkdir } from "node:fs/promises";
+import path from "node:path";
+import { setTimeout as delay } from "node:timers/promises";
+import { chromium } from "playwright";
+
+const appUrl = "http://127.0.0.1:3000";
+const postgrestUrl = "http://127.0.0.1:3001";
+const jwtSecret = process.env.K53_TEST_JWT_SECRET;
+assert.ok(jwtSecret && jwtSecret.length >= 32, "K53_TEST_JWT_SECRET must be set to a test-only secret");
+
+const learnerId = "10000000-0000-4000-8000-000000000001";
+const schoolId = "70000000-0000-4000-8000-000000000001";
+const user = {
+  id: learnerId,
+  email: "postgrest-learner@example.invalid",
+  aud: "authenticated",
+  role: "authenticated",
+  email_confirmed_at: new Date().toISOString(),
+  app_metadata: { provider: "email", providers: ["email"] },
+  user_metadata: { full_name: "Synthetic PostgREST Learner" },
+  created_at: new Date().toISOString()
+};
+
+const base64url = value => Buffer.from(JSON.stringify(value)).toString("base64url");
+const header = base64url({ alg: "HS256", typ: "JWT" });
+const now = Math.floor(Date.now() / 1000);
+const payload = base64url({
+  aud: "authenticated",
+  role: "authenticated",
+  sub: learnerId,
+  iat: now,
+  exp: now + 3600,
+  iss: "k53-disposable-ci"
+});
+const signingInput = header + "." + payload;
+const signature = createHmac("sha256", jwtSecret).update(signingInput).digest("base64url");
+const accessToken = signingInput + "." + signature;
+
+const corsHeaders = {
+  "access-control-allow-origin": "*",
+  "access-control-allow-methods": "GET,HEAD,POST,PATCH,DELETE,OPTIONS",
+  "access-control-allow-headers": "apikey,authorization,content-type,x-client-info,prefer,accept,accept-profile,content-profile,range"
+};
+
+const server = spawn(process.execPath, ["node_modules/vite/bin/vite.js", "--host", "127.0.0.1"], {
+  env: {
+    ...process.env,
+    VITE_SUPABASE_URL: postgrestUrl,
+    VITE_SUPABASE_PUBLISHABLE_KEY: "e2e-only-publishable-key"
+  },
+  stdio: "inherit"
+});
+
+let browser;
+try {
+  let ready = false;
+  for (let attempt = 0; attempt < 60; attempt++) {
+    try {
+      const response = await fetch(appUrl);
+      if (response.ok) { ready = true; break; }
+    } catch {}
+    await delay(250);
+  }
+  assert.ok(ready, "Vite did not become ready within 15 seconds");
+
+  browser = await chromium.launch({ headless: true, args: ["--no-sandbox"] });
+  const page = await browser.newPage();
+  let startCalls = 0;
+  let saveCalls = 0;
+  let draftReads = 0;
+  let submitCalls = 0;
+  let answerKeyLeak = false;
+
+  await page.route("**/auth/v1/**", async route => {
+    const request = route.request();
+    if (request.method() === "OPTIONS") {
+      await route.fulfill({ status: 204, headers: corsHeaders });
+      return;
+    }
+    if (request.url().includes("/token")) {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        headers: corsHeaders,
+        body: JSON.stringify({
+          access_token: accessToken,
+          token_type: "bearer",
+          expires_in: 3600,
+          expires_at: now + 3600,
+          refresh_token: "disposable-refresh-token",
+          user
+        })
+      });
+      return;
+    }
+    if (request.url().includes("/user")) {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        headers: corsHeaders,
+        body: JSON.stringify(user)
+      });
+      return;
+    }
+    await route.fulfill({
+      status: 404,
+      contentType: "application/json",
+      headers: corsHeaders,
+      body: JSON.stringify({ message: "Unexpected auth endpoint in integrated E2E" })
+    });
+  });
+
+  // Fulfil CORS preflight locally; all actual REST/RPC requests are proxied to the
+  // disposable PostgREST instance backed by the migrated PostgreSQL service.
+  await page.route("**/rest/v1/**", async route => {
+    if (route.request().method() === "OPTIONS") {
+      await route.fulfill({ status: 204, headers: corsHeaders });
+      return;
+    }
+    const response = await route.fetch();
+    await route.fulfill({
+      response,
+      headers: { ...response.headers(), "access-control-allow-origin": "*" }
+    });
+  });
+
+  page.on("request", request => {
+    const url = request.url();
+    if (url.includes("/rpc/k53_start_or_resume_school_test_session")) startCalls++;
+    if (url.includes("/rpc/k53_save_test_answer_draft")) saveCalls++;
+    if (url.includes("/rpc/k53_get_test_answer_drafts")) draftReads++;
+    if (url.includes("/rpc/k53_submit_test")) submitCalls++;
+  });
+  page.on("response", async response => {
+    if (response.url().includes("/rest/v1/test_templates") ||
+        response.url().includes("/rpc/k53_get_test_answer_drafts")) {
+      try {
+        const body = await response.text();
+        if (/"is_correct"|"answer_key"/i.test(body)) answerKeyLeak = true;
+      } catch {}
+    }
+  });
+
+  await page.goto(appUrl, { waitUntil: "domcontentloaded" });
+  await page.getByLabel("Email address").fill(user.email);
+  await page.getByLabel("Password").fill("Synthetic-Password-123!");
+  await page.getByRole("button", { name: /Sign in/ }).click();
+
+  await page.getByRole("heading", { name: "Ready to practise?" }).waitFor({ timeout: 20000 });
+  await page.getByRole("heading", { name: "Available practice tests" }).waitFor();
+  await page.getByText("Coki Driving School", { exact: true }).waitFor();
+  await page.getByText("Synthetic PostgREST Practice Test", { exact: true }).waitFor();
+
+  await page.getByRole("button", { name: /Start practice test/ }).click();
+  await page.getByText("QUESTION 1 / 1").waitFor({ timeout: 15000 });
+  assert.equal(await page.getByText("Correct answer", { exact: true }).count(), 0,
+    "answer review must not appear before submission");
+
+  const saveResponse = page.waitForResponse(response =>
+    response.url().includes("/rpc/k53_save_test_answer_draft") && response.ok()
+  );
+  await page.locator(".answer-option").filter({ hasText: "Incorrect synthetic answer" }).click();
+  await saveResponse;
+  await page.locator(".answer-option.selected").filter({ hasText: "Incorrect synthetic answer" }).waitFor();
+
+  await page.reload();
+  await page.getByText("QUESTION 1 / 1").waitFor({ timeout: 20000 });
+  await page.locator(".answer-option.selected").filter({ hasText: "Incorrect synthetic answer" }).waitFor();
+
+  const submitResponse = page.waitForResponse(response =>
+    response.url().includes("/rpc/k53_submit_test") && response.ok()
+  );
+  await page.getByRole("button", { name: /Finish and submit/ }).click();
+  const submitted = await submitResponse;
+  const submission = await submitted.json();
+  assert.equal(submission.score_percent, 0, "score must come from the database answer key");
+  assert.equal(submission.correct_answers, 0);
+  assert.equal(submission.total_questions, 1);
+
+  await page.getByText("TEST COMPLETED", { exact: true }).waitFor({ timeout: 15000 });
+  await page.getByText("Correct answer", { exact: true }).waitFor();
+  await page.getByText("Correct synthetic answer", { exact: true }).waitFor();
+
+  assert.equal(startCalls, 1, "refresh must resume the same server session");
+  assert.equal(saveCalls, 1, "answer draft should be saved once");
+  assert.ok(draftReads >= 2, "draft RPC should run at start and after refresh");
+  assert.equal(submitCalls, 1, "one browser submission should create one server submission");
+  assert.equal(answerKeyLeak, false, "answer-key metadata must not appear in learner test/draft responses");
+
+  const screenshotPath = path.join(process.env.RUNNER_TEMP || "/tmp", "k53-learner-postgrest-e2e.png");
+  await mkdir(path.dirname(screenshotPath), { recursive: true });
+  await page.screenshot({ path: screenshotPath, fullPage: true });
+  console.log("PASS: browser → Supabase-compatible Auth JWT → PostgREST → PostgreSQL → server scoring → answer review.");
+  console.log("Evidence screenshot: " + screenshotPath);
+  await browser.close();
+} catch (error) {
+  console.error(error);
+  if (browser) await browser.close();
+  process.exitCode = 1;
+} finally {
+  server.kill("SIGTERM");
+}
