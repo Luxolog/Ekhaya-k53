@@ -78,7 +78,7 @@ begin
     join pg_namespace n on n.oid=c.relnamespace
     where n.nspname='public' and c.relname='question_options'
       and t.tgname='k53_queue_option_media_storage_cleanup'
-      and not t.tgisinternal and (t.tgtype & 2)=2
+      and not t.tgisinternal and (t.tgtype & 2)=2 and (t.tgtype & 8)=8
   ) then
     raise exception 'FAIL: option deletion must trigger transactional media cleanup capture';
   end if;
@@ -103,7 +103,7 @@ begin
       and p.prosecdef and p.proconfig @> array['search_path=""']
       and has_function_privilege('authenticated',p.oid,'EXECUTE')
       and not has_function_privilege('anon',p.oid,'EXECUTE')
-      and not has_function_privilege('public',p.oid,'EXECUTE')
+      and not exists (select 1 from aclexplode(coalesce(p.proacl,acldefault('f',p.proowner))) a where a.grantee=0 and a.privilege_type='EXECUTE')
   ) then
     raise exception 'FAIL: pending cleanup RPC must be admin-guarded SECURITY DEFINER with empty search_path and authenticated-only execution';
   end if;
@@ -114,7 +114,7 @@ begin
       and p.prosecdef and p.proconfig @> array['search_path=""']
       and has_function_privilege('authenticated',p.oid,'EXECUTE')
       and not has_function_privilege('anon',p.oid,'EXECUTE')
-      and not has_function_privilege('public',p.oid,'EXECUTE')
+      and not exists (select 1 from aclexplode(coalesce(p.proacl,acldefault('f',p.proowner))) a where a.grantee=0 and a.privilege_type='EXECUTE')
   ) then
     raise exception 'FAIL: cleanup acknowledgement RPC privilege contract is invalid';
   end if;
