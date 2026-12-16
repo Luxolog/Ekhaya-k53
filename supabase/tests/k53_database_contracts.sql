@@ -166,6 +166,17 @@ begin
     raise exception 'FAIL: school invitation table grants/policy are too broad';
   end if;
 
-  raise notice 'PASS: K53 database contracts — authoring, 1–70 limits, option media, transactional cleanup queue, membership hardening, instructor scope, and invitation grants.';
+  -- Instructor assignment table access is explicitly granted, while RLS scopes every row.
+  if not has_table_privilege('authenticated','public.school_instructor_learners','SELECT')
+     or not has_table_privilege('authenticated','public.school_instructor_learners','INSERT')
+     or not has_table_privilege('authenticated','public.school_instructor_learners','DELETE')
+     or has_table_privilege('authenticated','public.school_instructor_learners','UPDATE')
+     or has_table_privilege('anon','public.school_instructor_learners','SELECT')
+     or has_table_privilege('anon','public.school_instructor_learners','INSERT')
+     or has_table_privilege('anon','public.school_instructor_learners','DELETE') then
+    raise exception 'FAIL: instructor assignment grants must be limited to authenticated select/insert/delete and protected by RLS';
+  end if;
+
+  raise notice 'PASS: K53 database contracts — authoring, 1–70 limits, option media, transactional cleanup queue, membership hardening, instructor scope, invitation grants, and assignment grants.';
 end;
 $$;
