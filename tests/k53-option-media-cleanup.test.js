@@ -25,3 +25,18 @@ test("database trigger queues removed-option media in the same transaction and e
  assert.match(migration,/grant execute on function public\.k53_admin_list_pending_option_media_cleanup\(uuid\) to authenticated/i);
  assert.match(migration,/grant execute on function public\.k53_admin_complete_option_media_cleanup\(uuid\) to authenticated/i);
 });
+
+test("database acceptance SQL checks cleanup queue and tenant security contracts",async()=>{
+ const sql=await (await import("node:fs/promises")).readFile(new URL("../supabase/tests/k53_database_contracts.sql",import.meta.url),"utf8");
+ for(const contract of [
+  "private.k53_option_media_storage_cleanup",
+  "k53_queue_option_media_storage_cleanup",
+  "k53_admin_list_pending_option_media_cleanup",
+  "k53_admin_complete_option_media_cleanup",
+  "school_memberships_update_manager",
+  "sessions_select_learner_school_or_admin",
+  "answers_select_learner_school_or_admin",
+  "school_invitations_manager_read"
+ ])assert.ok(sql.includes(contract),"missing database acceptance contract: "+contract);
+ assert.doesNotMatch(sql,/has_function_privilege\('public'/i);
+});
