@@ -11,6 +11,10 @@ A standalone South African learner's licence preparation platform under the Ekha
 - Pricing and subscription entitlements remain proposed until commercial approval and Google Play product configuration.
 - Server-side entitlements, test accounting and subscription status are authoritative.
 
+## Product scope and milestone checklist
+
+The canonical product scope, capability register, 2–3 day proof-of-concept target and outstanding milestone checklist are maintained in [Ekhaya K53 Product Scope and Milestone Checklist](docs/EKHAYA_K53_PRODUCT_SCOPE_AND_MILESTONE_CHECKLIST.md). Update that document after every milestone; do not maintain conflicting scope lists elsewhere.
+
 ## Current implementation
 
 - React + Vite learner and platform administration web workspace.
