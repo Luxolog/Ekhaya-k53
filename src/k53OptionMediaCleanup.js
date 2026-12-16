@@ -1,7 +1,8 @@
 const STORAGE_BUCKET='k53-content';
 const PENDING_KEY='k53:pending-option-media-cleanup:v1';
-function readQueue(){try{const parsed=JSON.parse(globalThis.localStorage?.getItem(PENDING_KEY)||'[]');return Array.isArray(parsed)?parsed.filter(x=>x&&typeof x.questionId==='string'&&typeof x.path==='string'):[]}catch{return []}}
-function writeQueue(items){try{globalThis.localStorage?.setItem(PENDING_KEY,JSON.stringify(items));return true}catch{return false}}
+let fallbackQueue=[];
+function readQueue(){try{const raw=globalThis.localStorage?.getItem(PENDING_KEY);if(raw!==undefined&&raw!==null){const parsed=JSON.parse(raw);return Array.isArray(parsed)?parsed.filter(x=>x&&typeof x.questionId==='string'&&typeof x.path==='string'):[]}}catch{}return fallbackQueue}
+function writeQueue(items){try{if(globalThis.localStorage){globalThis.localStorage.setItem(PENDING_KEY,JSON.stringify(items));return true}}catch{}fallbackQueue=items;return true}
 function trustedPath(questionId,path){return typeof questionId==='string'&&typeof path==='string'&&path.startsWith('questions/'+questionId+'/')&&!path.includes('..')&&!path.startsWith('/')}
 export function buildOptionMediaCleanupPlan({questionId,existingOptions=[],media=[],updatedOptions=[]}){
  const retained=new Set(updatedOptions.map(o=>String(o.option_key||'').toUpperCase()));
