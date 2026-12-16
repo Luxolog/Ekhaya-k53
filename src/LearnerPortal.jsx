@@ -61,6 +61,28 @@ export default function LearnerPortal({ client, user, onSignOut, branding }) {
       return {...test,test_template_questions:preparedQuestions};
     }));
     setTests(preparedTests);
+    // Recover the learner's own unexpired attempt after a browser refresh.
+    const {data:openSession}=await client.from('test_sessions')
+      .select('id,test_template_id,expires_at,school_id')
+      .eq('learner_user_id',user.id).eq('status','in_progress')
+      .gt('expires_at',new Date().toISOString())
+      .order('created_at',{ascending:false}).limit(1).maybeSingle();
+    if(openSession){
+      const matchingTest=preparedTests.find(test=>test.id===openSession.test_template_id);
+      const belongsToContext=branding?.school_id
+        ? openSession.school_id===branding.school_id
+        : openSession.school_id===null;
+      if(matchingTest&&belongsToContext){
+        const {data:drafts,error:draftError}=await client.rpc('k53_get_test_answer_drafts',{p_session_id:openSession.id});
+        if(!draftError&&Array.isArray(drafts)){
+          const restored=Object.fromEntries(drafts.map(row=>[row.question_id,row.option_id]));
+          setSessionId(openSession.id);
+          setActiveTest({...matchingTest,expires_at:openSession.expires_at});
+          setAnswers(restored);
+          setCurrentQuestionIndex(0);
+        } else if(draftError) setError('An unfinished test was found, but saved answers could not be restored: '+draftError.message);
+      }
+    }
     setBusy(false);
   }
   useEffect(()=>{refresh()},[branding?.school_id]);
@@ -86,8 +108,8 @@ export default function LearnerPortal({ client, user, onSignOut, branding }) {
   async function startTest(test) {
     setError('');setResult(null);setBusy(true);
     const {data,error}=branding?.school_id
-      ? await client.rpc('k53_start_school_test_session',{p_school_id:branding.school_id,p_test_template_id:test.id})
-      : await client.rpc('k53_start_test_session',{p_test_template_id:test.id});
+      ? await client.rpc('k53_start_or_resume_school_test_session',{p_school_id:branding.school_id,p_test_template_id:test.id})
+      : await client.rpc('k53_start_or_resume_test_session',{p_test_template_id:test.id});
     if(error){setError(error.message);setBusy(false);return}
     if(!data){setError('The server did not return a test session. Please refresh your practice library and try again.');setBusy(false);return}
     const {data:session,error:sessionError}=await client.from('test_sessions').select('id,expires_at').eq('id',data).single();
@@ -131,7 +153,7 @@ export default function LearnerPortal({ client, user, onSignOut, branding }) {
         {error&&<div className="notice error">{error}</div>}
         {currentQuestion&&<article className="question-card single-question-card" key={currentQuestion.id}><div className="question-number">QUESTION {currentQuestionIndex+1} / {orderedQuestions.length}</div><h2>{currentQuestion.prompt}</h2>
           {(currentQuestion.question_media||[]).length>0&&<div className="question-illustrations">{currentQuestion.question_media.slice().sort((a,b)=>(a.display_order||0)-(b.display_order||0)).map(media=><figure key={media.id}><img src={media.display_url||''} alt={media.alt_text||'Question illustration'}/>{media.caption&&<figcaption>{media.caption}</figcaption>}</figure>)}</div>}
-          <div className="answer-options">{(currentQuestion.question_options||[]).slice().sort((a,b)=>a.option_key.localeCompare(b.option_key)).map(opt=><button key={opt.id} className={'answer-option '+(answers[currentQuestion.id]===opt.id?'selected':'')} disabled={remaining<=0} onClick={()=>setAnswers(a=>({...a,[currentQuestion.id]:opt.id}))}><span className="option-key">{opt.option_key}</span><span>{opt.option_text}{(opt.question_media||[]).length>0&&<span className="option-illustrations">{opt.question_media.slice().sort((a,b)=>(a.display_order||0)-(b.display_order||0)).map(media=><figure key={media.id}><img src={media.display_url||""} alt={media.alt_text||"Answer option illustration"}/>{media.caption&&<small>{media.caption}</small>}</figure>)}</span>}</span>{answers[currentQuestion.id]===opt.id&&<CheckCircle2 size={17}/>}</button>)}</div>
+          <div className="answer-options">{(currentQuestion.question_options||[]).slice().sort((a,b)=>a.option_key.localeCompare(b.option_key)).map(opt=><button key={opt.id} className={'answer-option '+(answers[currentQuestion.id]===opt.id?'selected':'')} disabled={remaining<=0} onClick={async()=>{const previous=answers[currentQuestion.id];setAnswers(a=>({...a,[currentQuestion.id]:opt.id}));const {error:saveError}=await client.rpc('k53_save_test_answer_draft',{p_session_id:sessionId,p_question_id:currentQuestion.id,p_option_id:opt.id});if(saveError){setAnswers(a=>({...a,[currentQuestion.id]:previous}));setError('Your answer could not be saved. Please try again: '+saveError.message);}}}><span className="option-key">{opt.option_key}</span><span>{opt.option_text}{(opt.question_media||[]).length>0&&<span className="option-illustrations">{opt.question_media.slice().sort((a,b)=>(a.display_order||0)-(b.display_order||0)).map(media=><figure key={media.id}><img src={media.display_url||""} alt={media.alt_text||"Answer option illustration"}/>{media.caption&&<small>{media.caption}</small>}</figure>)}</span>}</span>{answers[currentQuestion.id]===opt.id&&<CheckCircle2 size={17}/>}</button>)}</div>
         </article>}
         <div className="test-actions"><button className="secondary" onClick={leaveTest}>Return to practice tests</button><div className="button-row"><button className="secondary" disabled={currentQuestionIndex===0} onClick={()=>setCurrentQuestionIndex(i=>Math.max(0,i-1))}>Previous</button>{currentQuestionIndex<orderedQuestions.length-1?<button className="primary" disabled={!currentQuestion||!answers[currentQuestion.id]||remaining<=0} onClick={()=>setCurrentQuestionIndex(i=>Math.min(orderedQuestions.length-1,i+1))}>Next question <ArrowRight size={16}/></button>:<button className="primary" disabled={submitting||remaining<=0||answered!==orderedQuestions.length} onClick={submitTest}>{submitting?'Submitting…':'Finish and submit'} <ArrowRight size={16}/></button>}</div></div>
       </section>}
