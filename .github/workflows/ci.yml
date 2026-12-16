@@ -54,6 +54,7 @@ jobs:
           --health-retries 10
     env:
       DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/k53_test
+      K53_TEST_JWT_SECRET: k53-ci-only-disposable-secret-not-for-production-2026
     steps:
       - uses: actions/checkout@v4
       - name: Install PostgreSQL client
@@ -62,6 +63,45 @@ jobs:
           sudo apt-get install -y postgresql-client
       - name: Replay repository migrations and run database contracts
         run: bash scripts/k53-ci-postgres-contracts.sh
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install application and browser dependencies
+        run: |
+          npm install
+          npm install --no-save --package-lock=false playwright
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Seed disposable PostgREST learner
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/k53-ci-seed-learner-postgrest-e2e.sql
+      - name: Start disposable PostgREST over the migrated PostgreSQL service
+        run: |
+          docker run -d --name k53-postgrest --network host \\
+            -e PGRST_DB_URI="postgresql://postgres:postgres@127.0.0.1:5432/k53_test" \\
+            -e PGRST_DB_SCHEMAS=public \\
+            -e PGRST_DB_ANON_ROLE=anon \\
+            -e PGRST_DB_EXTRA_SEARCH_PATH=public,extensions \\
+            -e PGRST_JWT_SECRET="$K53_TEST_JWT_SECRET" \\
+            -e PGRST_JWT_AUD=authenticated \\
+            -e PGRST_SERVER_PORT=3001 \\
+            postgrest/postgrest:v12.2.3
+          for attempt in $(seq 1 40); do
+            code=$(curl -sS -o /dev/null -w '%{http_code}' http://127.0.0.1:3001/ || true)
+            if [[ "$code" =~ ^[1-4][0-9][0-9]$ ]]; then exit 0; fi
+            sleep 1
+          done
+          docker logs k53-postgrest
+          exit 1
+      - name: Run real browser-to-PostgREST-to-PostgreSQL learner journey
+        run: node scripts/k53-learner-postgrest-e2e.mjs
+      - name: Verify exactly one server result and entitlement debit
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/k53-ci-verify-learner-postgrest-e2e.sql
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: k53-learner-postgrest-e2e
+          path: ${{ runner.temp }}/k53-learner-postgrest-e2e.png
+          if-no-files-found: ignore
   learner-browser-e2e:
     runs-on: ubuntu-latest
     steps:
