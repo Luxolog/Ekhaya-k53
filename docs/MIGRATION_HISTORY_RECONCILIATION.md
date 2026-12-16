@@ -266,3 +266,44 @@ M0 remains open. The 15 pending migrations remain unapplied to the live Supabase
 - Do not deploy the branch fix without the user's separate explicit Edge Function deployment approval. Include this drift in the release approval package and test the configured allowed origins before deployment.
 - Read-only inspection of the live K53 RPC inventory confirms 12 public K53 SECURITY DEFINER functions, all with empty search_path; none grants EXECUTE to anon and all grant EXECUTE to authenticated. This confirms the previously reviewed permission posture but does not replace body-by-body source comparison.
 - No live Edge Function or database changes were performed.
+
+
+## 2026-12-16 follow-up: live RPC comparison and authoring/count regression coverage
+
+### Live-versus-branch RPC comparison
+
+A fresh read-only comparison covered all 12 public `k53_*` application RPCs currently installed in Supabase against the branch's migration history.
+
+- Five RPC bodies match the corresponding source body after whitespace normalization: `k53_admin_find_question_duplicates`, `k53_admin_get_question_answer_key`, `k53_admin_record_question_import`, `k53_admin_review_question`, and `k53_get_test_review`.
+- Seven RPC bodies differ from the latest corresponding branch source. Confirmed material release deltas include:
+  - `k53_admin_create_test_template`: live accepts at least one question but has no 70-question ceiling and lacks the latest complete-question/option validation.
+  - `k53_admin_publish_test_template`: live has no 1–70 boundary, category consistency check, complete question/option validation, or row lock/status validation present in branch source.
+  - `k53_admin_update_question`: live still requires exactly four options and updates existing answer-key rows only; branch source supports 2–6 sequential options and upserts missing answer-key rows.
+  - `k53_admin_publish_content_version`: live still requires exactly four options; branch source supports 2–6 sequential A–F options and checks answer-key and duplicate-content quality gates.
+- The remaining body-difference set includes `k53_admin_create_question`, `k53_start_test_session`, and `k53_submit_test`. Their live and branch bodies require a final targeted semantic diff before any assertion of equivalence; they are not counted as verified matches.
+- All 12 inspected functions remain SECURITY DEFINER with empty `search_path`; none grants EXECUTE to `anon`, and all grants are limited to authenticated application use.
+
+### Authoring and question-media regression tests added
+
+- Added `tests/k53-authoring-regression.test.js` covering manual question fields and RPC use, 2–6 answer options, exactly-one-correct-answer UI/database validation, image checkbox and post-save attachment workflow, JPG/PNG/WebP and 10 MB upload constraints, cleanup if media metadata insertion fails, question/option media relationships, learner signed-media rendering, and 1/70 versus 0/71 boundary behavior.
+- Added `supabase/tests/k53_database_contracts.sql`, a read-only SQL contract test for the installed database's 1–70 create/publish gates, exactly-one answer validation, review gate, and option-level media foreign key. It intentionally fails against the current live schema until the relevant approved migrations are applied.
+- Existing static tests still cover the frontend and migration source. GitHub Actions CI is the executable Node/build regression suite; the database contract script is designed to run against a controlled Supabase database after migration application.
+
+### Read-only live database test results (current project)
+
+| Database contract | Current live result |
+|---|---|
+| Create template minimum 1 | PASS |
+| Create template maximum 70 | FAIL |
+| Publish template minimum 1 | FAIL |
+| Publish template maximum 70 | FAIL |
+| Manual question creation exactly one correct answer | PASS |
+| Approval requires exactly one verified answer | PASS |
+| Option-level media foreign key | FAIL |
+| `question_media.option_id` column | FAIL |
+
+These failures are expected because the relevant branch migrations remain unapplied. No live writes were made. The live database therefore does not yet satisfy the complete 1–70 or option-level media contracts.
+
+### M0 status
+
+Regression coverage has been expanded and the live database has been tested read-only. Full M0 sign-off remains blocked by the live-versus-branch RPC drift, the unapplied 1–70 and option-media migrations, the unmatched historical migration, and the need for a controlled disposable-database migration replay. No production database or Edge Function changes were made.
