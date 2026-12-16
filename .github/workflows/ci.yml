@@ -35,3 +35,30 @@ jobs:
           deno check supabase/functions/k53-school-send-test-email/index.ts
           deno check supabase/functions/k53-verify-school-domain/index.ts
           deno check supabase/functions/k53-verify-school-email-domain/index.ts
+
+  postgres-contracts:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: k53_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d k53_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/k53_test
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+      - name: Replay repository migrations and run database contracts
+        run: bash scripts/k53-ci-postgres-contracts.sh
