@@ -147,6 +147,56 @@ begin
 end;
 $block$;
 
+-- School-specific starts must remain isolated from personal and other-school sessions.
+insert into public.schools(id,name,slug,status,owner_user_id)
+values
+ ('70000000-0000-4000-8000-000000000001','Synthetic School A','m1-synthetic-a','active','10000000-0000-4000-8000-000000000001'),
+ ('70000000-0000-4000-8000-000000000002','Synthetic School B','m1-synthetic-b','active','10000000-0000-4000-8000-000000000001');
+insert into public.school_memberships(school_id,user_id,role,status)
+values
+ ('70000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000001','learner','active'),
+ ('70000000-0000-4000-8000-000000000002','10000000-0000-4000-8000-000000000001','learner','active');
+insert into public.school_test_templates(school_id,test_template_id,assigned_by)
+values
+ ('70000000-0000-4000-8000-000000000001','60000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000001'),
+ ('70000000-0000-4000-8000-000000000002','60000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000001');
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true);
+do $block$
+declare v_a uuid; v_a_again uuid; v_b uuid; v_personal uuid;
+begin
+ v_personal:=public.k53_start_or_resume_test_session('60000000-0000-4000-8000-000000000001');
+ v_a:=public.k53_start_or_resume_school_test_session('70000000-0000-4000-8000-000000000001','60000000-0000-4000-8000-000000000001');
+ v_a_again:=public.k53_start_or_resume_school_test_session('70000000-0000-4000-8000-000000000001','60000000-0000-4000-8000-000000000001');
+ v_b:=public.k53_start_or_resume_school_test_session('70000000-0000-4000-8000-000000000002','60000000-0000-4000-8000-000000000001');
+ if v_a<>v_a_again then raise exception 'FAIL: school start-or-resume created duplicate session'; end if;
+ if v_a=v_b or v_a=v_personal or v_b=v_personal then
+   raise exception 'FAIL: personal and school session scopes were mixed';
+ end if;
+ if (select school_id from public.test_sessions where id=v_a)<>'70000000-0000-4000-8000-000000000001'
+   or (select school_id from public.test_sessions where id=v_b)<>'70000000-0000-4000-8000-000000000002' then
+   raise exception 'FAIL: school session assigned to wrong tenant';
+ end if;
+end;
+$block$;
+
+-- Authenticated callers can use the narrow RPC but cannot read the draft table directly.
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true);
+set role authenticated;
+do $block$
+declare v_failed boolean:=false; v_drafts jsonb;
+begin
+ v_drafts:=public.k53_get_test_answer_drafts((select id from m1_session));
+ if jsonb_array_length(v_drafts)<>1 then raise exception 'FAIL: authenticated draft RPC failed'; end if;
+ begin
+   execute 'select count(*) from public.test_session_answer_drafts';
+ exception when insufficient_privilege then
+   v_failed:=true;
+ end;
+ if not v_failed then raise exception 'FAIL: authenticated role has direct draft-table access'; end if;
+end;
+$block$;
+reset role;
+
 -- Another learner cannot save or retrieve the first learner's session drafts.
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',true);
 do $block$
