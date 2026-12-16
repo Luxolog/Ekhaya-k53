@@ -289,6 +289,17 @@ test("editing an existing question retains editable wording and opens its image 
   assert.ok(manager.includes("onClick={()=>openMedia(editingQuestion)}"));
 });
 
+test("question illustrations can be attached to individual answer options", async () => {
+  const migration = await read("supabase/migrations/20261216185000_k53_option_level_question_media.sql");
+  const admin = await read("src/ContentManager.jsx");
+  const learner = await read("src/LearnerPortal.jsx");
+  assert.ok(migration.includes("question_media_question_option_fkey"));
+  assert.ok(admin.includes("option_id:mediaOptionId||null"));
+  assert.ok(admin.includes("Attach image to<select"));
+  assert.ok(learner.includes("option-illustrations"));
+  assert.ok(learner.includes("question_media!question_media_question_option_fkey"));
+});
+
 test("learner assessments show one question at a time with image media and explicit next navigation", async () => {
   const learner = await read("src/LearnerPortal.jsx");
   assert.ok(learner.includes("currentQuestionIndex"));
