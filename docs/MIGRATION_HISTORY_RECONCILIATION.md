@@ -331,3 +331,17 @@ The Supabase connector exposes development-branch creation, but that operation c
 - **Completed:** targeted semantic comparison of the final three RPCs; all 12 RPCs now have a documented comparison outcome.
 - **Still blocking M0 sign-off:** four confirmed live-vs-branch material RPC drifts; 15 pending branch migrations; live 1–70 and option-media contracts not yet installed; unmatched historical live migration record; controlled migration replay not yet performed; deployed Edge Function wildcard-CORS drift; branch protection remains disabled.
 - No live database writes, Auth configuration changes, Edge Function deployments, Supabase development-branch creation, or application deployments were performed.
+
+
+## 2026-12-16 follow-up: no-cost migration review and option-media cleanup risk
+
+- Confirmed the existing `.github/workflows/ci.yml` runs Node tests, the Vite build, and Edge Function type-checks, but does not provision PostgreSQL/Supabase or replay migrations. The workflow has no database service container. The repository has no `supabase/config.toml` at the active branch path. Therefore the existing green CI result cannot be represented as a database migration replay.
+- Supabase development-branch creation was not used because the quoted branch compute price is US$0.01344/hour (approximately US$9.87 for 30 days if continuously running). No branch was created and no charge was incurred.
+- Source review reconfirmed the ordered option-count chain: the 16:00 release migration temporarily uses four-option checks; the 18:40 migration supersedes those authoring/content-publication checks with 2–6 sequential A–F options; the 19:00 migration supersedes the test-template create/publish functions with the agreed 1–70 inclusive question range while retaining 2–6 option validation.
+- **New cleanup risk identified:** the 18:40 question-edit RPC deletes obsolete `question_options`. The 18:50 migration makes option-level `question_media` rows cascade-delete when their option is deleted. The current `ContentManager.jsx` explicitly removes the corresponding Storage object only in its manual `deleteMedia` path; the edit-save path calls the question-update RPC and does not first capture/remove Storage objects belonging to deleted options. Consequently, editing a question to remove an option that has an attached image can delete its media metadata while leaving the object in the private `k53-content` Storage bucket. This is an orphaned-object cleanup gap, not an access-control bypass. It needs a safe post-success cleanup implementation and regression test before release.
+- The authoring UI still exposes the requested question-level image checkbox and opens the image manager immediately after saving the question. The manager supports whole-question or per-option attachment, multiple JPG/PNG/WebP files, and a 10 MB per-file limit. Manual answer selection is single-choice in the UI and the authoring RPC validates one correct answer.
+- No code, database, Auth, Edge Function, or deployment changes were made in this review step. The Storage cleanup issue is recorded for a branch-only fix; all live changes remain behind explicit approval.
+
+### Updated no-cost M0 disposition
+
+The no-cost review route remains viable for source review, frontend regression tests, and CI. It does not currently provide a disposable PostgreSQL migration replay. M0 remains open. In addition to the previously listed blockers, resolve the option-media Storage orphan risk and add a regression test before declaring the media migration release-ready.
