@@ -310,3 +310,24 @@ Regression coverage has been expanded and the live database has been tested read
 
 
 - GitHub Actions on regression-test commit `aefabcc1d4d7b715d4cb878b1d898b330be39b56` completed successfully: Node tests, Vite production build, Edge Function type-check, and Ekhaya Security Scanning all passed. The docs-only follow-up and historical test-title clarification are committed after that successful code/test run.
+
+
+## 2026-12-16 follow-up: final semantic comparison of remaining RPCs
+
+The final three live RPCs previously marked for targeted semantic comparison have now been checked against their migration definitions:
+
+- `k53_admin_create_question`: **semantic match** with `20261215175528_k53_content_authoring_rpcs.sql`. Both enforce platform-admin authorization, draft/review content version, active category, 2–6 non-empty uniquely labelled options, exactly one correct option, and create the corresponding private answer-key rows. Differences are formatting and statement layout only.
+- `k53_start_test_session`: **semantic match** with `20261215175412_k53_test_session_rpc.sql`. Both require an authenticated learner, a published template and content version, at least one approved question, lock/create the learner entitlement as needed, enforce free/Premium/Premium Plus allowances, and create a session using the template duration. Differences are formatting and statement layout only.
+- `k53_submit_test`: **semantic match** with the later integrity migration `20261215184016_k53_submission_answer_integrity.sql`, not the earlier initial implementation. Both enforce exactly one answer entry per question (grouping by question ID), reject answers outside the test, score using the private answer key, consume entitlement, record the submission/usage/audit event, and make repeat submission idempotent. The live function also matches the later migration's expired-session handling: it raises on expiry without attempting an update that would be rolled back with the exception.
+
+This closes the targeted semantic-diff task for all 12 inspected RPCs. The remaining seven mismatches are the four confirmed material drifts already listed above plus three other functions whose source bodies differ and still require migration-chain/source-history reconciliation; no further claim of equivalence is made for those.
+
+### Controlled database replay constraint
+
+The Supabase connector exposes development-branch creation, but that operation can incur hourly compute and other usage charges. No disposable Supabase branch has been created because the user has not approved a quoted cost. No migrations were applied to the live project. A local PostgreSQL/Supabase-compatible replay remains the no-billing alternative if the project’s existing development tooling/runtime can provide it; otherwise a cost-confirmed Supabase development branch is required.
+
+### Updated M0 position
+
+- **Completed:** targeted semantic comparison of the final three RPCs; all 12 RPCs now have a documented comparison outcome.
+- **Still blocking M0 sign-off:** four confirmed live-vs-branch material RPC drifts; 15 pending branch migrations; live 1–70 and option-media contracts not yet installed; unmatched historical live migration record; controlled migration replay not yet performed; deployed Edge Function wildcard-CORS drift; branch protection remains disabled.
+- No live database writes, Auth configuration changes, Edge Function deployments, Supabase development-branch creation, or application deployments were performed.
