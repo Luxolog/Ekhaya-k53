@@ -169,3 +169,28 @@ The live catalogue now shows the corresponding split admin policies on all seven
 ### Updated M0 disposition
 
 The policy-hardening alias is no longer an open effect-level mismatch. The live-only `restrict_platform_owner_bootstrap` source/effect still requires authoritative recovery, and the full per-function source comparison and migration-ledger repair plan remain outstanding. The 14 later branch migrations remain pending review; school membership and instructor-assessment hardening are confirmed security fixes not yet applied. No database changes, ledger changes, Auth changes, imports, function deployments or application deployments were made.
+
+
+## 2026-12-16 follow-up: M0 branch verification after practice-test range correction
+
+- Branch HEAD: `a51952351017d9cb0e20bc18f346284e9bd9b2fd`.
+- K53 CI run `49739740488` completed successfully. The Edge Functions type-check and build/test jobs both passed.
+- Ekhaya Security Scanning run `49739740322` completed successfully.
+- The branch now includes `20261216190000_k53_test_template_question_count_range.sql`, which replaces the exact-70 test-template create/publish gates with a 1–70 inclusive range. It preserves administrator authorization, duplicate rejection, approved question checks, category/version matching, 2–6 sequential options, and one verified answer key.
+- The question-authoring image selector is now a checkbox; selecting it retains the existing immediate post-save image attachment panel.
+- The migration is committed to the branch only. It has not been applied to Supabase.
+- Live migration ledger recheck still reports 16 records. The new range migration and the existing later branch migrations remain unapplied.
+- Live security advisor still reports leaked-password protection disabled, 12 authenticated-executable SECURITY DEFINER functions (reviewed application RPC allowlist; do not blanket revoke), and the private answer-key table with RLS and no direct policies (intentional mediated access).
+- Repository code search found no source file named `restrict_platform_owner_bootstrap`. Its original SQL/effect has not yet been recovered from an authoritative deployment artifact or backup.
+
+### M0 disposition
+
+M0 remains open. The successful CI and security scan establish branch validation, not live database readiness. The following are still required before M0 can be declared complete:
+
+1. Recover authoritative evidence for the live-only `restrict_platform_owner_bootstrap` migration.
+2. Complete per-function live-definition/grant comparison against the foundation source migrations.
+3. Review the 15 pending branch migrations in dependency order and prepare a separately reviewed database approval package.
+4. Resolve the live school-membership and instructor assessment-scope policy gaps through an approved migration plan.
+5. Keep Auth configuration changes, migration application, Edge Function deployment, and application deployment behind their separate explicit approvals.
+
+No live database write, migration-ledger repair, Auth setting change, Edge Function deployment, preview deployment, or production deployment was performed in this follow-up.
