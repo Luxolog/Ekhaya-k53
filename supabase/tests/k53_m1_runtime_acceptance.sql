@@ -40,12 +40,9 @@ values ('60000000-0000-4000-8000-000000000001','40000000-0000-4000-8000-00000000
 
 -- The auth.users trigger creates a default entitlement row; update that
 -- synthetic fixture rather than inserting a duplicate primary key.
-insert into public.learner_entitlements(user_id,plan_code,free_tests_granted,free_tests_used)
-values ('10000000-0000-4000-8000-000000000001','free',3,0)
-on conflict (user_id) do update
-set plan_code=excluded.plan_code,
-    free_tests_granted=excluded.free_tests_granted,
-    free_tests_used=excluded.free_tests_used;
+update public.learner_entitlements
+set plan_code='free',free_tests_granted=3,free_tests_used=0
+where user_id='10000000-0000-4000-8000-000000000001';
 
 -- Start-or-resume must return the same active session on repeated calls.
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true);
