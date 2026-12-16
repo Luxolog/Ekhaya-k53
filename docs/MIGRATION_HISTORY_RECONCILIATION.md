@@ -480,3 +480,45 @@ Added a Node regression assertion that ensures these database acceptance contrac
 - Historical migration: unresolved.
 - Live database and production: untouched.
 - Do not use the remote project as a replay target and do not apply migrations to live as a substitute for M0.2.
+
+
+## 2026-12-16 follow-up: authoritative source search and free PostgreSQL harness
+
+### Search for the live-only migration source
+
+The exact migration identifier and filename variants were searched again across:
+- All branches of `Luxolog/Ekhaya-k53` (`main`, `feature/coki-admin-learner-access`, and `foundation/supabase-central-k53`).
+- Repository commit history by the exact expected path.
+- GitHub code search for `restrict_platform_owner_bootstrap`, `20261215175029`, `platform_owner_bootstrap`, and related terms.
+- The related `Luxolog/inganathi-k53` and `Luxolog/coki-driving-school` repositories.
+- GitHub Actions artifacts already available in the repository.
+
+**Result: original SQL not recovered.** No replacement migration was created. The live ledger remains unchanged. The exact effect of this live-only migration remains unknown and must be obtained from an authoritative developer checkout, backup, database source bundle, or deployment archive.
+
+### Free isolated PostgreSQL test environment established
+
+To avoid a paid Supabase development branch, CI now provisions a disposable PostgreSQL 15 service container. The harness:
+- Creates synthetic `auth` and `storage` schemas and the minimum test roles/functions required by repository SQL.
+- Applies every SQL migration file present in this branch in version order.
+- Runs `supabase/tests/k53_database_contracts.sql`.
+- Uses only the temporary GitHub Actions database; it does not connect to the live Supabase project.
+- Explicitly omits the unrecovered live-only migration. A test-only stub is provided for the legacy `public.rls_auto_enable()` ACL dependency, and pgcrypto lookup is shimmed to mirror the Supabase extension schema.
+
+At commit `90b5034121d0a6d9a607ce51fa031698603ac964`:
+- K53 CI run `49766193751`: **success**, including the disposable PostgreSQL migration replay and database contract job.
+- Ekhaya Security Scanning run `49766193768`: **success**.
+
+### What this proves — and what it does not
+
+This is a meaningful improvement: all checked-in migration SQL now replays successfully on PostgreSQL 15 with the documented Supabase compatibility stubs, and the database contract assertions pass.
+
+It does **not** prove:
+- Production migration-history parity or equivalence to Supabase Auth/Storage internals.
+- The missing `restrict_platform_owner_bootstrap` effect.
+- Full RLS behaviour under actual authenticated JWT contexts.
+- Multi-learner/school concurrency, end-to-end assessment submission, or browser refresh recovery.
+- Production readiness.
+
+### Updated disposition
+
+The repository now has a free, repeatable PostgreSQL CI replay path. M1 can advance to synthetic database runtime tests on that harness. M0 production reconciliation remains blocked until the missing historical migration is recovered and its effect is independently verified. No live migration, Auth setting, deployment, or paid infrastructure was changed.
