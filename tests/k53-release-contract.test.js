@@ -402,3 +402,16 @@ test("learner result is retained for safe review retry when review retrieval fai
   assert.ok(learner.includes("Select Finish and submit again"));
   assert.ok(learner.includes("setSessionId(null);setActiveTest(null);refresh()"));
 });
+
+
+test("K53 submission requires a complete unique question set and exactly one answer key", async () => {
+  const migration = await read("supabase/migrations/20261216202000_k53_submission_integrity_hardening.sql");
+  assert.ok(migration.includes("p_answers is null or jsonb_typeof(p_answers) <> 'array'"));
+  assert.ok(migration.includes("count(distinct (item->>'question_id')::uuid)"));
+  assert.ok(migration.includes("Submitted answers must match every question in this test exactly once"));
+  assert.ok(migration.includes(") <> 1"));
+  assert.ok(migration.includes("Every answer must contain valid question and option identifiers"));
+  assert.ok(migration.includes("k53_submit_test"));
+  assert.ok(!migration.includes("p_score"));
+  assert.ok(!migration.includes("p_correct"));
+});
