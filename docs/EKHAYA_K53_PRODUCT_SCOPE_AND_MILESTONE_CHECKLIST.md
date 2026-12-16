@@ -436,3 +436,14 @@ A milestone is complete only when its exit criteria are met and evidence is reco
 **Longer objective:** onboard additional schools using the same tenant model, verify cross-tenant isolation and role permissions, expand the verified question bank, complete formal mock examinations, and prepare commercial release.
 
 This document is the canonical Milestone-by-Milestone Execution Master Plan for Ekhaya K53. It combines product scope, capability acceptance criteria, execution order, milestone checklists and evidence tracking. Update this same document after every milestone; do not create competing plans or conflicting scope lists.
+
+
+## 2026-12-16 M0 follow-up — live policy reconciliation
+
+- Confirmed directly from live `pg_policies`: school membership updates still use broad manager/platform-admin predicates and do not enforce the branch's self-role-change / owner-role protections.
+- Confirmed directly from live `pg_policies`: instructor visibility on test sessions and answers remains school-wide via `private.has_school_role(... instructor ...)`; the branch migration's explicit learner-assignment check is not live.
+- Confirmed the branch migrations `20261216181000_k53_school_membership_role_hardening.sql` and `20261216183000_k53_instructor_assessment_scope_hardening.sql` address these exact gaps. Both remain unapplied; approval is required before any live DDL.
+- Security advisor recheck: 12 authenticated-executable SECURITY DEFINER functions (review individually; no blanket revoke), leaked-password protection disabled (owner review required), and private answer-key RLS/no-policy finding (intentional mediated access).
+- Push CI and security scan both passed on commit `3b48a5ac6403cfb88fb71ea8a2d2dab2780c35fe` (runs `49735108375`, `49735108379`). This is commit-specific evidence only.
+- M0 remains blocked by unresolved authoritative source/effect for live-only `restrict_platform_owner_bootstrap` and incomplete object-by-object comparison of the 15 foundation migrations. Do not run `supabase db push`.
+- No live schema, migration history, Auth configuration, content, Edge Functions, or deployments changed.
