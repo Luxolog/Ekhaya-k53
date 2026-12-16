@@ -56,7 +56,7 @@ create extension if not exists pgcrypto with schema extensions;
 -- can be exercised; it is not installed as a trigger and is not production SQL.
 create or replace function public.rls_auto_enable()
 returns trigger language plpgsql
-as $ begin return new; end $;
+as $function$ begin return new; end $function$;
 SQL
 
 # The missing live-only bootstrap migration is deliberately not included.
