@@ -210,3 +210,19 @@ No live database write, migration-ledger repair, Auth setting change, Edge Funct
 ### Updated M0 disposition
 
 M0 remains open. Latest CI and security scanning pass on the documentation HEAD, but live database readiness is not established. Outstanding items remain: authoritative recovery of `restrict_platform_owner_bootstrap`; full per-function source comparison; ordered review and approval packaging for all 15 pending migrations; and explicit approval before any live migration, Auth configuration, Edge Function or application deployment. No database or deployment changes were made.
+
+
+## 2026-12-16 follow-up: repository migration version alignment (M0.1)
+
+- Commit: `facc27a9bd64d081a5495555d08babefaa74b0da`.
+- Reconciled the 15 foundation-era migration filenames to the exact version identifiers already present in the live Supabase migration ledger. The migration SQL blobs were reused unchanged (same Git blob SHA); this was a filename/version alignment only.
+- The policy-hardening source file is mapped to live version `20261215175005` (`k53_rls_policy_lint_cleanup`) based on the previously documented effect-level policy and function ACL match. This remains effect-verified, not byte-verified.
+- The live-only record `20261215175029` (`restrict_platform_owner_bootstrap`) was deliberately not given a fabricated local migration or guessed no-op. Its authoritative source remains missing and must be recovered or formally resolved before a migration push is considered safe.
+- The 15 live migration versions now have matching local foundation migration version prefixes. The extra live-only record remains an explicit mismatch. The 15 later branch migrations remain pending; none was applied.
+- Verification confirmed the newly versioned foundation file is present and its former filename is absent. The live Supabase migration ledger remains unchanged at 16 records.
+- GitHub Actions triggered on this alignment commit: K53 CI run `49740972221` was still in progress at the time of this note; Ekhaya Security Scanning run `49740972365` completed successfully.
+- No Supabase SQL, migration ledger, Auth configuration, Edge Function or application deployment was changed.
+
+### M0.1 disposition
+
+Repository-side version alignment is complete for the 15 evidenced mappings. This is not permission to run `supabase db push`: the unmatched live-only version `20261215175029`, outstanding function-body verification, and pending migration review must be resolved first. The 1–70 question migration remains pending and is not enforced in the live database yet.
