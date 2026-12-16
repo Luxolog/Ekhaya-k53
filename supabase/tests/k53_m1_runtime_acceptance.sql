@@ -5,7 +5,8 @@ begin;
 insert into auth.users(id,email,raw_user_meta_data)
 values
  ('10000000-0000-4000-8000-000000000001','m1-learner@example.invalid','{"full_name":"Synthetic M1 Learner"}'::jsonb),
- ('10000000-0000-4000-8000-000000000002','m1-other@example.invalid','{"full_name":"Synthetic Other Learner"}'::jsonb);
+ ('10000000-0000-4000-8000-000000000002','m1-owner@example.invalid','{"full_name":"Synthetic School Owner"}'::jsonb),
+ ('10000000-0000-4000-8000-000000000003','m1-school-b-learner@example.invalid','{"full_name":"Synthetic School B Learner"}'::jsonb);
 
 insert into public.content_categories(id,code,name)
 values ('20000000-0000-4000-8000-000000000001','M1-SYNTH','Synthetic M1 Category');
@@ -153,23 +154,31 @@ $block$;
 -- School-specific starts must remain isolated from personal and other-school sessions.
 insert into public.schools(id,name,slug,status,owner_user_id)
 values
- ('70000000-0000-4000-8000-000000000001','Synthetic School A','m1-synthetic-a','active','10000000-0000-4000-8000-000000000001'),
- ('70000000-0000-4000-8000-000000000002','Synthetic School B','m1-synthetic-b','active','10000000-0000-4000-8000-000000000001');
+ ('70000000-0000-4000-8000-000000000001','Synthetic School A','m1-synthetic-a','active','10000000-0000-4000-8000-000000000002'),
+ ('70000000-0000-4000-8000-000000000002','Synthetic School B','m1-synthetic-b','active','10000000-0000-4000-8000-000000000002');
 insert into public.school_memberships(school_id,user_id,role,status)
 values
  ('70000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000001','learner','active'),
- ('70000000-0000-4000-8000-000000000002','10000000-0000-4000-8000-000000000001','learner','active');
+ ('70000000-0000-4000-8000-000000000002','10000000-0000-4000-8000-000000000003','learner','active');
 insert into public.school_test_templates(school_id,test_template_id,assigned_by)
 values
- ('70000000-0000-4000-8000-000000000001','60000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000001'),
- ('70000000-0000-4000-8000-000000000002','60000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000001');
+ ('70000000-0000-4000-8000-000000000001','60000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000002'),
+ ('70000000-0000-4000-8000-000000000002','60000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000002');
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true);
 do $block$
-declare v_a uuid; v_a_again uuid; v_b uuid; v_personal uuid;
+declare v_a uuid; v_a_again uuid; v_b uuid; v_personal uuid; v_denied boolean:=false;
 begin
  v_personal:=public.k53_start_or_resume_test_session('60000000-0000-4000-8000-000000000001');
  v_a:=public.k53_start_or_resume_school_test_session('70000000-0000-4000-8000-000000000001','60000000-0000-4000-8000-000000000001');
  v_a_again:=public.k53_start_or_resume_school_test_session('70000000-0000-4000-8000-000000000001','60000000-0000-4000-8000-000000000001');
+ begin
+   perform public.k53_start_or_resume_school_test_session('70000000-0000-4000-8000-000000000002','60000000-0000-4000-8000-000000000001');
+ exception when others then
+   if sqlerrm not ilike '%active learner membership%' then raise; end if;
+   v_denied:=true;
+ end;
+ if not v_denied then raise exception 'FAIL: learner A accessed school B assessment'; end if;
+ perform set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000003',true);
  v_b:=public.k53_start_or_resume_school_test_session('70000000-0000-4000-8000-000000000002','60000000-0000-4000-8000-000000000001');
  if v_a<>v_a_again then raise exception 'FAIL: school start-or-resume created duplicate session'; end if;
  if v_a=v_b or v_a=v_personal or v_b=v_personal then
@@ -179,6 +188,7 @@ begin
    or (select school_id from public.test_sessions where id=v_b)<>'70000000-0000-4000-8000-000000000002' then
    raise exception 'FAIL: school session assigned to wrong tenant';
  end if;
+ perform set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true);
 end;
 $block$;
 
@@ -191,25 +201,32 @@ select public.k53_save_test_answer_draft(
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true);
 set role authenticated;
 do $block$
-declare v_failed boolean:=false; v_drafts jsonb; v_session uuid;
+declare v_failed boolean:=false; v_drafts jsonb; v_session uuid; v_other_school_sessions integer;
 begin
  select id into v_session from public.test_sessions
  where school_id='70000000-0000-4000-8000-000000000001' and status='in_progress'
  order by created_at desc limit 1;
  v_drafts:=public.k53_get_test_answer_drafts(v_session);
  if jsonb_array_length(v_drafts)<>1 then raise exception 'FAIL: authenticated draft RPC failed'; end if;
+ select count(*) into v_other_school_sessions from public.test_sessions
+ where school_id='70000000-0000-4000-8000-000000000002';
+ if v_other_school_sessions<>0 then raise exception 'FAIL: learner A can read school B sessions through RLS'; end if;
  begin
    execute 'select count(*) from public.test_session_answer_drafts';
  exception when insufficient_privilege then
    v_failed:=true;
  end;
  if not v_failed then raise exception 'FAIL: authenticated role has direct draft-table access'; end if;
+ perform set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000003',true);
+ select count(*) into v_other_school_sessions from public.test_sessions
+ where school_id='70000000-0000-4000-8000-000000000001';
+ if v_other_school_sessions<>0 then raise exception 'FAIL: learner B can read school A sessions through RLS'; end if;
 end;
 $block$;
 reset role;
 
 -- Another learner cannot save or retrieve the first learner's session drafts.
-select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',true);
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000003',true);
 do $block$
 declare v_session uuid; v_failed boolean:=false;
 begin
