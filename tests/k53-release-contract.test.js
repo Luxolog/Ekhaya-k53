@@ -443,3 +443,22 @@ test("learner start actions reuse an active session within the correct school sc
   assert.ok(learner.includes("k53_start_or_resume_test_session"));
   assert.ok(learner.includes("k53_start_or_resume_school_test_session"));
 });
+
+
+test("K53 submission must match saved drafts and persist expiry without exception rollback", async () => {
+  const migration = await read("supabase/migrations/20261216220000_k53_submission_uses_saved_drafts_and_persists_expiry.sql");
+  assert.ok(migration.includes("test_session_answer_drafts"));
+  assert.ok(migration.includes("Submitted answers must match the saved answer drafts exactly"));
+  assert.ok(migration.includes("return jsonb_build_object('session_id',p_session_id,'expired',true)"));
+  assert.ok(!migration.includes("update public.test_sessions set status='expired' where id=p_session_id;\\n    raise exception"));
+});
+
+test("learner cannot submit while an answer save is pending and resumes with saved drafts", async () => {
+  const learner = await read("src/LearnerPortal.jsx");
+  assert.ok(learner.includes("const [savingAnswer,setSavingAnswer]=useState(false)"));
+  assert.ok(learner.includes("disabled={remaining<=0||savingAnswer}"));
+  assert.ok(learner.includes("disabled={submitting||savingAnswer||remaining<=0||answered!==orderedQuestions.length}"));
+  assert.ok(learner.includes("const {data:drafts,error:draftError}=await client.rpc('k53_get_test_answer_drafts',{p_session_id:data})"));
+  assert.ok(learner.includes("setAnswers(restored)"));
+  assert.ok(learner.includes("if(data?.expired)"));
+});
