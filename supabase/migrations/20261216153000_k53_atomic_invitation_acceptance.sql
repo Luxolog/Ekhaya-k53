@@ -1,3 +1,5 @@
+begin;
+
 -- Atomic, single-use acceptance of school invitations.
 -- This RPC is callable only by service_role; the Edge Function validates the caller's JWT first.
 create or replace function public.k53_accept_school_invitation(
@@ -73,3 +75,5 @@ $$;
 
 revoke all on function public.k53_accept_school_invitation(text,uuid,text) from public, anon, authenticated;
 grant execute on function public.k53_accept_school_invitation(text,uuid,text) to service_role;
+
+commit;
