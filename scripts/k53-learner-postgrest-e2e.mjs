@@ -42,7 +42,8 @@ const accessToken = signingInput + "." + signature;
 const corsHeaders = {
   "access-control-allow-origin": "*",
   "access-control-allow-methods": "GET,HEAD,POST,PATCH,DELETE,OPTIONS",
-  "access-control-allow-headers": "apikey,authorization,content-type,x-client-info,prefer,accept,accept-profile,content-profile,range"
+  "access-control-allow-headers": "apikey,authorization,content-type,x-client-info,prefer,accept,accept-profile,content-profile,range",
+  "access-control-expose-headers": "content-range,preference-applied"
 };
 
 const server = spawn(process.execPath, ["node_modules/vite/bin/vite.js", "--host", "127.0.0.1"], {
@@ -73,6 +74,7 @@ try {
   let draftReads = 0;
   let submitCalls = 0;
   let answerKeyLeak = false;
+  const payloadChecks = [];
 
   await page.route("**/auth/v1/**", async route => {
     const request = route.request();
@@ -134,13 +136,12 @@ try {
     if (url.includes("/rpc/k53_get_test_answer_drafts")) draftReads++;
     if (url.includes("/rpc/k53_submit_test")) submitCalls++;
   });
-  page.on("response", async response => {
+  page.on("response", response => {
     if (response.url().includes("/rest/v1/test_templates") ||
         response.url().includes("/rpc/k53_get_test_answer_drafts")) {
-      try {
-        const body = await response.text();
+      payloadChecks.push(response.text().then(body => {
         if (/"is_correct"|"answer_key"/i.test(body)) answerKeyLeak = true;
-      } catch {}
+      }).catch(() => {}));
     }
   });
 
@@ -188,6 +189,7 @@ try {
   assert.equal(saveCalls, 1, "answer draft should be saved once");
   assert.ok(draftReads >= 2, "draft RPC should run at start and after refresh");
   assert.equal(submitCalls, 1, "one browser submission should create one server submission");
+  await Promise.all(payloadChecks);
   assert.equal(answerKeyLeak, false, "answer-key metadata must not appear in learner test/draft responses");
 
   const screenshotPath = path.join(process.env.RUNNER_TEMP || "/tmp", "k53-learner-postgrest-e2e.png");
