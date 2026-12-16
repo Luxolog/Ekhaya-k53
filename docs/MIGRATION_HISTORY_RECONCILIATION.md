@@ -345,3 +345,86 @@ The Supabase connector exposes development-branch creation, but that operation c
 ### Updated no-cost M0 disposition
 
 The no-cost review route remains viable for source review, frontend regression tests, and CI. It does not currently provide a disposable PostgreSQL migration replay. M0 remains open. In addition to the previously listed blockers, resolve the option-media Storage orphan risk and add a regression test before declaring the media migration release-ready.
+
+
+## 2026-12-16 M0 execution: option-media cleanup, migration security review, history search and local replay
+
+### Execution baseline and branch changes
+
+- Branch before execution: `foundation/supabase-central-k53` at `53be1290cc37bbeef9a2122ac8e85cbcfbf9efd3`.
+- The branch was rechecked before changes. No alternate branch or repository was created.
+- Option-media cleanup implementation commits:
+  - `c363ca1b8a96e2130a9ab239a68e41a46fe9d575` — cleanup helper.
+  - `09c44629d13072927cb6c6d1b80a3fa69493fd45` — regression coverage.
+  - `9c0a5e9dbe03a92a51b8f2c721fbf8b6fe99ecab` — editor integration.
+  - `7ff34dbdabd63225a09668989725e5490aa238f7` — retry-queue runtime compatibility correction.
+- Local replay tooling commits:
+  - `3adf27e48e8c1bf4a2700318b0c40e9b41a4ab3e` — minimal local Supabase CLI configuration.
+  - `2e9a7b266d7c84d008e93bf0446458bb06b071b5` — disposable local replay script.
+- No live Supabase SQL, migration ledger, Auth settings, Edge Function, environment variable, domain, DNS, or deployment was changed.
+
+### Task One — option-image Storage cleanup
+
+- The edit path now reads the current option IDs/keys and the option-level `question_media` records before calling `k53_admin_update_question`.
+- It computes a cleanup plan only for images belonging to option keys removed from the submitted 2–6 option set. It validates every candidate path against the exact `questions/<question-id>/` prefix and rejects traversal/cross-question paths.
+- The database RPC is called before any Storage deletion. If the RPC fails, cleanup is never invoked.
+- The update RPC uses `ON CONFLICT(question_id,option_key) DO UPDATE`, so retained option rows retain their IDs; the media FK remains attached when wording changes or when an option remains.
+- Whole-question media (`option_id IS NULL`) is not included in cleanup.
+- Storage removals are per-object and idempotent. Failed paths are queued in browser storage (with an in-memory fallback for runtimes without browser storage), displayed in the Images panel, and can be retried explicitly. The UI does not report complete cleanup when a deletion fails.
+- Added `src/k53OptionMediaCleanup.js` and `tests/k53-option-media-cleanup.test.js`; integrated cleanup and retry into `src/ContentManager.jsx`.
+- Regression scenarios cover removed-option deletion, retained option/wording preservation, whole-question image preservation, no deletion on failed update, retry after Storage failure, repeat cleanup, six-to-two edits, and cross-question path rejection.
+- This remains a client-controlled Storage deletion using the authenticated Supabase client; no service-role key was added to browser code. The retry queue is browser-local rather than a central server queue, so a user who clears browser storage or switches devices may need a future server-side cleanup queue. This is a known operational limitation, not a reason to widen Storage privileges.
+
+### Task Two — source-level review of all 15 pending migrations
+
+The complete migration sources were fetched from the current branch and reviewed for ordering, transaction boundaries, schema dependencies, RLS, grants, SECURITY DEFINER/search_path, tenant boundaries, invitation handling, cascade behaviour, and later function supersession. The classifications below are source-review outcomes only; none is a database replay result.
+
+| Migration | Review | Findings / release conditions |
+|---|---|---|
+| `20261216090000_k53_school_white_label.sql` | PASS WITH CONDITIONS | Transactional. School-domain RLS is manager/platform-admin scoped; public lookup exposes only active-school branding for verified domains. Public branding bucket permits PNG/JPEG/WebP only; upload/update/delete are school-folder scoped. Verify policies against live Storage policy inventory during replay. |
+| `20261216093000_k53_school_test_assignments.sql` | PASS WITH CONDITIONS | Transactional. Assignment reads and learner access check active school membership and assigned test state; SECURITY DEFINER functions pin empty search_path and check authenticated school/learner context. Requires cross-school replay tests. |
+| `20261216110000_k53_instructor_learner_assignments.sql` | PASS WITH CONDITIONS | Transactional. Assignment table has school/instructor/learner uniqueness and active-role membership checks. Instructor reads are assignment-scoped; school managers/platform admins retain school-wide access. Validate RLS policy composition against all pre-existing permissive policies and test cross-school/unassigned learner reads. |
+| `20261216130000_k53_school_email_identity.sql` | PASS WITH CONDITIONS | Transactional. No SMTP/API credentials are stored. Authenticated column grants prevent direct writes to verification token, verification timestamp and provider status; sender-domain change resets verification. Validate Edge Function verification flow in replay. |
+| `20261216150000_k53_school_invitations.sql` | PASS WITH CONDITIONS | Transactional. RLS is enabled; authenticated users receive read-only access subject to school-manager/platform-admin policy; direct table writes are revoked. Pending school/email duplicates are prevented by a partial unique index. Token-hash generation and inviter authority are enforced in the invitation Edge Function, which must be deployed only after separate approval. |
+| `20261216153000_k53_atomic_invitation_acceptance.sql` | PASS WITH CONDITIONS | Transactional and row-locks the invitation before acceptance; checks token-hash shape, confirmed auth email identity, expiry, active school, and existing membership; membership insert and acceptance update are atomic. EXECUTE is revoked from public/anon/authenticated and granted only to service_role. The initial function search_path is subsequently hardened by the next migration. |
+| `20261216160000_k53_test_template_release_hardening.sql` | PASS WITH CONDITIONS | Transactional; administrator checks, empty search_path, revokes and authenticated grants are present. Its original exact-70 template boundary is intentionally superseded by `20261216190000`; its content publishing checks are further superseded by the 2–6 option migration. |
+| `20261216170000_k53_invitation_rpc_search_path.sql` | PASS | Pins the service-role-only invitation RPC to an empty search_path after all objects in its body are schema-qualified. It must remain after the invitation acceptance definition in migration order. |
+| `20261216180000_k53_imported_question_drafts.sql` | PASS WITH CONDITIONS | SECURITY DEFINER function uses empty search_path and platform-admin authorization; imports remain drafts and do not auto-approve. Its original fixed-four-option validation is intentionally superseded by `20261216184000`. |
+| `20261216181000_k53_school_membership_role_hardening.sql` | PASS WITH CONDITIONS | Restricts authenticated school updates to profile/branding/contact columns; school status is platform-admin RPC only. Membership UPDATE grants are column-limited and manager policy blocks self-role changes and school-owner promotion. Confirm no other permissive UPDATE policy remains OR-combined with this policy in the replayed baseline; exercise manager self-promotion and owner-target cases. |
+| `20261216182000_k53_admin_update_question_answer_key_upsert.sql` | PASS WITH CONDITIONS | SECURITY DEFINER, empty search_path, platform-admin check and authenticated-only execute grant are present. It adds/upserts verified answer keys for imported drafts. Its exact-four-option function body is intentionally superseded by `20261216184000`. |
+| `20261216183000_k53_instructor_assessment_scope_hardening.sql` | PASS WITH CONDITIONS | Replaces session and answer SELECT policies so instructors require an explicit school/instructor/learner assignment; learner self-access, school-manager and platform-admin access remain. Must be tested with assigned, unassigned and cross-school fixtures. |
+| `20261216184000_k53_variable_question_option_counts.sql` | PASS WITH CONDITIONS | Transactional. Replaces exact-four checks with 2–6 sequential A–F options, one correct answer, non-empty option text, and platform-admin/empty-search_path controls. The update RPC preserves existing option IDs by option-key upsert and cascades only removed option rows. Option-media Storage cleanup is implemented in the editor; run DB replay and Storage integration tests before release. |
+| `20261216185000_k53_option_level_question_media.sql` | PASS WITH CONDITIONS | Adds nullable option_id and composite FK `(question_id,option_id)` to `question_options(question_id,id)` with ON DELETE CASCADE. Whole-question media remains valid. Cascade removes metadata, not Storage objects; Task One now handles the client edit path. Confirm the existing private bucket policies continue to restrict object reads/writes. |
+| `20261216190000_k53_test_template_question_count_range.sql` | PASS WITH CONDITIONS | Final template create/publish override enforces 1–70 inclusive, validates approved questions, version/category consistency, 2–6 sequential options, exactly one answer key, and publishable status. It is the final override after the earlier release migration. Database replay remains outstanding. |
+
+#### Security review conclusions
+
+- No migration in the pending chain intentionally grants broad public/anon access to private learner, answer-key, membership or invitation data.
+- SECURITY DEFINER functions inspected use an empty search_path in their final migration definition; invitation acceptance is corrected by the later 17:00 migration.
+- Do not apply migrations out of order: 17:00 depends on 15:30; 18:40 supersedes earlier exact-four option definitions; 18:50 depends on the option composite unique key; 19:00 is the final 1–70 template definition.
+- The source review did not execute RLS or privilege-escalation probes against PostgreSQL. Membership manager policy composition, assigned/unassigned instructor access, invitation replay/revocation, and school isolation remain runtime acceptance tests.
+- The previously documented four material live-vs-branch RPC drifts remain release blockers until the corresponding migrations are applied to a disposable environment and later separately approved for production. No claim is made that live RPCs have changed.
+
+### Task Three — historical migration reconciliation
+
+- The live ledger remains at the previously read 16 records, including live-only `20261215175029 — restrict_platform_owner_bootstrap`. No ledger mutation was made.
+- Current repository branch, `main`, and `feature/coki-admin-learner-access` were checked. The two other branch trees contain no `supabase/migrations` directory or matching migration path. GitHub code search for the exact migration name returned zero results.
+- The repository currently exposes three branches: the active foundation branch, `main`, and `feature/coki-admin-learner-access`. The connector did not provide an accessible tag listing in this pass; tag and workflow-artifact history therefore remain unexhausted.
+- The exact original SQL has not been recovered. No replacement/no-op migration was created. Current schema security observations do not prove the historical migration's exact contents or intended effects.
+- **Disposition: unresolved historical blocker.** To close it, obtain the original migration file from an authoritative developer checkout, backup, archived deployment artifact or database migration source bundle; then compare its full SQL and effects against live function definitions, grants, policies and bootstrap data. Until then, preserve the ledger mismatch and do not run a live migration push.
+
+### Task Four — no-cost disposable database replay route
+
+- Existing CI was inspected: it runs Node tests, Vite build, and Edge Function type-checking; it does not provision PostgreSQL/Supabase or replay migrations.
+- GitHub Actions included-minute/account usage information was not exposed by the connected repository tools. A new hosted PostgreSQL workflow was therefore not added on the assumption that it is free.
+- Supabase development-branch compute remains disallowed by the user's no-charge instruction; the previously quoted hourly branch cost is unchanged and no branch was created.
+- Added `supabase/config.toml` and `scripts/k53-local-migration-replay.sh`. The script requires locally installed Supabase CLI, Docker Engine/Desktop and psql; it starts a local stack, runs `supabase db reset --local --no-seed`, verifies the resulting DB URL is localhost/127.0.0.1, runs the read-only database contract SQL, and destroys the local stack on exit. It does not read project secrets or use a remote URL.
+- **Replay status: NOT RUN in this execution.** This environment does not expose a local Docker/Supabase runtime. The missing historical migration also means a successful local replay of the checked-in files cannot yet be treated as an exact reconstruction of the 16-record live baseline. The script is a reproducible zero-cloud-cost route for the checked-in migration chain once run on a machine with the free prerequisites; recover the historical migration before claiming a complete live-equivalent baseline replay.
+
+### CI evidence and current release disposition
+
+- Initial option-media cleanup CI exposed one regression-test failure: the test runtime lacked browser localStorage, so the first retry could not find its queued item. The helper was corrected to keep an in-memory fallback for runtimes without localStorage.
+- On commit `7ff34dbdabd63225a09668989725e5490aa238f7`, K53 CI run `49748207366` completed both jobs successfully: Node tests, Vite production build, and Edge Function type-check. Ekhaya Security Scanning run `49748207361` completed successfully.
+- The earlier failed K53 CI run `49748041189` on `9c0a5e9dbe03a92a51b8f2c721fbf8b6fe99ecab` is retained as evidence of the caught and corrected test issue; it is not the final status.
+- Local PostgreSQL/Supabase migration replay, database contract SQL, live Storage integration, RLS runtime probes, and the historical source recovery remain NOT RUN or BLOCKED as described above.
+- M0 remains OPEN. Branch implementation and source review have advanced, but the missing historical migration and unexecuted disposable DB replay prevent release sign-off.
