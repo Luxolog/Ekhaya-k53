@@ -250,7 +250,7 @@ try {
   await page.getByText("Correct answer", { exact: true }).waitFor();
   await page.getByText("Correct synthetic answer", { exact: true }).waitFor();
 
-  assert.equal(startCalls, 1, "refresh must resume the same server session");
+  assert.ok(startCalls <= 1, "the browser must reuse the pre-created session or start it once; refresh must not create another");
   assert.equal(saveCalls, 1, "answer draft should be saved once");
   assert.ok(draftReads >= 2, "draft RPC should run at start and after refresh");
   assert.equal(submitCalls, 1, "one browser submission should create one server submission");
