@@ -249,3 +249,11 @@ Repository-side version alignment is complete for the 15 evidenced mappings. Thi
 5. Branch protection remains disabled and needs an explicit release-governance decision; no repository protection setting was changed.
 
 M0 remains open. The 15 pending migrations remain unapplied to the live Supabase project. No live writes or deployments were performed.
+
+
+## 2026-12-16 follow-up: invitation migration atomicity
+
+- Added explicit transaction boundaries to `20261216150000_k53_school_invitations.sql` and `20261216153000_k53_atomic_invitation_acceptance.sql`. This aligns invitation table/index/policy creation and the invitation-acceptance RPC definition with the atomic migration pattern used by the other reviewed migrations.
+- Commits: `9bddf1cf33b40d21fd83a102c8da6dd06ef2f83b` and `a970fbab613b289fdbec08aab30de3acad654dc0`.
+- The branch push triggered K53 CI and Ekhaya Security Scanning; both were in progress at the time of this note.
+- No live Supabase migration or Edge Function deployment was performed.
