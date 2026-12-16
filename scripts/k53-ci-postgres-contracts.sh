@@ -50,6 +50,13 @@ create or replace function storage.foldername(name text)
 returns text[] language sql immutable
 as $$ select string_to_array(name, '/') $$;
 create extension if not exists pgcrypto with schema extensions;
+
+-- The historical foundation assumes this legacy project helper exists.
+-- Provide a test-only trigger-function stub so the migration's ACL revocation
+-- can be exercised; it is not installed as a trigger and is not production SQL.
+create or replace function public.rls_auto_enable()
+returns trigger language plpgsql
+as $ begin return new; end $;
 SQL
 
 # The missing live-only bootstrap migration is deliberately not included.
