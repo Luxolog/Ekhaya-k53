@@ -5,7 +5,7 @@ import path from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { chromium } from "playwright";
 
-const baseUrl = "http://127.0.0.1:5173";
+const baseUrl = "http://127.0.0.1:3000";
 const learnerId = "10000000-0000-4000-8000-000000000001";
 const schoolId = "70000000-0000-4000-8000-000000000001";
 const testTemplateId = "60000000-0000-4000-8000-000000000001";
@@ -285,6 +285,8 @@ try {
 
   await page.locator(".answer-option").filter({ hasText: "Incorrect synthetic answer" }).click();
   await page.locator(".answer-option.selected").filter({ hasText: "Incorrect synthetic answer" }).waitFor();
+  for (let attempt = 0; attempt < 40 && saveCalls === 0; attempt++) await delay(50);
+  assert.equal(saveCalls, 1, "answer save RPC must finish before refresh recovery is tested");
   await page.reload();
   await page.getByText("QUESTION 1 / 1").waitFor({ timeout: 15000 });
   await page.locator(".answer-option.selected").filter({ hasText: "Incorrect synthetic answer" }).waitFor();
