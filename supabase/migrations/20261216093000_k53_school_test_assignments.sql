@@ -1,4 +1,5 @@
 -- Assign centrally published K53 tests to individual driving-school workspaces.
+begin;
 create table if not exists public.school_test_templates (
   id uuid primary key default gen_random_uuid(),
   school_id uuid not null references public.schools(id) on delete cascade,
@@ -111,3 +112,5 @@ $$;
 
 revoke all on function public.k53_join_school_by_domain(text) from public;
 grant execute on function public.k53_join_school_by_domain(text) to authenticated;
+
+commit;
