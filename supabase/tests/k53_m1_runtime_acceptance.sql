@@ -180,12 +180,20 @@ end;
 $block$;
 
 -- Authenticated callers can use the narrow RPC but cannot read the draft table directly.
+select public.k53_save_test_answer_draft(
+ (select id from public.test_sessions where school_id='70000000-0000-4000-8000-000000000001'
+  and status='in_progress' order by created_at desc limit 1),
+ '40000000-0000-4000-8000-000000000001','50000000-0000-4000-8000-000000000001'
+);
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true);
 set role authenticated;
 do $block$
-declare v_failed boolean:=false; v_drafts jsonb;
+declare v_failed boolean:=false; v_drafts jsonb; v_session uuid;
 begin
- v_drafts:=public.k53_get_test_answer_drafts((select id from m1_session));
+ select id into v_session from public.test_sessions
+ where school_id='70000000-0000-4000-8000-000000000001' and status='in_progress'
+ order by created_at desc limit 1;
+ v_drafts:=public.k53_get_test_answer_drafts(v_session);
  if jsonb_array_length(v_drafts)<>1 then raise exception 'FAIL: authenticated draft RPC failed'; end if;
  begin
    execute 'select count(*) from public.test_session_answer_drafts';
