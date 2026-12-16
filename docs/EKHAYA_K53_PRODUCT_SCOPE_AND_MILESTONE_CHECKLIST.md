@@ -1,0 +1,400 @@
+# Ekhaya K53 — Product Scope, Capability Register & Delivery Checklist
+
+**Document type:** Canonical product scope and milestone checklist  
+**Product:** Ekhaya K53  
+**Repository:** `Luxolog/Ekhaya-k53`  
+**Active branch:** `foundation/supabase-central-k53`  
+**Supabase project:** `uokpkonbobxsmhfkdxug`  
+**Product owner:** Luxolo Gozongo  
+**Scope status:** Baseline scope; update this document as milestones are verified  
+**Delivery priority:** Working proof of concept in 2–3 days, followed by learner login and administrator functions.
+
+---
+
+## 1. Product purpose
+
+Ekhaya K53 is an independent South African learner's licence preparation and driving-school support platform under the Ekhaya Technologies brand.
+
+It must help individual learners prepare for K53 learner's licence assessments and give driving schools a controlled workspace to manage their learners, instructors, learning access and progress.
+
+The product must be independently buildable, testable, deployable and supportable. It must not require Ekhaya Hub, Ekhaya POS, Coki Driving School or another application to operate.
+
+## 2. Product boundaries and independence
+
+- This scope applies only to `Luxolog/Ekhaya-k53`.
+- The active development branch is `foundation/supabase-central-k53`.
+- The intended database project is `uokpkonbobxsmhfkdxug`.
+- K53 has its own application code, migrations, authentication configuration, content model and release process.
+- Do not move K53 into the Hub repository or make its runtime dependent on Hub.
+- Do not mix this product with Coki Driving School. Coki is explicitly paused and is outside this document.
+- Do not introduce Inganathi branding, package IDs, endpoints, account systems or runtime dependencies. Any source-content reuse must have its provenance and licensing/permission checked; do not depend on the source system at runtime.
+
+## 3. Delivery strategy: prove the product first
+
+The project is not being planned as a two-week build. The immediate objective is a **working proof of concept within 2–3 days**, then a focused follow-on phase for complete learner login and administrator workflows.
+
+The 2–3 day target is a time-boxed proof-of-concept target, not a promise that every feature below will be production-ready. The POC must demonstrate the central learning journey end to end using a small, reviewed set of test questions and synthetic accounts.
+
+### POC definition of done
+
+A reviewer must be able to:
+
+1. Open the K53 application in the agreed test environment.
+2. Register or sign in using a test learner account (if authentication is included in the POC slice); otherwise use a clearly labelled temporary test access route that is not mistaken for production authentication.
+3. Open an available practice assessment containing reviewed questions.
+4. Answer questions and navigate through the assessment.
+5. See a working countdown and be prevented from submitting an expired session.
+6. Submit once and receive a server-calculated result.
+7. Review their answers after submission, without being able to retrieve correct answers before submission.
+8. Confirm that a repeated submission does not create a second result or consume another test credit.
+9. Demonstrate the administrator's ability to prepare and approve the small POC content set, or show the existing admin workflow with the required release gates.
+
+**POC content rule:** Use only a small question set whose wording, options, illustrations and answer keys have been independently checked. Do not use the 125-question transcription as a verified bank. Do not infer correct answers from red markings or general road-rule knowledge. Keep Q55, Q63, Q85 and Q106 on editorial hold until resolved.
+
+**POC environment rule:** Use an isolated test environment and synthetic accounts. If the currently connected Supabase project is the only available environment, do not apply migrations or seed data there without explicit approval. Prepare the migration/release plan first and request approval for the exact action.
+
+## 4. Intended users and roles
+
+### 4.1 Individual learner
+- Creates and verifies an account.
+- Signs in and manages their profile.
+- Accesses available practice content.
+- Completes timed practice assessments.
+- Sees scores, pass/fail outcome, explanations and answer review after submission.
+- Tracks completed tests and learning progress.
+- Sees remaining free allowance and any active plan entitlement.
+- Can recover access through password reset.
+
+### 4.2 Driving-school owner
+- Registers a school workspace.
+- Manages school profile, contact details and branding.
+- Invites school administrators, instructors and learners.
+- Manages team membership within permitted roles.
+- Assigns instructors to learners.
+- Assigns centrally published tests to the school.
+- Views school learner activity and progress within the school's own tenant boundary.
+- Manages supported school email and domain verification settings when those services are configured.
+
+### 4.3 School administrator
+- Manages permitted school learners and instructors.
+- Issues and manages invitations.
+- Assigns instructors and published learning assessments.
+- Views school-level learner progress within assigned permissions.
+- Cannot activate a school, promote themselves to owner, or grant platform-level privileges.
+
+### 4.4 Instructor
+- Views only explicitly assigned learners.
+- Supports learners and monitors permitted assessment progress.
+- Cannot view unassigned learners or unrelated schools.
+- Cannot access private answer keys or change platform content.
+
+### 4.5 Platform administrator
+- Controls platform-level access and school activation/suspension.
+- Manages content categories and versions.
+- Creates, edits, reviews, approves and rejects questions.
+- Manages question illustrations and option-specific media.
+- Maintains verified answer keys in the private answer-key store.
+- Creates and publishes practice tests and, after official requirements are confirmed, formal mock examinations.
+- Manages schools, roles, content releases and platform audit events.
+- Reviews imports, source provenance, failed imports and quality gates.
+
+## 5. Functional scope and capability register
+
+Status meanings:
+- **Implemented in branch:** code exists; not proof of live installation or successful user journey.
+- **Partially implemented:** some components exist, but workflow or release dependencies remain.
+- **Outstanding:** not yet verified or implemented to acceptance standard.
+- **Blocked:** cannot safely complete until a stated dependency or approval is resolved.
+
+### A. Application foundation and security
+
+| ID | Capability | Acceptance checklist | Baseline status |
+|---|---|---|---|
+| A01 | Standalone K53 application | Own repository, configuration and release lifecycle | Implemented in branch |
+| A02 | Supabase integration | K53 uses its designated Supabase project; no Hub/Coki database dependency | Implemented in branch; live release reconciliation outstanding |
+| A03 | Authentication foundation | Email/password registration, sign-in, verification and password recovery | Implemented in branch; live end-to-end verification outstanding |
+| A04 | Role-based access | Platform admin, school owner/admin, instructor and learner permissions | Partially implemented; live security release blocked by pending migrations |
+| A05 | Tenant isolation | School users can access only their own school and permitted learners | Partially implemented; pending RLS/role hardening and live tests |
+| A06 | Audit trail | Important platform, school and assessment actions recorded | Partially implemented; full coverage to verify |
+| A07 | Secure answer keys | Correct answers inaccessible to learners before completed submission | Implemented in branch; negative live test outstanding |
+| A08 | Recovery and session safety | Password recovery, expired session handling and safe retries | Partially implemented; end-to-end verification outstanding |
+
+### B. Learner experience
+
+| ID | Capability | Acceptance checklist | Baseline status |
+|---|---|---|---|
+| B01 | Learner registration | Account creation and validation | Implemented in branch; live test outstanding |
+| B02 | Email verification | Learner can verify email and then sign in | Implemented in branch; delivery configuration/live test outstanding |
+| B03 | Learner login/logout | Authenticated learner session and protected routes | Implemented in branch; full end-to-end test outstanding |
+| B04 | Password reset | Secure reset email and password change | Implemented in branch; email delivery test outstanding |
+| B05 | Learner home/dashboard | Available tests, allowance and learner status | Partially implemented |
+| B06 | Practice library | Published tests available to the correct learner/school | Implemented in branch; no verified published test content yet |
+| B07 | Timed test player | Timer, question navigation, answer selection and progress | Implemented in branch; full test run outstanding |
+| B08 | Question illustrations | Question-level and option-specific diagrams render correctly | Implemented in branch; migration and media data release pending |
+| B09 | Scoring | Backend calculates result using private verified answer keys | Implemented in branch; end-to-end test outstanding |
+| B10 | Answer review | Correct/selected answers and explanations shown only after submission | Implemented in branch; end-to-end test outstanding |
+| B11 | Test history | Learner can view previous attempts and results | Partially implemented; expanded history outstanding |
+| B12 | Progress tracking | Progress by topic/category and improvement over time | Outstanding |
+| B13 | Free allowance | First three completed practice tests free; only valid final submission consumes allowance | Implemented in branch; end-to-end and abuse tests outstanding |
+| B14 | Paid entitlement | Server-side subscription status and quota enforcement | Foundation implemented; commercial billing integration outstanding |
+| B15 | Learner profile/settings | Profile and account settings | Partially implemented; verify full scope |
+
+### C. Question bank and learning content
+
+| ID | Capability | Acceptance checklist | Baseline status |
+|---|---|---|---|
+| C01 | Content categories | Rules of the road, road signs, vehicle controls and any approved subcategories | Foundation implemented; taxonomy and mapping review outstanding |
+| C02 | Content versions | Draft, review and published version lifecycle | Implemented in branch; live release pending |
+| C03 | Question authoring | Create/edit prompt, options and explanation | Implemented in branch |
+| C04 | Variable options | Support approved question option counts and validation | Implemented in branch; regression verification outstanding |
+| C05 | Correct-answer management | Exactly one independently verified correct answer per publishable question | Implemented in branch; verification workflow outstanding |
+| C06 | Media management | Upload, caption, alt text and attach media to question or individual option | Implemented in branch; migration and live media test pending |
+| C07 | CSV/PDF intake | Import drafts with source filename/page, batch reference and review flags | Partially implemented; actual source pack needs editorial verification |
+| C08 | Question quality gates | Block incomplete, duplicate or unverified content from approval/publication | Implemented in branch; full edge-case tests outstanding |
+| C09 | Source provenance | Every question traceable to an approved source and permitted use | Partially implemented; licensing and complete source audit outstanding |
+| C10 | Verified question bank | Sufficient complete, checked questions to support POC and subsequent assessments | Outstanding |
+| C11 | Editorial review queue | Review, correct, approve, reject and hold questions with auditability | Partially implemented; operational workflow testing outstanding |
+
+### D. Assessments and examinations
+
+| ID | Capability | Acceptance checklist | Baseline status |
+|---|---|---|---|
+| D01 | Practice test templates | Admin creates tests from approved questions | Implemented in branch; fixed 70-question constraint needs review |
+| D02 | Practice test publication | Publish only when content/version/answer-key gates pass | Implemented in branch; release verification outstanding |
+| D03 | Timed sessions | Server-controlled start and expiry | Implemented in branch; E2E verification outstanding |
+| D04 | Secure submission | Ownership, answer membership, completeness and idempotency validated server-side | Implemented in branch; E2E verification outstanding |
+| D05 | Practice scoring | Overall score and pass/fail | Implemented in branch; E2E verification outstanding |
+| D06 | Practice review | Post-submission explanations and answer review | Implemented in branch; E2E verification outstanding |
+| D07 | Formal mock examination | Separate assessment mode with section blueprint and section-specific pass rules | Architecture documented; implementation outstanding |
+| D08 | Official exam specification | Confirm current official question allocations and pass thresholds from authoritative sources | Blocked pending documented source verification |
+| D09 | Section scoring | Store immutable per-section results as well as overall score | Outstanding |
+| D10 | Assessment history/reporting | Learner and permitted school staff can inspect permitted results | Partially implemented; expanded reporting outstanding |
+
+**Important:** The previously discussed 70-question rule is an existing practice-template release constraint, not a confirmed official examination specification. The previously discussed 28/28/8 allocation and 22/23/6 section pass counts remain provisional until verified against current authoritative documents. Do not silently hard-code them.
+
+### E. Driving-school management
+
+| ID | Capability | Acceptance checklist | Baseline status |
+|---|---|---|---|
+| E01 | School registration | Owner creates pending school workspace | Implemented in branch; live migration pending |
+| E02 | School activation | Platform admin activates/suspends school | Implemented in branch; security migration pending |
+| E03 | School profile | Contact details and school information | Partially implemented |
+| E04 | School branding | Logo, colours and school identity | Implemented in branch; migration pending |
+| E05 | Custom domains | Domain ownership verification and school identity lookup | Partially implemented; routing and SSL not configured |
+| E06 | School team | Owner/admin/instructor/learner membership | Partially implemented; migrations and role tests pending |
+| E07 | Invitations | Single-use, expiring, revocable invitation flow | Implemented in branch; migrations/Edge Function pending |
+| E08 | Instructor assignments | Explicit learner assignment and scoped access | Implemented in branch; RLS migration pending |
+| E09 | Test assignments | School learners see assigned published tests | Implemented in branch; migration pending |
+| E10 | School email identity | Verified sender and test-send configuration | Partially implemented; provider secrets and functions not configured/deployed |
+| E11 | School dashboard | Learner, instructor and assessment overview | Partially implemented; end-to-end acceptance outstanding |
+
+### F. Platform administration
+
+| ID | Capability | Acceptance checklist | Baseline status |
+|---|---|---|---|
+| F01 | Platform owner bootstrap | Secure first owner; no user self-promotion | Implemented in branch; live role audit/reconciliation outstanding |
+| F02 | Admin dashboard | Protected platform overview | Partially implemented; verify operational completeness |
+| F03 | School management | View, activate and suspend school workspaces | Implemented in branch; release pending |
+| F04 | User/role management | Manage platform and school roles within policy | Partially implemented; live security hardening pending |
+| F05 | Question bank administration | Search, filter, edit, approve and reject questions | Implemented in branch |
+| F06 | Media administration | Manage question and option illustrations | Implemented in branch |
+| F07 | Content version control | Review and publish content versions | Implemented in branch; live release pending |
+| F08 | Assessment administration | Create, validate and publish assessment templates | Partially implemented; expanded modes outstanding |
+| F09 | Import audit | View import batches, errors and source references | Partially implemented |
+| F10 | Platform audit reporting | Inspect sensitive administrative and learner events | Partially implemented; completeness review outstanding |
+
+### G. Commercial, communications and release
+
+| ID | Capability | Acceptance checklist | Baseline status |
+|---|---|---|---|
+| G01 | Free plan | Three completed practice tests per learner account | Implemented in branch; E2E test outstanding |
+| G02 | Premium plans | Proposed R29.99/month, 20 completed tests | Proposed only; not launch-approved |
+| G03 | Premium Plus | Proposed R49.99/month, unlimited practice | Proposed only; not launch-approved |
+| G04 | Google Play Billing | Purchase verification, renewals, cancellation, restore and entitlement updates | Outstanding |
+| G05 | Email delivery | Verification, reset and school invitations reliably delivered | Blocked pending provider/configuration and live tests |
+| G06 | Android packaging | Signed Android build and device testing | Outstanding |
+| G07 | Deployment | Approved hosting, domain, SSL and release process | Outstanding; requires explicit approval |
+| G08 | Privacy and compliance | Privacy policy, data disclosures, retention and support processes | Outstanding |
+| G09 | Monitoring and support | Error reporting, backups, operational support and incident process | Outstanding |
+
+---
+
+## 6. Priority delivery milestones
+
+The sequence below is the delivery checklist. Mark an item complete only when its acceptance evidence exists. A code commit alone does not mean the user journey is complete.
+
+### Milestone 0 — Baseline and release safety
+
+- [x] Dedicated repository and development branch identified.
+- [x] Supabase project identified.
+- [x] K53 separated from Hub, POS and Coki.
+- [x] Current CI and security checks passed on commit `b89127de7ab13930e82c7f37bd9fcc1487836b4c`.
+- [ ] Reconcile repository migration files with the live migration history.
+- [ ] Resolve live school-role/security release blockers.
+- [ ] Establish an approved isolated test environment or obtain explicit approval for exact test-environment changes.
+
+**Exit:** We know exactly which schema/code version is being tested, and can test without risking production.
+
+### Milestone 1 — Working K53 proof of concept (target: 2–3 days)
+
+**Objective:** Demonstrate one complete learner assessment journey and one basic content-administration journey.
+
+- [ ] Select a small POC question set with verified wording, options, illustrations and answer keys.
+- [ ] Create or identify an isolated test content version and category.
+- [ ] Prepare a single practice assessment with a deliberately small question count appropriate for the POC.
+- [ ] Verify learner sign-in/test access in the approved environment.
+- [ ] Verify the test library displays the POC assessment.
+- [ ] Start a timed test and answer questions.
+- [ ] Verify question navigation, timer and expiry.
+- [ ] Submit the test and verify server-calculated scoring.
+- [ ] Verify answer review is available only after submission.
+- [ ] Verify duplicate submission does not create a second result or consume another credit.
+- [ ] Verify private answer keys cannot be read by a learner.
+- [ ] Capture screenshots/logs and record each test result.
+
+**POC exit:** A real tester can complete a K53 practice test from start to finish and the administrator can manage the reviewed POC content. If the approved environment, verified content or migrations are not ready, record the exact blocker; do not simulate a successful live journey.
+
+### Milestone 2 — Learner account and login readiness
+
+- [ ] Learner registration.
+- [ ] Email verification and resend.
+- [ ] Learner sign-in and sign-out.
+- [ ] Password reset.
+- [ ] Protected learner routes and role enforcement.
+- [ ] Learner dashboard and profile.
+- [ ] Free-test allowance display.
+- [ ] Learner test history and progress baseline.
+- [ ] Negative tests: unverified account, expired link, wrong role, disabled account and session expiry.
+
+**Exit:** A new learner can create and verify an account, sign in, access only learner functions and recover their account.
+
+### Milestone 3 — Platform administrator readiness
+
+- [ ] Secure platform-owner login and bootstrap verification.
+- [ ] Protected administrator routes.
+- [ ] User and role visibility/management.
+- [ ] School list and school activation controls.
+- [ ] Category and content-version management.
+- [ ] Question creation/edit/review/approval.
+- [ ] Question and option image management.
+- [ ] Verified answer-key management.
+- [ ] Practice test creation and publishing.
+- [ ] Import audit and source provenance.
+- [ ] Admin action audit trail.
+- [ ] Negative tests proving learners, instructors and school managers cannot perform platform-admin actions.
+
+**Exit:** The platform administrator can manage the K53 product and its content without direct database edits, while non-admin roles are denied privileged operations.
+
+### Milestone 4 — Driving-school pilot
+
+- [ ] School owner registration and pending activation.
+- [ ] Platform-admin activation/suspension.
+- [ ] School profile and branding.
+- [ ] School admin/instructor/learner invitations.
+- [ ] Instructor-to-learner assignments.
+- [ ] School test assignments.
+- [ ] School-scoped learner library.
+- [ ] School dashboard and progress views.
+- [ ] RLS tests across two separate schools.
+- [ ] Email and domain workflows verified after provider configuration.
+
+**Exit:** One pilot school can onboard its team and learners, assign tests and monitor only its own permitted learners.
+
+### Milestone 5 — Complete assessment capability
+
+- [ ] Flexible practice templates without arbitrary fixed-count restrictions.
+- [ ] Practice by topic/category and difficulty where supported by verified content.
+- [ ] Confirm current official formal examination structure from authoritative sources.
+- [ ] Implement separate formal mock assessment mode.
+- [ ] Configure sections, question allocations and pass rules.
+- [ ] Store immutable section and overall result breakdown.
+- [ ] Test scoring, expiry, resubmission and entitlements.
+- [ ] Verify sufficient licensed, quality-controlled content for each mode.
+
+**Exit:** Practice and formal mock assessments operate with distinct rules and auditable results.
+
+### Milestone 6 — Commercial and release readiness
+
+- [ ] Approve commercial plans and prices.
+- [ ] Implement Google Play Billing and server-side purchase verification.
+- [ ] Verify free and paid entitlement lifecycle.
+- [ ] Complete Android packaging and device QA.
+- [ ] Complete privacy/security review and support processes.
+- [ ] Configure approved hosting, domain and SSL.
+- [ ] Complete backup, monitoring and operational checks.
+- [ ] Obtain explicit deployment approval.
+- [ ] Execute release checklist and rollback plan.
+
+**Exit:** The product is ready for controlled pilot/launch with support, security and commercial workflows verified.
+
+---
+
+## 7. What is deliberately not required for the 2–3 day POC
+
+These are not allowed to delay the first working proof of concept unless a dependency directly blocks the learner test journey:
+
+- Google Play Billing and final subscription pricing.
+- Full Android packaging and store publication.
+- Every question from the source paper.
+- Full school custom-domain routing and SSL.
+- Automated school email sender setup.
+- Full analytics/reporting suite.
+- Every formal examination section and official exam simulation.
+- Bulk migration of the full historical question bank.
+
+Do not cut security, answer-key integrity, source accuracy or server-side scoring to meet the POC date.
+
+## 8. Immediate blockers and risks
+
+1. **Migration reconciliation:** the live Supabase history and repository migration versions are not yet safely reconciled. Do not run a blanket migration push.
+2. **Live security hardening:** branch migrations are prepared for school membership/role controls and instructor scope, but have not been applied.
+3. **Content readiness:** 125 questions are draft transcriptions, not a verified question bank. Q55, Q63, Q85 and Q106 require special review.
+4. **Test data:** the last recorded live audit showed one question, four options, no test templates and no learner test sessions/submissions. Recheck before any approved test setup.
+5. **Email:** provider secrets and delivery have not been verified; do not claim email verification/reset is operational until tested.
+6. **Assessment specification:** formal examination counts and section thresholds must be verified before implementation as official rules.
+7. **Environment:** branch code and green CI do not mean pending migrations, Edge Functions or features are installed in the connected Supabase project.
+
+## 9. Non-negotiable execution rules
+
+- No production or preview deployment without Luxolo's explicit approval.
+- No Supabase migration, schema change or live data import without explicit approval for the exact action.
+- No live question import before source review and answer-key verification.
+- No invented or inferred correct answers.
+- No publishing draft/unverified questions.
+- No use of real learner personal data for destructive tests.
+- No changes to Coki Driving School while paused.
+- Do not merge unrelated projects or introduce unnecessary migrations.
+- Every milestone report must include commit SHA, exact tests run, CI/security status, live-vs-branch distinction, blockers and next acceptance criteria.
+
+## 10. Milestone tracking format
+
+Update this document after each milestone. Use the following statuses consistently:
+
+- `NOT STARTED`
+- `IN PROGRESS`
+- `IMPLEMENTED IN BRANCH`
+- `BLOCKED`
+- `VERIFIED IN TEST ENVIRONMENT`
+- `APPROVED FOR RELEASE`
+- `RELEASED`
+
+A milestone is complete only when its exit criteria are met and evidence is recorded. Never change an item to complete solely because code was committed.
+
+### Milestone evidence log
+
+| Date | Milestone / capability | Status | Commit SHA | Test evidence / link | Blocker / approval |
+|---|---|---|---|---|---|
+| 2026-12-16 | Repository foundation, learner assessment and content-authoring baseline | Implemented in branch; live release and E2E verification outstanding | `b89127de7ab13930e82c7f37bd9fcc1487836b4c` | CI and security scan passed on this SHA | Live migration reconciliation and verified content remain outstanding |
+| 2026-12-16 | Assessment engine architecture plan | Documented in branch; implementation outstanding | `60059b64f64e9beb3782bb26fb20ae8af2ea61e5` | Architecture plan committed | No live schema changes authorised |
+
+---
+
+## 11. Current project objective
+
+**First objective:** within 2–3 days, prove that a learner can complete a real, reviewed K53 practice assessment and receive a correct server-generated result in a controlled test environment.
+
+**Second objective:** immediately after the POC, finish learner login/account workflows and platform administrator functions so the product can be operated without manual database intervention.
+
+**Longer objective:** onboard a pilot driving school, verify school/instructor/learner permissions, expand the verified question bank, complete formal mock examinations, and prepare commercial release.
+
+This document is the canonical scope and milestone checklist for Ekhaya K53. When priorities change, update this document deliberately rather than creating conflicting scope lists in separate conversations.
