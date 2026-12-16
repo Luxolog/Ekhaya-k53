@@ -176,3 +176,13 @@ These checks validate the repository workflow, not PostgreSQL runtime behaviour.
 
 ### M1 decision
 Do not mark M1 complete. Continue with isolated database setup and authoritative recovery of the missing historical migration. Only after those prerequisites are met should the database/runtime acceptance suite be executed. M2 remains prepared only and must not begin until M1 passes.
+
+
+### Disposable PostgreSQL replay evidence — 16 Dec 2026
+
+- CI now starts a disposable PostgreSQL 15 service without creating a paid Supabase branch.
+- Every checked-in migration file replays successfully with explicitly documented Supabase compatibility stubs.
+- `supabase/tests/k53_database_contracts.sql` passes in that isolated service.
+- K53 CI run `49766193751` and security scan `49766193768` passed at `90b5034121d0a6d9a607ce51fa031698603ac964`.
+
+This closes the **repository SQL replay prerequisite** for a synthetic PostgreSQL environment. It does not close production migration reconciliation, because the live-only `20261215175029 restrict_platform_owner_bootstrap` SQL remains unrecovered. It also does not yet prove full authenticated RLS, concurrency, or browser-level learner acceptance. Continue M1 with synthetic database runtime tests; do not mark M1 accepted yet.
