@@ -313,8 +313,8 @@ test("learner assessments show one question at a time with image media and expli
 
 test("question authoring provides image yes/no and a single correct-answer checkbox", async () => {
   const manager = await read("src/ContentManager.jsx");
-  assert.ok(manager.includes("Does this question need an image?"));
-  assert.ok(manager.includes("value={hasImage?'yes':'no'}"));
+  assert.ok(manager.includes("This question has an image"));
+  assert.ok(manager.includes("checked={hasImage}"));
   assert.ok(manager.includes('type="checkbox" checked={o.is_correct}'));
   assert.ok(manager.includes("if(hasImage&&createdQuestionId)await openMedia"));
   assert.ok(manager.includes("const blankOptions=()=>[{option_key:'A'"));
