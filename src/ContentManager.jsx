@@ -225,7 +225,7 @@ export default function ContentManager({client}) {
    const cleanup=await cleanupOptionMediaObjects(client.storage,cleanupPlan);
    if(cleanup.failed.length){
     setPendingMediaCleanup(getPendingOptionMediaCleanup(editingQuestion.id));
-    setError('Question updated, but '+cleanup.failed.length+' removed-option image(s) could not be deleted from Storage. They are saved for retry from the Images panel.');
+    setError('Question updated, but '+cleanup.failed.length+' removed-option image(s) could not be deleted from Storage. '+(cleanup.queueError||'They are saved for retry from the Images panel.'));
    } else if(cleanup.deleted.length)setNotice('Question updated. '+cleanup.deleted.length+' removed-option image(s) deleted from Storage.');
    else setNotice('Question updated and returned to draft for a fresh review.');
    setEditingQuestion(null);setShowQuestion(false);await load();
