@@ -52,6 +52,36 @@ const membershipProbeRows = JSON.parse(membershipProbeText);
 assert.equal(membershipProbeRows.length, 1, "synthetic learner must see exactly one active school membership");
 assert.equal(membershipProbeRows[0].schools?.name, "Coki Driving School", "learner must be able to read their school identity");
 
+// Exercise the start/resume lock with two genuinely concurrent HTTP requests.
+// Both requests use the same signed synthetic learner JWT and disposable DB.
+const concurrentStart = () => fetch(postgrestUrl + "/rpc/k53_start_or_resume_school_test_session", {
+  method: "POST",
+  headers: {
+    apikey: "e2e-only-publishable-key",
+    authorization: "Bearer " + accessToken,
+    "content-type": "application/json",
+    "accept-profile": "public",
+    "content-profile": "public"
+  },
+  body: JSON.stringify({
+    p_school_id: schoolId,
+    p_test_template_id: "60000000-0000-4000-8000-000000000001"
+  })
+});
+const concurrentStarts = await Promise.all([concurrentStart(), concurrentStart()]);
+const concurrentBodies = await Promise.all(concurrentStarts.map(async response => ({
+  status: response.status,
+  body: await response.text()
+})));
+for (const response of concurrentBodies) {
+  assert.equal(response.status, 200, "concurrent start/resume request must succeed: " + response.body);
+}
+const concurrentSessionIds = concurrentBodies.map(response => JSON.parse(response.body));
+assert.ok(typeof concurrentSessionIds[0] === "string", "start/resume RPC must return a session UUID");
+assert.equal(concurrentSessionIds[0], concurrentSessionIds[1],
+  "parallel start/resume requests must return the same active session");
+console.log("PASS: two concurrent start/resume requests returned one session:", concurrentSessionIds[0]);
+
 const corsHeaders = {
   "access-control-allow-origin": "*",
   "access-control-allow-methods": "GET,HEAD,POST,PATCH,DELETE,OPTIONS",
