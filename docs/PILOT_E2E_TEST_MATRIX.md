@@ -142,3 +142,37 @@ Status: **BRANCH IMPLEMENTATION ONLY — NOT VERIFIED AGAINST POSTGRESQL**. The 
 - Added source-contract regression tests for these behaviours.
 
 Status: **IMPLEMENTED IN BRANCH — NOT VERIFIED AGAINST POSTGRESQL**. The new SQL migration has not been replayed or applied. Database syntax, RLS, transaction semantics, concurrency, and complete learner behaviour remain unverified until isolated PostgreSQL execution is available.
+
+
+## M1 execution checkpoint — consolidated status (16 Dec 2026)
+
+**Overall M1 status: IMPLEMENTED IN BRANCH — NOT VERIFIED IN ISOLATED TEST ENVIRONMENT.**
+
+### Latest branch-level implementation
+- Draft-backed submission consistency and persisted expiry response are implemented in the branch.
+- Learner resume restores server-saved drafts and blocks final submission while a save is pending.
+- Regression tests cover the newly added source contracts.
+- M2 scope and entry criteria are documented in `docs/M2_LEARNER_ACCOUNTS_HANDOVER.md`; M2 implementation has not started.
+
+### CI evidence at implementation checkpoint
+At commit `30c6efcc5f1f00427380baae324548317a993d35`:
+- K53 CI run `49763867324`: **success** (build and Edge Function type-check).
+- Ekhaya Security Scanning run `49763867159`: **success** (secret scan; dependency review skipped because this was a push, not a pull request).
+
+These checks validate the repository workflow, not PostgreSQL runtime behaviour.
+
+### Remaining blockers
+1. **BLOCKED — ENVIRONMENT OR SOURCE UNAVAILABLE:** Current execution environment has Node/npm but no Docker, Supabase CLI or psql. No isolated PostgreSQL replay was run.
+2. **BLOCKED — ENVIRONMENT OR SOURCE UNAVAILABLE:** Live Supabase migration ledger contains `20261215175029 — restrict_platform_owner_bootstrap`; its original SQL is not present in the repository search results or the first 100 Actions artifacts inspected. Do not invent it or alter the live ledger.
+3. **BLOCKED — ENVIRONMENT OR SOURCE UNAVAILABLE:** RLS, draft RPC, session concurrency, expiry, submission idempotency and full learner journey have not been exercised against PostgreSQL.
+4. **BLOCKED — ENVIRONMENT OR SOURCE UNAVAILABLE:** No approved synthetic end-to-end database environment was available, so the 24-step learner acceptance scenario was not run.
+
+### Production state
+- No live migration was applied.
+- No Supabase Auth settings were changed.
+- No Edge Function or website deployment occurred.
+- No paid branch or paid infrastructure was created.
+- Production actions remain subject to separate explicit approval.
+
+### M1 decision
+Do not mark M1 complete. Continue with isolated database setup and authoritative recovery of the missing historical migration. Only after those prerequisites are met should the database/runtime acceptance suite be executed. M2 remains prepared only and must not begin until M1 passes.
