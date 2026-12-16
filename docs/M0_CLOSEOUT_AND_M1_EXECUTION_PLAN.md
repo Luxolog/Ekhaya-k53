@@ -1,0 +1,117 @@
+# Ekhaya K53 — M0 Risk Closure and M1 Execution Plan
+
+Date: 2026-12-16
+Repository: Luxolog/Ekhaya-k53
+Working branch: foundation/supabase-central-k53
+Baseline commit: 2a8bab7c51a7877296eebb14ad3fc64e4fe9edf4
+
+## Decision
+
+Stop treating M0 as an indefinite gate to all development. Close M0 for **branch-level product development only**, with explicit deferred release blockers. Start M1 — Working Learner POC — on the existing foundation branch.
+
+This is not production sign-off. The missing historical migration and unexecuted PostgreSQL replay remain release blockers. No production migration, remote database write, Auth change, Edge Function deployment, preview deployment or production deployment is authorised by this plan.
+
+## M0 disposition
+
+### Completed / evidenced
+- Branch foundation and CI/security scans are green at baseline SHA 2a8bab7c51a7877296eebb14ad3fc64e4fe9edf4.
+- 16 pending migration files have source-level review and documented conditions.
+- Question option count supports 2–6 sequential options; practice templates enforce 1–70 questions.
+- Manual question authoring supports question reference, wording, question image, multiple-choice options, exactly one correct answer, and option-level media.
+- Option-media Storage cleanup uses a private transactional DB queue and admin-only RPCs in the branch.
+- Database contract acceptance SQL has been prepared and committed.
+- A no-cloud-cost local replay script and Supabase local config have been committed.
+
+### Deferred, not waived
+1. Historical live-only migration `20261215175029 — restrict_platform_owner_bootstrap` is not recovered. Do not invent a no-op replacement or edit the migration ledger to conceal the mismatch.
+2. PostgreSQL/Supabase local replay and database contract SQL have not run because Docker, Supabase CLI and psql are unavailable in the current execution environment.
+3. The four material live-vs-branch RPC differences remain production blockers until replayed and reviewed.
+4. RLS runtime probes, Storage policy integration tests, invitation lifecycle tests and school-isolation tests remain pending.
+5. Supabase Auth leaked-password protection warning remains a release-hardening item; no Auth setting is changed here.
+
+### M0 development exit rule
+M1 branch implementation may proceed against the reviewed repository baseline, with synthetic test data and mocks/unit tests where database runtime is unavailable. Do not claim the POC is end-to-end verified until it runs against an isolated test database and passes the acceptance suite. Do not use the live project as a test environment.
+
+## M1 — Working Learner POC
+
+Objective: Prove one complete learner assessment journey using a small, independently verified set of K53 questions.
+
+### Work package 1 — POC content fixture
+- Select a small set of questions only where source provenance, permission to use, wording and answer keys are independently verified.
+- Never infer correct answers from red markings, illustrations or general model knowledge.
+- Record source/provenance, reviewer, review date and approval state for each question.
+- If verified content is not available, build a clearly labelled synthetic fixture for engineering tests only; do not publish it as real K53 learning content.
+- Include at least one question with an image if an approved image asset and usage permission exist.
+
+### Work package 2 — Assessment preparation
+- Create a controlled content version and a practice test template using approved questions.
+- Respect the configured question count: any integer from 1 through 70 inclusive; never hard-code exactly three.
+- Ensure a template cannot be published with draft/unapproved questions, missing answers, multiple correct answers, invalid option counts or inconsistent category/version links.
+- Keep private answer keys server-side only.
+
+### Work package 3 — Learner practice library and access
+- Verify the learner sees only released practice assessments for which their account is entitled.
+- Ensure learner-facing list/detail responses never contain answer keys or internal review metadata.
+- Verify school-specific assignments and platform-wide practice access are distinguished correctly.
+- Use synthetic learner identities and isolated fixtures.
+
+### Work package 4 — Assessment player
+- Complete question navigation, selected-answer persistence, image rendering and progress indication.
+- Show a countdown based on server-issued assessment timing where supported; do not trust a client-only timer for expiry.
+- Enforce expiry on the server and reject late submissions.
+- Handle refresh/reconnect without creating a second session or losing authoritative state.
+- Ensure accessible keyboard and mobile layouts.
+
+### Work package 5 — Secure submission and results
+- Submit once using an idempotency/session key.
+- Calculate score on the server; never accept client-supplied score or correct-answer flags.
+- Ensure answer review is available only after successful submission.
+- Verify no answer-key leakage before, during or after an attempt except through permitted post-submission review.
+- Prevent duplicate result rows and duplicate entitlement/allowance consumption on retries.
+- Show score, correct/incorrect feedback and review state from server-authoritative results.
+
+### Work package 6 — Tests and evidence
+Required automated tests:
+- Learner access to released assessment; blocked access to draft/unreleased assessment.
+- Question count boundaries: 1, 70 accepted; 0, 71 rejected.
+- Question/option image rendering without leaking private Storage paths.
+- Navigation and answer persistence.
+- Timer expiry and late submission rejection.
+- Server-side score calculation against known fixture answers.
+- Answer-key privacy before submission.
+- Post-submission review visibility.
+- Duplicate submission returns the original result and consumes allowance once.
+- Cross-learner and cross-school access denied.
+- Instructor can access only explicitly assigned learners where instructor reporting is in scope.
+
+Required evidence:
+- Commit SHA and CI/security run IDs.
+- Automated test output and build output.
+- Test-environment identity (never secrets).
+- Screenshots or short recording of library → assessment → submission → result/review.
+- Database query evidence for one result per session and one entitlement debit.
+- Defect list and known limitations.
+
+### M1 exit criteria
+M1 is VERIFIED only when a synthetic learner completes the full practice journey in an isolated test environment, receives exactly one server-calculated result, cannot access answer keys before submission, and duplicate submission creates no duplicate result or allowance debit.
+
+If isolated DB replay is unavailable, M1 may be marked IMPLEMENTED IN BRANCH, but not VERIFIED IN TEST ENVIRONMENT.
+
+## Execution rules
+- Work only on `foundation/supabase-central-k53` unless a separate branch is explicitly requested.
+- Prefer small, reviewable commits and focused tests.
+- Recheck CI after every implementation batch.
+- No new paid infrastructure; no Supabase paid branch.
+- Never use live Supabase as a test database.
+- No `supabase db push`.
+- No production migration, Auth change, Edge Function deployment, preview or production deployment without the user's exact explicit `APPROVE` for that specific action.
+- Do not change the product architecture or migrate to Neon.
+- Coki Driving School remains the first tenant of shared Ekhaya K53, not a separate product.
+
+## Immediate next actions
+1. Recheck current branch SHA and green CI at M0 baseline.
+2. Inspect existing learner library, assessment player, session start/submit, scoring and result-review paths.
+3. Identify the smallest missing links in the M1 learner journey; do not rebuild working components.
+4. Add/repair the journey and regression tests on the branch.
+5. Use synthetic fixture data until independently verified K53 content and isolated DB runtime are available.
+6. Report M1 as IMPLEMENTED IN BRANCH or BLOCKED with evidence; do not call it verified without isolated database execution.
