@@ -217,6 +217,7 @@ do $block$
 declare
  v_failed boolean:=false;
  v_key_denied boolean:=false;
+ v_admin_rpc_denied boolean:=false;
  v_session uuid;
  v_other_school_sessions integer;
  v_visible integer;
@@ -246,9 +247,9 @@ begin
  begin
    perform public.k53_admin_get_question_answer_key('40000000-0000-4000-8000-000000000001');
  exception when insufficient_privilege then
-   v_key_denied:=true;
+   v_admin_rpc_denied:=true;
  end;
- if not v_key_denied then raise exception 'FAIL: non-admin learner can invoke answer-key administration RPC'; end if;
+ if not v_admin_rpc_denied then raise exception 'FAIL: non-admin learner can invoke answer-key administration RPC'; end if;
 
  -- Learner B cannot read School A records.
  perform set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000003',true);
