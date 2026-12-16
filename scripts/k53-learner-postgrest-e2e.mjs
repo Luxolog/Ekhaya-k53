@@ -143,7 +143,11 @@ try {
       await route.fulfill({ status: 204, headers: corsHeaders });
       return;
     }
-    const response = await route.fetch();
+    const target = new URL(route.request().url());
+    // Supabase JS prefixes REST/RPC calls with /rest/v1; standalone PostgREST
+    // serves the same resources from its root path.
+    target.pathname = target.pathname.replace(/^\/rest\/v1(?=\/|$)/, "") || "/";
+    const response = await route.fetch({ url: target.toString() });
     await route.fulfill({
       response,
       headers: { ...response.headers(), "access-control-allow-origin": "*" }
