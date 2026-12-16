@@ -320,12 +320,15 @@ test("question authoring provides image yes/no and a single correct-answer check
   assert.ok(manager.includes("const blankOptions=()=>[{option_key:'A'"));
 });
 
-test("practice tests require exactly 70 questions in both UI and database release gates", async () => {
+test("practice tests allow 1–70 questions and reject counts outside that range", async () => {
   const manager = await read("src/TestTemplateManager.jsx");
-  const migration = await read("supabase/migrations/20261216184000_k53_variable_question_option_counts.sql");
-  assert.ok(manager.includes("selected.length!==70"));
-  assert.ok(migration.includes("cardinality(p_question_ids)<>70"));
-  assert.ok(migration.includes("v_total<>70"));
+  const migration = await read("supabase/migrations/20261216190000_k53_test_template_question_count_range.sql");
+  assert.ok(manager.includes("selected.length<1||selected.length>70"));
+  assert.ok(manager.includes("Choose between 1 and 70 approved questions"));
+  assert.ok(migration.includes("cardinality(p_question_ids)<1 or cardinality(p_question_ids)>70"));
+  assert.ok(migration.includes("v_total<1 or v_total>70"));
+  assert.ok(migration.includes("one verified answer key"));
+  assert.ok(migration.includes("between 2 and 6"));
 });
 
 test("question bank can page through records beyond the initial 100", async () => {
