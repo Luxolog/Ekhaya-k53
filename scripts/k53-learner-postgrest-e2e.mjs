@@ -39,6 +39,19 @@ const signingInput = header + "." + payload;
 const signature = createHmac("sha256", jwtSecret).update(signingInput).digest("base64url");
 const accessToken = signingInput + "." + signature;
 
+// Probe the real REST/RLS path before opening the browser so CI output identifies
+// JWT, policy or embedded school-relationship failures directly.
+const membershipProbe = await fetch(
+  postgrestUrl + "/school_memberships?select=id,school_id,role,status,schools(id,name,slug,status,branding)&user_id=eq." + learnerId + "&status=eq.active",
+  { headers: { apikey: "e2e-only-publishable-key", authorization: "Bearer " + accessToken, "accept-profile": "public" } }
+);
+const membershipProbeText = await membershipProbe.text();
+console.log("PostgREST learner membership probe:", membershipProbe.status, membershipProbeText);
+assert.equal(membershipProbe.status, 200, "PostgREST learner membership probe must be authorised");
+const membershipProbeRows = JSON.parse(membershipProbeText);
+assert.equal(membershipProbeRows.length, 1, "synthetic learner must see exactly one active school membership");
+assert.equal(membershipProbeRows[0].schools?.name, "Coki Driving School", "learner must be able to read their school identity");
+
 const corsHeaders = {
   "access-control-allow-origin": "*",
   "access-control-allow-methods": "GET,HEAD,POST,PATCH,DELETE,OPTIONS",
@@ -69,6 +82,14 @@ try {
 
   browser = await chromium.launch({ headless: true, args: ["--no-sandbox"] });
   const page = await browser.newPage();
+  page.on("console", message => console.log("BROWSER CONSOLE", message.type(), message.text()));
+  page.on("pageerror", error => console.log("BROWSER PAGE ERROR", error.message));
+  page.on("requestfailed", request => console.log("BROWSER REQUEST FAILED", request.url(), request.failure()?.errorText));
+  page.on("response", async response => {
+    if (/\/rest\/v1\/(school_memberships|schools|profiles|learner_entitlements|school_test_templates|test_templates)/.test(response.url())) {
+      try { console.log("BROWSER REST", response.status(), response.url(), (await response.text()).slice(0, 1200)); } catch {}
+    }
+  });
   let startCalls = 0;
   let saveCalls = 0;
   let draftReads = 0;
