@@ -370,10 +370,11 @@ The no-cost review route remains viable for source review, frontend regression t
 - The database RPC is called before any Storage deletion. If the RPC fails, cleanup is never invoked.
 - The update RPC uses `ON CONFLICT(question_id,option_key) DO UPDATE`, so retained option rows retain their IDs; the media FK remains attached when wording changes or when an option remains.
 - Whole-question media (`option_id IS NULL`) is not included in cleanup.
-- Storage removals are per-object and idempotent. Failed paths are queued in browser storage (with an in-memory fallback for runtimes without browser storage), displayed in the Images panel, and can be retried explicitly. The UI does not report complete cleanup when a deletion fails.
-- Added `src/k53OptionMediaCleanup.js` and `tests/k53-option-media-cleanup.test.js`; integrated cleanup and retry into `src/ContentManager.jsx`.
-- Regression scenarios cover removed-option deletion, retained option/wording preservation, whole-question image preservation, no deletion on failed update, retry after Storage failure, repeat cleanup, six-to-two edits, and cross-question path rejection.
-- This remains a client-controlled Storage deletion using the authenticated Supabase client; no service-role key was added to browser code. The retry queue is browser-local rather than a central server queue, so a user who clears browser storage or switches devices may need a future server-side cleanup queue. This is a known operational limitation, not a reason to widen Storage privileges.
+- A BEFORE DELETE trigger on `public.question_options` writes option-level media paths into a private cleanup queue inside the same database transaction that removes the option. If the question-update RPC rolls back, the queue insert rolls back too; no Storage deletion is attempted.
+- The browser uses authenticated, platform-admin-only RPCs to list pending queue entries and acknowledge each one only after Storage confirms deletion. Storage paths are sourced from the private server queue, never accepted from a client-supplied path. Failed object deletion or queue acknowledgement remains visible and retryable across sessions/devices.
+- Added `supabase/migrations/20261216191000_k53_option_media_storage_cleanup_queue.sql`, `src/k53OptionMediaCleanup.js`, and `tests/k53-option-media-cleanup.test.js`; integrated the transactional queue processor and retry control into `src/ContentManager.jsx`.
+- Regression scenarios cover removed-option deletion, retained option/wording preservation, whole-question image preservation, no deletion on failed update, retry after Storage failure, queue acknowledgement failure, queue-read failure, repeat cleanup, six-to-two edits, cross-question path rejection, and trigger/RPC privilege contracts.
+- No service-role key was added to browser code. Storage deletion remains an authenticated client operation; queue contents are private and queue management RPCs enforce platform-admin authorization.
 
 ### Task Two — source-level review of all 15 pending migrations
 
@@ -396,6 +397,7 @@ The complete migration sources were fetched from the current branch and reviewed
 | `20261216184000_k53_variable_question_option_counts.sql` | PASS WITH CONDITIONS | Transactional. Replaces exact-four checks with 2–6 sequential A–F options, one correct answer, non-empty option text, and platform-admin/empty-search_path controls. The update RPC preserves existing option IDs by option-key upsert and cascades only removed option rows. Option-media Storage cleanup is implemented in the editor; run DB replay and Storage integration tests before release. |
 | `20261216185000_k53_option_level_question_media.sql` | PASS WITH CONDITIONS | Adds nullable option_id and composite FK `(question_id,option_id)` to `question_options(question_id,id)` with ON DELETE CASCADE. Whole-question media remains valid. Cascade removes metadata, not Storage objects; Task One now handles the client edit path. Confirm the existing private bucket policies continue to restrict object reads/writes. |
 | `20261216190000_k53_test_template_question_count_range.sql` | PASS WITH CONDITIONS | Final template create/publish override enforces 1–70 inclusive, validates approved questions, version/category consistency, 2–6 sequential options, exactly one answer key, and publishable status. It is the final override after the earlier release migration. Database replay remains outstanding. |
+| `20261216191000_k53_option_media_storage_cleanup_queue.sql` | PASS WITH CONDITIONS | Adds a private queue and BEFORE DELETE trigger so option-image Storage paths are captured transactionally before FK cascade removes metadata. Queue table privileges are revoked; list/complete RPCs use SECURITY DEFINER, empty search_path and platform-admin checks, with authenticated EXECUTE only. Database replay and Storage-policy integration tests remain outstanding. |
 
 #### Security review conclusions
 
@@ -428,3 +430,12 @@ The complete migration sources were fetched from the current branch and reviewed
 - The earlier failed K53 CI run `49748041189` on `9c0a5e9dbe03a92a51b8f2c721fbf8b6fe99ecab` is retained as evidence of the caught and corrected test issue; it is not the final status.
 - Local PostgreSQL/Supabase migration replay, database contract SQL, live Storage integration, RLS runtime probes, and the historical source recovery remain NOT RUN or BLOCKED as described above.
 - M0 remains OPEN. Branch implementation and source review have advanced, but the missing historical migration and unexecuted disposable DB replay prevent release sign-off.
+
+
+### Task One reliability refinement — server-side transactional cleanup queue
+
+- The first branch-only client queue implementation was superseded after reviewing the crash window between successful question update and Storage deletion. The final approach records cleanup work in PostgreSQL via a BEFORE DELETE trigger on `question_options`, in the same transaction as option removal.
+- New migration: `20261216191000_k53_option_media_storage_cleanup_queue.sql`. It stores only question-scoped paths in a private schema table; the browser cannot directly read/write that table. Platform-admin-only SECURITY DEFINER RPCs expose pending records and acknowledge them after successful Storage deletion.
+- This eliminates the browser-local retry limitation and makes cleanup durable across refreshes/devices. If the update fails, the trigger's queue insert rolls back; if Storage deletion fails, the queue item remains for retry.
+- Final relevant commits: `947c83bd17e0926a7021362f8c6d1ccce36f42da` (migration), `4d6c4bae853d130434727038bc023e9dedf98fa1` (queue processor), `bd6c59589f59e05378082a518d37e99bf1b99086` (editor integration), and `6267ce994144e3965d70ffd5cb8c8bb865f74671` (trigger/RPC regression contract).
+- The new migration is pending and has not been applied to the live Supabase project. The existing option-media source review classification now includes this 16th migration; runtime validation remains part of the outstanding local database replay.
