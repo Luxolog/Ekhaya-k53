@@ -415,3 +415,31 @@ test("K53 submission requires a complete unique question set and exactly one ans
   assert.ok(!migration.includes("p_score"));
   assert.ok(!migration.includes("p_correct"));
 });
+
+
+test("learner answer drafts are private, ownership-scoped, validated and resumable", async () => {
+  const migration = await read("supabase/migrations/20261216213000_k53_durable_answer_drafts_and_session_recovery.sql");
+  const learner = await read("src/LearnerPortal.jsx");
+  assert.ok(migration.includes("create table if not exists public.test_session_answer_drafts"));
+  assert.ok(migration.includes("revoke all on public.test_session_answer_drafts from anon, authenticated"));
+  assert.ok(migration.includes("learner_user_id=auth.uid()"));
+  assert.ok(migration.includes("v_session.expires_at <= now()"));
+  assert.ok(migration.includes("Selected answer does not belong to this test question"));
+  assert.ok(migration.includes("k53_get_test_answer_drafts"));
+  assert.ok(learner.includes("k53_save_test_answer_draft"));
+  assert.ok(learner.includes("k53_get_test_answer_drafts"));
+  assert.ok(learner.includes("Recover the learner's own unexpired attempt"));
+  assert.ok(learner.includes("openSession.school_id===branding.school_id"));
+  assert.ok(learner.includes("openSession.school_id===null"));
+});
+
+test("learner start actions reuse an active session within the correct school scope", async () => {
+  const migration = await read("supabase/migrations/20261216213000_k53_durable_answer_drafts_and_session_recovery.sql");
+  const learner = await read("src/LearnerPortal.jsx");
+  assert.ok(migration.includes("k53_start_or_resume_test_session"));
+  assert.ok(migration.includes("k53_start_or_resume_school_test_session"));
+  assert.ok(migration.includes("school_id is null and status='in_progress'"));
+  assert.ok(migration.includes("school_id=p_school_id and status='in_progress'"));
+  assert.ok(learner.includes("k53_start_or_resume_test_session"));
+  assert.ok(learner.includes("k53_start_or_resume_school_test_session"));
+});
