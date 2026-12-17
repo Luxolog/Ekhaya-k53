@@ -2,10 +2,24 @@ import React,{useEffect,useState} from 'react';
 import {Copy,Mail,RefreshCw,ShieldCheck,UserPlus} from 'lucide-react';
 export default function SchoolInvitations({client,school}){
  const [rows,setRows]=useState([]),[email,setEmail]=useState(''),[role,setRole]=useState('learner'),[busy,setBusy]=useState(false),[error,setError]=useState(''),[message,setMessage]=useState(''),[latest,setLatest]=useState('');
- async function load(){const {data,error}=await client.from('school_invitations').select('id,email,role,status,expires_at,created_at').eq('school_id',school.id).order('created_at',{ascending:false}).limit(100);if(error)setError(error.message);else setRows(data||[])}
+ async function load(){
+  setError('');
+  try{const {data,error}=await client.from('school_invitations').select('id,email,role,status,expires_at,created_at').eq('school_id',school.id).order('created_at',{ascending:false}).limit(100);if(error)throw error;setRows(data||[])}
+  catch(e){setError(e?.message||'Could not load school invitations.')}
+ }
  useEffect(()=>{load()},[school.id]);
- async function create(e){e.preventDefault();setBusy(true);setError('');setMessage('');setLatest('');const {data,error}=await client.functions.invoke('k53-school-invitations',{body:{action:'create',school_id:school.id,email:email.trim().toLowerCase(),role,origin:window.location.origin}});if(error||data?.error){setError(data?.error||error.message)}else{setLatest(data.invite_url);setMessage(data.message||'Invitation created.');setEmail('');await load()}setBusy(false)}
- async function revoke(id){if(!window.confirm('Revoke this invitation? The link will stop working.'))return;const {data,error}=await client.functions.invoke('k53-school-invitations',{body:{action:'revoke',invitation_id:id}});if(error||data?.error)setError(data?.error||error.message);else{setMessage('Invitation revoked.');load()}}
+ async function create(e){
+  e.preventDefault();setBusy(true);setError('');setMessage('');setLatest('');
+  try{const {data,error}=await client.functions.invoke('k53-school-invitations',{body:{action:'create',school_id:school.id,email:email.trim().toLowerCase(),role,origin:window.location.origin}});if(error||data?.error)throw new Error(data?.error||error.message);setLatest(data.invite_url||'');setMessage(data.message||'Invitation created.');setEmail('');await load()}
+  catch(e){setError(e?.message||'Invitation could not be created. Please try again.')}
+  finally{setBusy(false)}
+ }
+ async function revoke(id){
+  if(!window.confirm('Revoke this invitation? The link will stop working.'))return;
+  setError('');setMessage('');
+  try{const {data,error}=await client.functions.invoke('k53-school-invitations',{body:{action:'revoke',invitation_id:id}});if(error||data?.error)throw new Error(data?.error||error.message);setMessage('Invitation revoked.');await load()}
+  catch(e){setError(e?.message||'Invitation could not be revoked. Please refresh and try again.')}
+ }
  async function copy(value){try{await navigator.clipboard.writeText(value);setMessage('Invitation link copied.')}catch{setError('Copy was blocked by the browser. Select and copy the link manually.')}}
  return <section className="surface table-surface"><div className="section-heading"><div><h2>School invitations</h2><p className="muted">Invite school administrators, instructors and learners by email or secure link.</p></div><span className="tag">{rows.filter(r=>r.status==='pending'&&new Date(r.expires_at)>new Date()).length} pending</span></div>
  {error&&<div className="notice error">{error}</div>}{message&&<div className="notice success">{message}</div>}
