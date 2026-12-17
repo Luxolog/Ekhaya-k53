@@ -128,9 +128,10 @@ begin
      or v_policy_qual not ilike '%user_id <>%'
      or v_policy_qual not ilike '%school_owner%'
      or v_policy_check not ilike '%user_id <>%'
-     or v_policy_check not ilike '%school_admin%'
+     or v_policy_check not ilike '%is_platform_admin%'
      or v_policy_check not ilike '%instructor%'
-     or v_policy_check not ilike '%learner%' then
+     or v_policy_check not ilike '%learner%'
+     or v_policy_check ilike '%role in%school_admin%' then
     raise exception 'FAIL: school membership update policy must block self-updates and restrict assignable roles';
   end if;
 
