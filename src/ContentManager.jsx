@@ -231,16 +231,22 @@ export default function ContentManager({client}) {
  }
  async function reviewQuestion(id,approved){
   setBusy(true);setError('');setNotice('');
-  const {error}=await client.rpc('k53_admin_review_question',{p_question_id:id,p_approved:approved});
-  if(error)setError(error.message);else{setNotice(approved?'Question approved.':'Question rejected.');await load()}
-  setBusy(false);
+  try{
+   const {error}=await client.rpc('k53_admin_review_question',{p_question_id:id,p_approved:approved});
+   if(error)setError(error.message);
+   else{setNotice(approved?'Question approved.':'Question rejected.');await load()}
+  }catch(e){setError(e?.message||'Unexpected question review error.')}
+  finally{setBusy(false)}
  }
  async function publishVersion(id){
   if(!confirm('Publish this content version? Confirm that all questions, answer keys and media have been reviewed.'))return;
   setBusy(true);setError('');setNotice('');
-  const {error}=await client.rpc('k53_admin_publish_content_version',{p_version_id:id});
-  if(error)setError(error.message);else{setNotice('Content version published.');await load()}
-  setBusy(false);
+  try{
+   const {error}=await client.rpc('k53_admin_publish_content_version',{p_version_id:id});
+   if(error)setError(error.message);
+   else{setNotice('Content version published.');await load()}
+  }catch(e){setError(e?.message||'Unexpected content publishing error.')}
+  finally{setBusy(false)}
  }
  async function openMedia(q){
   setError('');setMediaQuestion(q);setImageFile(null);setImageFiles([]);setImageAlt('');setImageCaption('');setMediaBusy(true);
