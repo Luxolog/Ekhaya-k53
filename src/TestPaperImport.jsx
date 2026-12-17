@@ -49,7 +49,7 @@ export default function TestPaperImport({ client, categories, versions, onImport
     const selected = rows.filter(q => q.selected);
     if (!selected.length) { setError('Select at least one question.'); return; }
     setSaving(true); setError(''); let saved = 0; const failures = [];
-    for (const q of selected) {
+    try{for (const q of selected) {
       const code = (importBatchCode + '-' + String(q.question_number || saved + 1).replace(/[^A-Za-z0-9-]/g, '')).slice(0, 40);
       const optionKeys = q.options.map(o => o.option_key);
       const expectedKeys = ['A','B','C','D','E','F'].slice(0, optionKeys.length);
@@ -68,10 +68,11 @@ export default function TestPaperImport({ client, categories, versions, onImport
       });
       if (createError) failures.push('Question ' + q.question_number + ': ' + createError.message); else saved++;
     }
-    setSaving(false); if (saved) await onImported?.();
+    if (saved) await onImported?.();
     setMessage(saved + ' question(s) saved as drafts.' + (failures.length ? ' ' + failures.length + ' need attention.' : ''));
     if (failures.length) setError(failures.slice(0, 8).join(' | '));
     if (saved === selected.length) setRows([]);
+    }catch(e){setError(e?.message||'Question import could not be saved. Refresh and retry; already saved drafts will remain in the bank.')}finally{setSaving(false)}
   }
 
   return <section className="surface csv-import-panel">
