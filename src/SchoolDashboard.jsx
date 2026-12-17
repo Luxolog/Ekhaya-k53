@@ -34,6 +34,10 @@ export default function SchoolDashboard({client,school}){
  const learners=members.filter(m=>m.role==='learner'&&m.status==='active');
  const filtered=members.filter(m=>filter==='all'||m.role===filter);
  const average=submissions.length?Math.round(submissions.reduce((a,b)=>a+Number(b.score_percent||0),0)/submissions.length):0;
+  const suspendedMembers=members.filter(m=>m.status==='suspended').length;
+  const inactiveMembers=members.filter(m=>m.status!=='active').length;
+  const learnersWithResults=new Set(submissions.map(s=>s.learner_user_id)).size;
+  const passRate=submissions.length?Math.round(submissions.filter(s=>s.passed).length/submissions.length*100):0;
  async function assignLearner(e){
   e.preventDefault();setError('');setMessage('');
   const {data:user}=await client.auth.getUser();
@@ -51,7 +55,7 @@ export default function SchoolDashboard({client,school}){
  return <div className="page-content">
   <div className="page-title"><div><p className="eyebrow">SCHOOL OPERATIONS</p><h1>{school.name}</h1><p className="muted">Monitor your team, learner activity and practice-test outcomes.</p></div><div className="form-actions"><button className="secondary" onClick={()=>setShowSettings(true)}>Branding & school settings</button><button className="secondary" onClick={load}><RefreshCw size={15}/> Refresh</button></div></div>
   {error&&<div className="notice error">{error}</div>}{message&&<div className="notice success">{message}</div>}
-  <div className="mini-stats school-dash-stats"><div><b>{members.length}</b><span><Users size={13}/> Team members</span></div><div><b>{learners.length}</b><span><GraduationCap size={13}/> Active learners</span></div><div><b>{tests.length}</b><span><BookOpen size={13}/> Test sessions</span></div><div><b>{average}%</b><span><Activity size={13}/> Average score</span></div></div>
+  <div className="mini-stats school-dash-stats"><div><b>{members.length}</b><span><Users size={13}/> Team members</span></div><div><b>{learners.length}</b><span><GraduationCap size={13}/> Active learners</span></div><div><b>{tests.length}</b><span><BookOpen size={13}/> Test sessions</span></div><div><b>{average}%</b><span><Activity size={13}/> Average score</span></div><div><b>{passRate}%</b><span><Activity size={13}/> Pass rate</span></div><div><b>{learnersWithResults}</b><span><GraduationCap size={13}/> Learners with results</span></div><div><b>{suspendedMembers}</b><span><Users size={13}/> Suspended members</span></div></div>
   {canOperate&&<SchoolInvitations client={client} school={school}/>}
   <section className="surface table-surface"><div className="section-heading"><div><h2>School team</h2><p className="muted">Manage members who have accepted an invitation or already belong to this school.</p></div><span className="tag">{members.length} members</span></div>
    <div className="toolbar-row"><label>Show <select value={filter} onChange={e=>setFilter(e.target.value)}><option value="all">Everyone</option><option value="school_owner">Owners</option><option value="school_admin">School admins</option><option value="instructor">Instructors</option><option value="learner">Learners</option></select></label></div>
