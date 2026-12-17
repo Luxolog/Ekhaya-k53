@@ -69,7 +69,7 @@ begin
     exception when insufficient_privilege then null; end;
 
     begin
-      perform public.k53_admin_update_question(v_question,'SEC-EDIT','Tampered','',[{"option_key":"A","option_text":"A","is_correct":true},{"option_key":"B","option_text":"B","is_correct":false},{"option_key":"C","option_text":"C","is_correct":false},{"option_key":"D","option_text":"D","is_correct":false}]::jsonb);
+      perform public.k53_admin_update_question(v_question,'SEC-EDIT','Tampered','',v_options);
       raise exception 'SECURITY FAIL: school role called question authoring RPC';
     exception when insufficient_privilege then null; end;
   end loop;
