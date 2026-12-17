@@ -539,3 +539,11 @@ CI at `4cf92e40327fc3ad671a18db7fe25d25e3e1ad36`:
 - Ekhaya Security Scanning `49767586689`: success.
 
 This is evidence of a genuine branch-level permission correction, not evidence that the missing production migration has been recovered. The live-only `restrict_platform_owner_bootstrap` SQL remains unavailable; no live database or migration ledger was modified.
+
+
+## 2026-12-17 read-only live ledger confirmation
+
+- Re-read the live migration ledger through the connected Supabase project `uokpkonbobxsmhfkdxug` on 2026-12-17. It still contains the same 16 records listed in the mapping above, including `20261215175029 — restrict_platform_owner_bootstrap` and `20261215175005 — k53_rls_policy_lint_cleanup`.
+- The branch still has no matching source file for the live-only bootstrap migration. The `k53_policy_hardening` to `k53_rls_policy_lint_cleanup` mapping remains an effects-based alias requiring reviewed proof, not a verified exact-source match.
+- No live SQL, migration ledger, Auth configuration, data, Edge Function or deployment was changed. This was a read-only ledger query.
+- Disposition remains: preserve the ledger; do not run `supabase db push`; recover the historical migration from an authoritative developer checkout, backup or deployment source artifact, then perform full object/effect reconciliation before release operations.
