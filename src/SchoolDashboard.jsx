@@ -12,23 +12,20 @@ export default function SchoolDashboard({client,school}){
  if(showSettings)return <SchoolBranding client={client} school={schoolRecord} onBack={()=>setShowSettings(false)} onSaved={updated=>setSchoolRecord(updated)}/>;
  async function load(){
   setLoading(true);setError('');
-  const {data:m,error:me}=await client.from('school_memberships').select('id,user_id,role,status,created_at').eq('school_id',school.id).order('created_at',{ascending:false});
-  if(me){setError(me.message);setLoading(false);return}
-  const rows=m||[];
-  const userIds=rows.map(x=>x.user_id);
-  if(userIds.length){const {data:profiles}=await client.from('profiles').select('id,full_name').in('id',userIds);const names=new Map((profiles||[]).map(p=>[p.id,p.full_name]));rows.forEach(x=>{x.full_name=names.get(x.user_id)||null})}
-  setMembers(rows);
-  const {data:assigned}=await client.from('school_instructor_learners').select('id,instructor_user_id,learner_user_id').eq('school_id',school.id);
-  setAssignments(assigned||[]);
-  const learnerIds=rows.filter(x=>x.role==='learner'&&x.status==='active').map(x=>x.user_id);
-  if(learnerIds.length){
-   const [{data:s,error:se},{data:t,error:te}]=await Promise.all([
+  try{
+   const {data:m,error:me}=await client.from('school_memberships').select('id,user_id,role,status,created_at').eq('school_id',school.id).order('created_at',{ascending:false});
+   if(me)throw me;
+   const rows=m||[];const userIds=rows.map(x=>x.user_id);
+   if(userIds.length){const {data:profiles,error:pe}=await client.from('profiles').select('id,full_name').in('id',userIds);if(pe)throw pe;const names=new Map((profiles||[]).map(p=>[p.id,p.full_name]));rows.forEach(x=>{x.full_name=names.get(x.user_id)||null})}
+   setMembers(rows);
+   const {data:assigned,error:ae}=await client.from('school_instructor_learners').select('id,instructor_user_id,learner_user_id').eq('school_id',school.id);if(ae)throw ae;setAssignments(assigned||[]);
+   const learnerIds=rows.filter(x=>x.role==='learner'&&x.status==='active').map(x=>x.user_id);
+   if(learnerIds.length){const [{data:s,error:se},{data:t,error:te}]=await Promise.all([
     client.from('test_submissions').select('id,learner_user_id,session_id,total_questions,correct_answers,score_percent,passed,completed_at,test_sessions!inner(school_id)').in('learner_user_id',learnerIds).eq('test_sessions.school_id',school.id).order('completed_at',{ascending:false}).limit(300),
     client.from('test_sessions').select('id,learner_user_id,test_template_id,status,created_at').eq('school_id',school.id).order('created_at',{ascending:false}).limit(300)
-   ]);
-   if(se||te)setError(se?.message||te?.message);setSubmissions(s||[]);setTests(t||[]);
-  }else{setSubmissions([]);setTests([])}
-  setLoading(false);
+   ]);if(se||te)throw se||te;setSubmissions(s||[]);setTests(t||[])}else{setSubmissions([]);setTests([])}
+  }catch(e){setError(e?.message||'Could not load school dashboard. Please refresh and try again.')}
+  finally{setLoading(false)}
  }
  useEffect(()=>{load()},[school.id]);
  const learners=members.filter(m=>m.role==='learner'&&m.status==='active');
@@ -39,17 +36,18 @@ export default function SchoolDashboard({client,school}){
   const learnersWithResults=new Set(submissions.map(s=>s.learner_user_id)).size;
   const passRate=submissions.length?Math.round(submissions.filter(s=>s.passed).length/submissions.length*100):0;
  async function assignLearner(e){
-  e.preventDefault();setError('');setMessage('');
-  const {data:user}=await client.auth.getUser();
-  const {error}=await client.from('school_instructor_learners').insert({school_id:school.id,instructor_user_id:instructor,learner_user_id:learner,assigned_by:user.user.id});
-  if(error)setError(error.message);else{setMessage('Learner assigned to instructor.');setInstructor('');setLearner('');setAssigning(false);load()}
+  e.preventDefault();setError('');setMessage('');setAssigning(true);
+  try{const {data:user,error:ue}=await client.auth.getUser();if(ue||!user?.user)throw ue||new Error('Your session could not be verified. Please sign in again.');
+  const {error}=await client.from('school_instructor_learners').insert({school_id:school.id,instructor_user_id:instructor,learner_user_id:learner,assigned_by:user.user.id});if(error)throw error;
+  setMessage('Learner assigned to instructor.');setInstructor('');setLearner('');await load()}
+  catch(e){setError(e?.message||'Learner could not be assigned. Please try again.')}
+  finally{setAssigning(false)}
  }
- async function removeAssignment(id){const {error}=await client.from('school_instructor_learners').delete().eq('id',id);if(error)setError(error.message);else load()}
+ async function removeAssignment(id){setError('');setMessage('');try{const {error}=await client.from('school_instructor_learners').delete().eq('id',id);if(error)throw error;setMessage('Instructor assignment removed.');await load()}catch(e){setError(e?.message||'Assignment could not be removed. Please refresh and try again.')}}
  async function changeMember(row,field,value){
   if(!canManage)return;
   setError('');setMessage('');
-  const {error}=await client.from('school_memberships').update({[field]:value}).eq('id',row.id).eq('school_id',school.id);
-  if(error)setError(error.message);else{setMessage('School membership updated.');load()}
+  try{const {error}=await client.from('school_memberships').update({[field]:value}).eq('id',row.id).eq('school_id',school.id);if(error)throw error;setMessage('School membership updated.');await load()}catch(e){setError(e?.message||'Membership could not be updated. Please try again.')}
  }
  const recent=submissions.slice(0,12);
  return <div className="page-content">
