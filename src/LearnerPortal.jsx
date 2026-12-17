@@ -44,7 +44,8 @@ export default function LearnerPortal({ client, user, onSignOut, branding, membe
     const [p,e,t,h]=await Promise.all([
       client.from('profiles').select('full_name').eq('id',user.id).maybeSingle(),
       client.from('learner_entitlements').select('plan_code,free_tests_granted,free_tests_used,paid_tests_quota,paid_tests_used,billing_period_end,entitlement_status').eq('user_id',user.id).maybeSingle(),
-      testQuery
+      testQuery,
+      client.from('test_submissions').select('id,test_template_id,total_questions,correct_answers,score_percent,passed,completed_at,test_templates(title)').eq('learner_user_id',user.id).order('completed_at',{ascending:false}).limit(20)
     ]);
     if(assignedResult?.error)setError(assignedResult.error.message);
     if(p.error||e.error||t.error||h.error)setError(p.error?.message||e.error?.message||t.error?.message||h.error?.message||'Unable to load your learning workspace.');
