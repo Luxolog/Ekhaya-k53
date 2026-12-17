@@ -88,6 +88,12 @@ grant all privileges on all tables in schema public to service_role;
 grant usage, select on all sequences in schema public to service_role;
 SQL
 
+echo "Seeding synthetic school content security identities and records..."
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/k53-ci-seed-school-content-security.sql
+
+echo "Running school-role content mutation permission regression checks..."
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/security/k53_school_content_permission_regression.sql
+
 echo "Running K53 database contracts against disposable PostgreSQL..."
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/k53_database_contracts.sql
 
