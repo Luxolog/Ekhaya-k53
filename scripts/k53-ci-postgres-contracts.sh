@@ -40,6 +40,8 @@ $function$;
 -- Match the minimal Supabase grants required for authenticated JWT identity helpers.
 grant usage on schema auth to anon, authenticated;
 grant execute on function auth.uid() to anon, authenticated;
+-- Test-only fixture lookup; production Supabase auth.users remains private.
+grant select on auth.users to authenticated;
 create table storage.buckets (
   id text primary key,
   name text not null,
