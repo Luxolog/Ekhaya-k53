@@ -175,9 +175,9 @@ begin
 end;
 $owner_fixture$;
 
--- Membership role boundary regression: owner cannot self-edit, assign owner role, or
--- activate a school via direct table writes. Manager may grant school_admin to
--- another member (current product policy), but cannot grant school_owner.
+-- Membership role boundary regression: owner cannot self-edit, assign owner role,
+-- or activate a school via direct table writes. Managers may grant instructor or
+-- learner roles; platform admins alone may elevate a member to school_admin.
 
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',true);
 set role authenticated;
@@ -203,18 +203,22 @@ begin
    end if;
  end if;
 
- -- Assert the documented current behavior without expanding privileges:
- -- manager can promote another member to school_admin, not to owner.
- update public.school_memberships set role='school_admin'
- where school_id='70000000-0000-4000-8000-000000000001'
-   and user_id='10000000-0000-4000-8000-000000000001';
- if not exists(select 1 from public.school_memberships where school_id='70000000-0000-4000-8000-000000000001'
-    and user_id='10000000-0000-4000-8000-000000000001' and role='school_admin') then
-   raise exception 'FAIL: manager school_admin promotion behavior differs from current policy';
+ -- Manager must not elevate another member to school_admin; policy should reject
+ -- the update and leave the membership unchanged.
+ v_failed:=false;
+ begin
+   update public.school_memberships set role='school_admin'
+   where school_id='70000000-0000-4000-8000-000000000001'
+     and user_id='10000000-0000-4000-8000-000000000001';
+ exception when insufficient_privilege or check_violation then
+   v_failed:=true;
+ end;
+ if not v_failed then
+   if exists(select 1 from public.school_memberships where school_id='70000000-0000-4000-8000-000000000001'
+      and user_id='10000000-0000-4000-8000-000000000001' and role='school_admin') then
+     raise exception 'FAIL: manager assigned school_admin role';
+   end if;
  end if;
-update public.school_memberships set role='learner'
- where school_id='70000000-0000-4000-8000-000000000001'
-   and user_id='10000000-0000-4000-8000-000000000001';
 end;
 $role_boundary$;
 reset role;
