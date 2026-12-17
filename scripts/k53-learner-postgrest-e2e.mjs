@@ -65,7 +65,7 @@ const concurrentStart = () => fetch(postgrestUrl + "/rpc/k53_start_or_resume_sch
   },
   body: JSON.stringify({
     p_school_id: schoolId,
-    p_test_template_id: "60000000-0000-4000-8000-000000000001"
+    p_test_template_id: "64000000-0000-4000-8000-000000000001"
   })
 });
 const concurrentStarts = await Promise.all([concurrentStart(), concurrentStart()]);
