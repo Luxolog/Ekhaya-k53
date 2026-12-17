@@ -384,6 +384,9 @@ test("school invitation UI displays backend email delivery status and manual fal
   assert.ok(ui.includes("setMessage(data.message||'Invitation created.')"));
   assert.ok(ui.includes("If Resend email delivery is configured"));
   assert.ok(ui.includes("<b>Secure invitation link</b>"));
+  assert.ok(ui.includes("finally{setBusy(false)}"));
+  assert.ok(ui.includes("Could not load school invitations."));
+  assert.ok(ui.includes("Invitation could not be revoked. Please refresh and try again."));
 });
 
 
