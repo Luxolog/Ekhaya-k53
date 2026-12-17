@@ -28,18 +28,24 @@ export default function TestTemplateManager({client}){
  function toggle(id){setSelected(old=>old.includes(id)?old.filter(x=>x!==id):[...old,id])}
  async function create(e){
   e.preventDefault();setBusy(true);setError('');setNotice('');
-  const {error}=await client.rpc('k53_admin_create_test_template',{
-   p_content_version_id:versionId,p_category_id:categoryId,p_code:code.trim(),p_title:title.trim(),p_description:description.trim(),
-   p_duration_minutes:Number(duration),p_pass_mark_percent:Number(passMark),p_question_ids:selected
-  });
-  if(error)setError(error.message);else{setNotice('Practice test created as a draft. Publish the linked content version first, then publish the test.');setCode('');setTitle('');setDescription('');setSelected([]);setShow(false);loadBase()}
-  setBusy(false);
+  try{
+   const {error}=await client.rpc('k53_admin_create_test_template',{
+    p_content_version_id:versionId,p_category_id:categoryId,p_code:code.trim(),p_title:title.trim(),p_description:description.trim(),
+    p_duration_minutes:Number(duration),p_pass_mark_percent:Number(passMark),p_question_ids:selected
+   });
+   if(error)setError(error.message);
+   else{setNotice('Practice test created as a draft. Publish the linked content version first, then publish the test.');setCode('');setTitle('');setDescription('');setSelected([]);setShow(false);await loadBase()}
+  }catch(e){setError(e?.message||'Unexpected practice-test creation error.')}
+  finally{setBusy(false)}
  }
  async function publish(id){
   setBusy(true);setError('');setNotice('');
-  const {error}=await client.rpc('k53_admin_publish_test_template',{p_test_template_id:id});
-  if(error)setError(error.message);else{setNotice('Practice test is now published to learners.');await loadBase()}
-  setBusy(false);
+  try{
+   const {error}=await client.rpc('k53_admin_publish_test_template',{p_test_template_id:id});
+   if(error)setError(error.message);
+   else{setNotice('Practice test is now published to learners.');await loadBase()}
+  }catch(e){setError(e?.message||'Unexpected practice-test publishing error.')}
+  finally{setBusy(false)}
  }
  return <div className="page-content">
   <div className="page-title"><div><p className="eyebrow">ASSESSMENT BUILDER</p><h1>Practice tests</h1><p className="muted">Assemble approved questions into timed learner assessments.</p></div><button className="primary" onClick={()=>setShow(!show)}><Plus size={16}/> Create test</button></div>
