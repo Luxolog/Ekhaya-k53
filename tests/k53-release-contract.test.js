@@ -704,3 +704,12 @@ test("M4 instructors can access only explicitly assigned learner assessment sess
   assert.ok(migration.includes("private.is_platform_admin()"));
   assert.ok(migration.includes("private.can_manage_school(school_id)"));
 });
+
+
+test("M4 school dashboard validates active instructor/learner membership and blocks duplicate assignments before insert", async () => {
+  const dashboard = await read("src/SchoolDashboard.jsx");
+  assert.ok(dashboard.includes("m.user_id===instructor&&m.role==='instructor'&&m.status==='active'"));
+  assert.ok(dashboard.includes("m.user_id===learner&&m.role==='learner'&&m.status==='active'"));
+  assert.ok(dashboard.includes("This learner is already assigned to that instructor."));
+  assert.ok(dashboard.includes("if(assignments.some(a=>a.instructor_user_id===instructor&&a.learner_user_id===learner))"));
+});
