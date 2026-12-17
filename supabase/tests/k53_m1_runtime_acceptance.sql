@@ -202,6 +202,9 @@ begin
     and user_id='10000000-0000-4000-8000-000000000001' and role='school_admin') then
    raise exception 'FAIL: manager school_admin promotion behavior differs from current policy';
  end if;
+update public.school_memberships set role='learner'
+ where school_id='70000000-0000-4000-8000-000000000001'
+   and user_id='10000000-0000-4000-8000-000000000001';
 end;
 $role_boundary$;
 reset role;
