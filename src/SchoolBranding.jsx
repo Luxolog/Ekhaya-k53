@@ -18,39 +18,26 @@ export default function SchoolBranding({client,school,onSaved,onBack}){
  const [logoBusy,setLogoBusy]=useState(false);
 
  useEffect(()=>{setBranding({...DEFAULTS,...(school.branding||{})});setContactEmail(school.contact_email||'');setContactPhone(school.contact_phone||'');loadDomains();loadTests()},[school.id]);
- async function loadDomains(){
-  const {data,error}=await client.from('school_domains').select('id,domain,verification_token,status,verified_at,created_at').eq('school_id',school.id).order('created_at',{ascending:false});
-  if(error)setError(error.message);else setDomains(data||[]);
- }
+ async function loadDomains(){try{const {data,error}=await client.from('school_domains').select('id,domain,verification_token,status,verified_at,created_at').eq('school_id',school.id).order('created_at',{ascending:false});if(error)throw error;setDomains(data||[])}catch(e){setError(e?.message||'Could not load school domains. Please refresh and try again.')}}
  async function loadTests(){
   const [{data:all,error:aError},{data:assigned,error:sError}]=await Promise.all([
    client.from('test_templates').select('id,code,title,status,content_version_id,content_versions(status)').eq('status','published').order('title'),
    client.from('school_test_templates').select('id,test_template_id,created_at').eq('school_id',school.id).order('created_at',{ascending:false})
   ]);
-  if(aError||sError){setError(aError?.message||sError?.message);return}
+  if(aError||sError){setError(aError?.message||sError?.message||'Could not load practice tests.');return}
   const valid=(all||[]).filter(t=>t.content_versions?.status==='published');
   setAvailableTests(valid);setAssignedTests((assigned||[]).map(a=>({...a,test:valid.find(t=>t.id===a.test_template_id)})).filter(a=>a.test));
  }
- async function assignTest(e){
-  e.preventDefault();const form=new FormData(e.currentTarget);const testId=form.get('test_template_id');if(!testId)return;
-  const {data:user}=await client.auth.getUser();
-  const {error}=await client.from('school_test_templates').insert({school_id:school.id,test_template_id:testId,assigned_by:user.user.id});
-  if(error)setError(error.message);else{setMessage('Practice test assigned to this school.');loadTests()}
- }
- async function removeTest(id){const {error}=await client.from('school_test_templates').delete().eq('id',id);if(error)setError(error.message);else loadTests()}
+ async function assignTest(e){e.preventDefault();const form=new FormData(e.currentTarget);const testId=form.get('test_template_id');if(!testId)return;setBusy(true);setError('');try{const {data:user,error:userError}=await client.auth.getUser();if(userError||!user?.user)throw userError||new Error('Please sign in again.');const {error}=await client.from('school_test_templates').insert({school_id:school.id,test_template_id:testId,assigned_by:user.user.id});if(error)throw error;setMessage('Practice test assigned to this school.');await loadTests()}catch(e){setError(e?.message||'Could not assign practice test. Please retry.')}finally{setBusy(false)}}
+ async function removeTest(id){setBusy(true);setError('');try{const {error}=await client.from('school_test_templates').delete().eq('id',id);if(error)throw error;await loadTests()}catch(e){setError(e?.message||'Could not remove assigned practice test. Please retry.')}finally{setBusy(false)}}
  async function verifyDomain(id){
-  setBusy(true);setError('');setMessage('Checking DNS TXT record…');
-  const {data,error}=await client.functions.invoke('k53-verify-school-domain',{body:{domain_id:id}});
-  if(error)setError(error.message);else if(data?.verified)setMessage(data.message);else setMessage(data?.message||'Domain is not verified yet.');
-  await loadDomains();setBusy(false);
+  setBusy(true);setError('');setMessage('Checking DNS TXT record…');try{const {data,error}=await client.functions.invoke('k53-verify-school-domain',{body:{domain_id:id}});if(error)throw error;if(data?.verified)setMessage(data.message);else setMessage(data?.message||'Domain is not verified yet.');await loadDomains()}catch(e){setError(e?.message||'Could not verify domain. Please retry.')}finally{setBusy(false)}
  }
  function update(key,value){setBranding(old=>({...old,[key]:value}))}
  async function save(e){
   e.preventDefault();setBusy(true);setError('');setMessage('');
   if(!HEX.test(branding.primary_color)||!HEX.test(branding.secondary_color)||!HEX.test(branding.accent_color)){setError('Enter valid six-digit hex colours.');setBusy(false);return}
-  const {error}=await client.from('schools').update({branding:{...branding,school_name:school.name},contact_email:contactEmail.trim()||null,contact_phone:contactPhone.trim()||null}).eq('id',school.id);
-  if(error)setError(error.message);else{setMessage('School branding saved.');onSaved?.({...school,branding,contact_email:contactEmail.trim()||null,contact_phone:contactPhone.trim()||null})}
-  setBusy(false);
+  try{const {error}=await client.from('schools').update({branding:{...branding,school_name:school.name},contact_email:contactEmail.trim()||null,contact_phone:contactPhone.trim()||null}).eq('id',school.id);if(error)throw error;setMessage('School branding saved.');onSaved?.({...school,branding,contact_email:contactEmail.trim()||null,contact_phone:contactPhone.trim()||null})}catch(e){setError(e?.message||'Could not save school branding. Please retry.')}finally{setBusy(false)}
  }
  async function uploadLogo(file){
   if(!file)return;
@@ -59,22 +46,13 @@ export default function SchoolBranding({client,school,onSaved,onBack}){
   setLogoBusy(true);setError('');setMessage('');
   const ext=file.name.split('.').pop().toLowerCase();
   const path=school.id+'/logo-'+Date.now()+'.'+ext;
-  const {error:uploadError}=await client.storage.from('k53-school-branding').upload(path,file,{upsert:true,contentType:file.type});
-  if(uploadError){setError(uploadError.message);setLogoBusy(false);return}
-  const {data}=client.storage.from('k53-school-branding').getPublicUrl(path);
-  update('logo_url',data.publicUrl);
-  setMessage('Logo uploaded. Save branding to publish it to the school workspace.');
-  setLogoBusy(false);
+  try{const {error:uploadError}=await client.storage.from('k53-school-branding').upload(path,file,{upsert:true,contentType:file.type});if(uploadError)throw uploadError;const {data}=client.storage.from('k53-school-branding').getPublicUrl(path);update('logo_url',data.publicUrl);setMessage('Logo uploaded. Save branding to publish it to the school workspace.')}catch(e){setError(e?.message||'Could not upload school logo. Please retry.')}finally{setLogoBusy(false)}
  }
  async function addDomain(e){
   e.preventDefault();setError('');setMessage('');
   const clean=domain.trim().toLowerCase().replace(/^https?:\/\//,'').replace(/\/$/,'');
   if(!/^(?=.{4,253}$)([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(clean)){setError('Enter a valid domain name without https:// or a path.');return}
-  setBusy(true);
-  const {data:user}=await client.auth.getUser();
-  const {error}=await client.from('school_domains').insert({school_id:school.id,domain:clean,created_by:user.user.id});
-  if(error)setError(error.message);else{setDomain('');setMessage('Domain added. Follow the DNS verification instructions below.');await loadDomains()}
-  setBusy(false);
+  setBusy(true);try{const {data:user,error:userError}=await client.auth.getUser();if(userError||!user?.user)throw userError||new Error('Please sign in again.');const {error}=await client.from('school_domains').insert({school_id:school.id,domain:clean,created_by:user.user.id});if(error)throw error;setDomain('');setMessage('Domain added. Follow the DNS verification instructions below.');await loadDomains()}catch(e){setError(e?.message||'Could not add domain. Please retry.')}finally{setBusy(false)}
  }
  return <div className="page-content">
   <div className="page-title"><div>{onBack&&<button type="button" className="text-button" onClick={onBack}><ArrowLeft size={15}/> Back to school dashboard</button>}<p className="eyebrow">SCHOOL IDENTITY</p><h1>Branding & domains</h1><p className="muted">Customise the learner experience for {school.name}.</p></div><span className="tag green">School workspace</span></div>
