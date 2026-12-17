@@ -13,15 +13,15 @@ declare
 begin
   select count(*) into v_sessions
   from public.test_sessions
-  where learner_user_id='10000000-0000-4000-8000-000000000001'
-    and school_id='70000000-0000-4000-8000-000000000001'
-    and test_template_id='60000000-0000-4000-8000-000000000001';
+  where learner_user_id='14000000-0000-4000-8000-000000000001'
+    and school_id='74000000-0000-4000-8000-000000000001'
+    and test_template_id='64000000-0000-4000-8000-000000000001';
 
   select id,status into v_session_id,v_status
   from public.test_sessions
-  where learner_user_id='10000000-0000-4000-8000-000000000001'
-    and school_id='70000000-0000-4000-8000-000000000001'
-    and test_template_id='60000000-0000-4000-8000-000000000001';
+  where learner_user_id='14000000-0000-4000-8000-000000000001'
+    and school_id='74000000-0000-4000-8000-000000000001'
+    and test_template_id='64000000-0000-4000-8000-000000000001';
 
   if v_sessions<>1 then
     raise exception 'FAIL: expected exactly one session after concurrent start/resume, got %',v_sessions;
@@ -37,7 +37,7 @@ begin
   select count(*) into v_usage from public.test_usage_events where session_id=v_session_id;
   select count(*) into v_drafts from public.test_session_answer_drafts where session_id=v_session_id;
   select free_tests_used into v_used from public.learner_entitlements
-  where user_id='10000000-0000-4000-8000-000000000001';
+  where user_id='14000000-0000-4000-8000-000000000001';
 
   if v_submissions<>1 or v_answers<>1 or v_usage<>1 or v_drafts<>1 or v_used<>1 then
     raise exception 'FAIL: expected one submission, answer, usage event, saved draft and one allowance debit; got %, %, %, %, %',
