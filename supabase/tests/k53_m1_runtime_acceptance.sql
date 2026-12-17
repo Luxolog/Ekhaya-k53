@@ -162,12 +162,22 @@ values
  ('70000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000001','learner','active'),
  ('70000000-0000-4000-8000-000000000002','10000000-0000-4000-8000-000000000003','learner','active'),
  ('70000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000004','instructor','active');
+-- The school creation/owner trigger provisions the owner membership. Assert it
+-- exists instead of inserting a duplicate fixture row.
+do $owner_fixture$
+begin
+ if not exists(select 1 from public.school_memberships
+   where school_id='70000000-0000-4000-8000-000000000001'
+     and user_id='10000000-0000-4000-8000-000000000002'
+     and role='school_owner' and status='active') then
+   raise exception 'FAIL: school owner membership was not provisioned by school creation';
+ end if;
+end;
+$owner_fixture$;
+
 -- Membership role boundary regression: owner cannot self-edit, assign owner role, or
 -- activate a school via direct table writes. Manager may grant school_admin to
 -- another member (current product policy), but cannot grant school_owner.
-insert into public.school_memberships(school_id,user_id,role,status)
-values
- ('70000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000002','school_owner','active');
 
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',true);
 set role authenticated;
