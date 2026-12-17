@@ -81,6 +81,57 @@ begin
     raise exception 'Platform admin fixture is not authorized; positive control failed';
   end if;
 
+  -- School owner must not self-promote, change school status, or appoint a school admin.
+  perform set_config('request.jwt.claim.sub',v_school_owner::text,true);
+  perform set_config('request.jwt.claim.role','authenticated',true);
+  perform set_config('request.jwt.claims',jsonb_build_object('sub',v_school_owner,'role','authenticated')::text,true);
+
+  update public.school_memberships set role='school_admin'
+   where school_id='70000000-0000-4000-8000-000000000001' and user_id=v_school_owner;
+  if exists(select 1 from public.school_memberships where school_id='70000000-0000-4000-8000-000000000001' and user_id=v_school_owner and role<>'school_owner') then
+    raise exception 'SECURITY FAIL: school owner self-promoted';
+  end if;
+
+  begin
+    update public.schools set status='active' where id='70000000-0000-4000-8000-000000000001';
+    raise exception 'SECURITY FAIL: school owner changed platform-controlled status';
+  exception when insufficient_privilege then null; end;
+
+  update public.school_memberships set role='school_admin'
+   where school_id='70000000-0000-4000-8000-000000000001' and user_id=v_learner;
+  if exists(select 1 from public.school_memberships where school_id='70000000-0000-4000-8000-000000000001' and user_id=v_learner and role='school_admin') then
+    raise exception 'SECURITY FAIL: school owner granted school_admin role';
+  end if;
+
+  -- School admin cannot elevate their own role or appoint a school admin/owner.
+  perform set_config('request.jwt.claim.sub',v_school_admin::text,true);
+  perform set_config('request.jwt.claim.role','authenticated',true);
+  perform set_config('request.jwt.claims',jsonb_build_object('sub',v_school_admin,'role','authenticated')::text,true);
+  update public.school_memberships set role='school_owner'
+   where school_id='70000000-0000-4000-8000-000000000001' and user_id=v_school_admin;
+  if exists(select 1 from public.school_memberships where school_id='70000000-0000-4000-8000-000000000001' and user_id=v_school_admin and role='school_owner') then
+    raise exception 'SECURITY FAIL: school admin self-elevated to owner';
+  end if;
+  update public.school_memberships set role='school_admin'
+   where school_id='70000000-0000-4000-8000-000000000001' and user_id=v_learner;
+  if exists(select 1 from public.school_memberships where school_id='70000000-0000-4000-8000-000000000001' and user_id=v_learner and role='school_admin') then
+    raise exception 'SECURITY FAIL: school admin appointed another school admin';
+  end if;
+
+  -- Platform admin positive control: status RPC and membership role administration succeed.
+  perform set_config('request.jwt.claim.sub',v_platform_admin::text,true);
+  perform set_config('request.jwt.claim.role','authenticated',true);
+  perform set_config('request.jwt.claims',jsonb_build_object('sub',v_platform_admin,'role','authenticated')::text,true);
+  perform public.k53_admin_set_school_status('70000000-0000-4000-8000-000000000001','pending');
+  if (select status from public.schools where id='70000000-0000-4000-8000-000000000001') <> 'pending' then
+    raise exception 'SECURITY FAIL: platform admin status RPC positive control failed';
+  end if;
+  update public.school_memberships set role='instructor'
+   where school_id='70000000-0000-4000-8000-000000000001' and user_id=v_learner;
+  if not exists(select 1 from public.school_memberships where school_id='70000000-0000-4000-8000-000000000001' and user_id=v_learner and role='instructor') then
+    raise exception 'SECURITY FAIL: platform admin membership role positive control failed';
+  end if;
+
   -- Cross-tenant and assignment boundaries against real RLS-filtered rows.
   perform set_config('request.jwt.claim.sub','11000000-0000-4000-8000-000000000003',true);
   perform set_config('request.jwt.claim.role','authenticated',true);
