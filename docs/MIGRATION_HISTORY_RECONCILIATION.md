@@ -547,3 +547,12 @@ This is evidence of a genuine branch-level permission correction, not evidence t
 - The branch still has no matching source file for the live-only bootstrap migration. The `k53_policy_hardening` to `k53_rls_policy_lint_cleanup` mapping remains an effects-based alias requiring reviewed proof, not a verified exact-source match.
 - No live SQL, migration ledger, Auth configuration, data, Edge Function or deployment was changed. This was a read-only ledger query.
 - Disposition remains: preserve the ledger; do not run `supabase db push`; recover the historical migration from an authoritative developer checkout, backup or deployment source artifact, then perform full object/effect reconciliation before release operations.
+
+
+## 2026-12-17 follow-up: historical source recovery search and live RPC snapshot
+
+- Repeated read-only recovery search across the current repository branch and its available GitHub history/code search for `restrict_platform_owner_bootstrap`, migration version `20261215175029`, and related bootstrap terms. No original SQL or matching source file was found.
+- Reconfirmed that no guessed/no-op replacement migration is appropriate: the migration ledger entry exists live, but the exact historical effect remains unverified.
+- Read-only live PostgreSQL catalog inspection retrieved current SECURITY DEFINER function definitions, identity arguments and function settings. Results are recorded in `docs/LIVE_RPC_DRIFT_AUDIT_2026-12-17.md`; the snapshot corroborates pinned empty search_path and owner/learner checks on current RPCs, and identifies concrete live/branch drift for variable option counts and template size limits.
+- This catalog snapshot is current-state evidence only. It cannot prove original migration SQL or all object-level historical effects.
+- **Status unchanged:** migration reconciliation remains blocked on authoritative recovery of the live-only migration, full foundation object/effect comparison, and review/approval of pending security hardening. No live data, schema, ledger, Auth settings, Edge Functions or deployments changed.
