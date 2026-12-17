@@ -4,7 +4,11 @@
 \set ON_ERROR_STOP on
 begin;
 
-do $$
+-- Execute the checks as the real Supabase authenticated database role so the
+-- owner/superuser running CI cannot bypass grants or RLS.
+set local role authenticated;
+
+do $
 declare
   v_school_owner uuid := '10000000-0000-4000-8000-000000000001';
   v_school_admin uuid := '10000000-0000-4000-8000-000000000002';
