@@ -630,3 +630,13 @@ test("school dashboard catches load and member-operation failures and releases l
   assert.ok(dashboard.includes("Assignment could not be removed. Please refresh and try again."));
   assert.ok(dashboard.includes("Membership could not be updated. Please try again."));
 });
+
+
+test("instructor workspace catches assignment/profile/result failures and releases loading state", async () => {
+  const workspace = await read("src/InstructorWorkspace.jsx");
+  assert.ok(workspace.includes("try{") && workspace.includes("finally{setLoading(false)}"));
+  assert.ok(workspace.includes("Could not load instructor workspace. Please refresh and try again."));
+  assert.ok(workspace.includes("if(pe)throw pe"));
+  assert.ok(workspace.includes("if(re)throw re"));
+  assert.ok(workspace.includes(".eq('instructor_user_id',user.id)"));
+});
