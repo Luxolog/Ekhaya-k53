@@ -135,6 +135,38 @@ begin
     raise exception 'FAIL: school membership update policy must block self-updates and restrict assignable roles';
   end if;
 
+  -- School status and ownership stay platform-controlled; managers may edit profile columns only.
+  if has_table_privilege('authenticated','public.schools','UPDATE')
+     or not has_column_privilege('authenticated','public.schools','name','UPDATE')
+     or not has_column_privilege('authenticated','public.schools','branding','UPDATE')
+     or has_column_privilege('authenticated','public.schools','status','UPDATE')
+     or has_column_privilege('authenticated','public.schools','owner_user_id','UPDATE') then
+    raise exception 'FAIL: school update grants must exclude status and ownership while allowing profile fields';
+  end if;
+
+  if not exists (
+    select 1 from pg_proc p
+    where p.oid='public.k53_admin_set_school_status(uuid,text)'::regprocedure
+      and p.prosecdef and p.proconfig @> array['search_path=""']
+      and has_function_privilege('authenticated',p.oid,'EXECUTE')
+      and not has_function_privilege('anon',p.oid,'EXECUTE')
+      and not exists (select 1 from aclexplode(coalesce(p.proacl,acldefault('f',p.proowner))) a where a.grantee=0 and a.privilege_type='EXECUTE')
+  ) then
+    raise exception 'FAIL: school status RPC must be SECURITY DEFINER, empty-search-path and authenticated-only';
+  end if;
+
+  -- Instructor assignments are school-scoped and cannot be edited in place by API users.
+  select qual,with_check into v_policy_qual,v_policy_check
+  from pg_policies
+  where schemaname='public' and tablename='school_instructor_learners'
+    and policyname='school_instructor_learners_manage';
+  if v_policy_qual is null or v_policy_check is null
+     or v_policy_qual not ilike '%can_manage_school%'
+     or v_policy_check not ilike '%can_manage_school%'
+     or v_policy_check not ilike '%school_id%' then
+    raise exception 'FAIL: instructor assignment writes must be constrained to school managers and school scope';
+  end if;
+
   -- Instructor access must be explicitly assignment-scoped, not school-wide.
   select qual into v_policy_qual
   from pg_policies
