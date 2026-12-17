@@ -11,7 +11,7 @@ const postgrestUrl = "http://127.0.0.1:3001";
 const jwtSecret = process.env.K53_TEST_JWT_SECRET;
 assert.ok(jwtSecret && jwtSecret.length >= 32, "K53_TEST_JWT_SECRET must be set to a test-only secret");
 
-const learnerId = "10000000-0000-4000-8000-000000000001";
+const learnerId = "14000000-0000-4000-8000-000000000001";
 const schoolId = "70000000-0000-4000-8000-000000000001";
 const user = {
   id: learnerId,
