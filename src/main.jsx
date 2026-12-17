@@ -235,7 +235,7 @@ function App() {
      if(!active)return;
      if(role.error){setError(role.error.message);setAdmin(false)} else setAdmin((role.data||[]).some(r=>['platform_owner','content_admin','support_admin'].includes(r.role)));
      setStats({schools:schools.count||0,learners:profiles.count||0,questions:questions.count||0,versions:versions.count||0});
-     if(!role.error && !(role.data||[]).some(r=>['platform_owner','content_admin','support_admin'].includes(r.role))){const choices=(membership.data||[]).filter(m=>m.schools).map(m=>({...m.schools,my_role:m.role}));setSchoolChoices(choices);setSchoolAccess(current=>choices.find(c=>c.id===current?.id)||choices[0]||null);}
+     if(!(role.data||[]).some(r=>['platform_owner','content_admin','support_admin'].includes(r.role))){const choices=(membership.data||[]).filter(m=>m.schools).map(m=>({...m.schools,my_role:m.role}));setSchoolChoices(choices);setSchoolAccess(current=>choices.find(c=>c.id===current?.id)||choices[0]||null);}
    })();
    return ()=>{active=false};
  },[session]);
