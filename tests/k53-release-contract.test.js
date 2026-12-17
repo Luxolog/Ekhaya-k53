@@ -680,3 +680,27 @@ test("learner school workspace still resolves memberships when platform-role loo
  assert.ok(app.includes("if(!(role.data||[]).some(r=>['platform_owner','content_admin','support_admin'].includes(r.role)))"));
  assert.ok(!app.includes("if(!role.error && !(role.data||[]).some(r=>['platform_owner','content_admin','support_admin'].includes(r.role)))"));
 });
+
+
+test("M4 school profile/status and membership role updates are restricted by column grants and policy", async () => {
+  const migration = await read("supabase/migrations/20261216181000_k53_school_membership_role_hardening.sql");
+  assert.ok(migration.includes("revoke update on public.schools from authenticated"));
+  assert.ok(migration.includes("grant update (name,slug,branding,contact_email,contact_phone,updated_at) on public.schools to authenticated"));
+  assert.ok(migration.includes("private.is_platform_admin()"));
+  assert.ok(migration.includes("k53_admin_set_school_status"));
+  assert.ok(migration.includes("revoke update on public.school_memberships from authenticated"));
+  assert.ok(migration.includes("user_id <> (select auth.uid())"));
+  assert.ok(migration.includes("role <> 'school_owner'"));
+  assert.ok(migration.includes("role in ('school_admin','instructor','learner')"));
+});
+
+test("M4 instructors can access only explicitly assigned learner assessment sessions and answers", async () => {
+  const migration = await read("supabase/migrations/20261216183000_k53_instructor_assessment_scope_hardening.sql");
+  assert.ok(migration.includes("school_instructor_learners"));
+  assert.ok(migration.includes("il.instructor_user_id = (select auth.uid())"));
+  assert.ok(migration.includes("il.learner_user_id = test_sessions.learner_user_id"));
+  assert.ok(migration.includes("il.learner_user_id = s.learner_user_id"));
+  assert.ok(migration.includes("learner_user_id = (select auth.uid())"));
+  assert.ok(migration.includes("private.is_platform_admin()"));
+  assert.ok(migration.includes("private.can_manage_school(school_id)"));
+});
