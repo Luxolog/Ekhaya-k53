@@ -7,11 +7,11 @@ set local role authenticated;
 
 do $$
 declare
-  v_school_owner uuid := '10000000-0000-4000-8000-000000000001';
-  v_school_admin uuid := '10000000-0000-4000-8000-000000000002';
-  v_instructor uuid := '10000000-0000-4000-8000-000000000003';
-  v_learner uuid := '10000000-0000-4000-8000-000000000004';
-  v_platform_admin uuid := '10000000-0000-4000-8000-000000000005';
+  v_school_owner uuid := '11000000-0000-4000-8000-000000000001';
+  v_school_admin uuid := '11000000-0000-4000-8000-000000000002';
+  v_instructor uuid := '11000000-0000-4000-8000-000000000003';
+  v_learner uuid := '11000000-0000-4000-8000-000000000004';
+  v_platform_admin uuid := '11000000-0000-4000-8000-000000000005';
   v_question uuid;
   v_version uuid;
   v_category uuid;
