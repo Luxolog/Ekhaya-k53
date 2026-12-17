@@ -663,3 +663,12 @@ test("school email settings catches load, save, DNS verification and test-send f
  assert.ok(email.includes("finally{setBusy(false)}"));
  assert.ok(email.includes("finally{setTestBusy(false)}"));
 });
+
+
+test("K53 PDF question import save path reports thrown failures and always releases saving state", async () => {
+ const importer=await read("src/TestPaperImport.jsx");
+ assert.ok(importer.includes("Question import could not be saved. Refresh and retry; already saved drafts will remain in the bank."));
+ assert.ok(importer.includes("finally{setSaving(false)}"));
+ assert.ok(importer.includes("duplicate check failed."));
+ assert.ok(importer.includes("answer keys are intentionally left blank"));
+});
