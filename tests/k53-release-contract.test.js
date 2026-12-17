@@ -462,3 +462,11 @@ test("learner cannot submit while an answer save is pending and resumes with sav
   assert.ok(learner.includes("setAnswers(restored)"));
   assert.ok(learner.includes("if(data?.expired)"));
 });
+
+test("learner sign-in screen provides a safe verification resend action", async () => {
+  const app = await read("src/main.jsx");
+  assert.ok(app.includes("async function resendVerification()"));
+  assert.ok(app.includes("supabase.auth.resend({ type: 'signup'"));
+  assert.ok(app.includes("Resend verification email"));
+  assert.ok(app.includes("If this account still needs verification"));
+});
