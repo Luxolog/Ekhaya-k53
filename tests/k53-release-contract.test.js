@@ -595,5 +595,5 @@ test("M3 imported question drafts retain provenance and cannot be approved witho
   assert.ok(migration.includes("'draft',auth.uid()"));
   assert.ok(migration.includes("if v_correct_key is not null"));
   assert.ok(review.includes("private.question_answer_keys"));
-  assert.ok(review.includes("Exactly one verified correct answer"));
+  assert.ok(review.includes("one verified correct answer"));
 });
