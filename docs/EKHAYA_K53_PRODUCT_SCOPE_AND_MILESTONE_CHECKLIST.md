@@ -460,3 +460,6 @@ This document is the canonical Milestone-by-Milestone Execution Master Plan for 
 
 
 | 2026-12-17 | M3/M4 school-role and instructor-assignment security regression contracts | Verified in branch | `17828b99ea67403085dcffbf0dd21166ea78ee60` | CI `50001069081` PASS: npm tests/build, replayed migrations/PostgreSQL contracts, browser-to-PostgREST learner journey and exact single-result/entitlement debit check, learner browser E2E, Edge Function type-check. Security scan `50001069015` PASS. | Added test contracts for school status/column grants, membership role boundaries and instructor-only assigned learner assessment visibility. Branch-only. Live RLS drift remains confirmed and requires explicit approval before applying migrations. |
+
+
+| 2026-12-17 | Expanded M4 RLS acceptance: platform-admin cross-school visibility and learner self-data/privacy boundaries | Verified in branch | `1f58d3e0d3548b745d6d60beb8e67605cf1e6d6f` | K53 CI run `50090895486` PASS; security scan `50090895630` PASS. | Added synthetic regression assertions for platform-admin membership oversight, learner own membership visibility, and blocking unrelated learner membership/profile enumeration. Branch-only; M0 migration reconciliation, live security application, reviewed K53 content and real email delivery remain open. No live changes or deployment. |
