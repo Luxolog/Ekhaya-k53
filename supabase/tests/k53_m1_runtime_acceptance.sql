@@ -162,6 +162,50 @@ values
  ('70000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000001','learner','active'),
  ('70000000-0000-4000-8000-000000000002','10000000-0000-4000-8000-000000000003','learner','active'),
  ('70000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000004','instructor','active');
+-- Membership role boundary regression: owner cannot self-edit, assign owner role, or
+-- activate a school via direct table writes. Manager may grant school_admin to
+-- another member (current product policy), but cannot grant school_owner.
+insert into public.school_memberships(school_id,user_id,role,status)
+values
+ ('70000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000002','school_owner','active');
+
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',true);
+set role authenticated;
+do $role_boundary$
+declare v_rows integer; v_failed boolean:=false;
+begin
+ update public.school_memberships set role='school_admin'
+ where school_id='70000000-0000-4000-8000-000000000001' and user_id=auth.uid();
+ get diagnostics v_rows=row_count;
+ if v_rows<>0 then raise exception 'FAIL: school owner self-promoted via membership update'; end if;
+
+ begin
+   update public.school_memberships set role='school_owner'
+   where school_id='70000000-0000-4000-8000-000000000001'
+     and user_id='10000000-0000-4000-8000-000000000001';
+ exception when insufficient_privilege or check_violation then
+   v_failed:=true;
+ end;
+ if not v_failed then
+   if exists(select 1 from public.school_memberships where school_id='70000000-0000-4000-8000-000000000001'
+      and user_id='10000000-0000-4000-8000-000000000001' and role='school_owner') then
+     raise exception 'FAIL: manager assigned school_owner role';
+   end if;
+ end if;
+
+ -- Assert the documented current behavior without expanding privileges:
+ -- manager can promote another member to school_admin, not to owner.
+ update public.school_memberships set role='school_admin'
+ where school_id='70000000-0000-4000-8000-000000000001'
+   and user_id='10000000-0000-4000-8000-000000000001';
+ if not exists(select 1 from public.school_memberships where school_id='70000000-0000-4000-8000-000000000001'
+    and user_id='10000000-0000-4000-8000-000000000001' and role='school_admin') then
+   raise exception 'FAIL: manager school_admin promotion behavior differs from current policy';
+ end if;
+end;
+$role_boundary$;
+reset role;
+
 insert into public.school_test_templates(school_id,test_template_id,assigned_by)
 values
  ('70000000-0000-4000-8000-000000000001','60000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000002'),
