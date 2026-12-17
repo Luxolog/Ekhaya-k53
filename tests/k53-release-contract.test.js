@@ -522,3 +522,12 @@ test('M2 learner profile can edit and save own full name with row ownership filt
   assert.ok(portal.includes('Your learner profile has been updated.'));
   assert.ok(portal.includes('if(!cleanName){setError(\'Please enter your full name.\');return;}'));
 });
+
+
+test("M2 learner portal shows an honest performance summary derived from completed learner history", async () => {
+  const portal = await read("src/LearnerPortal.jsx");
+  assert.ok(portal.includes("history.reduce((sum,item)=>sum+Number(item.score_percent||0),0)/history.length"));
+  assert.ok(portal.includes("history.filter(item=>item.passed).length"));
+  assert.ok(portal.includes("Math.max(...history.map(item=>Number(item.score_percent||0)))"));
+  assert.ok(portal.includes("Complete your first practice test to see your progress summary."));
+});
