@@ -640,3 +640,26 @@ test("instructor workspace catches assignment/profile/result failures and releas
   assert.ok(workspace.includes("if(re)throw re"));
   assert.ok(workspace.includes(".eq('instructor_user_id',user.id)"));
 });
+
+
+test("school branding catches domain, logo, save and test-assignment failures and releases busy state", async () => {
+ const branding=await read("src/SchoolBranding.jsx");
+ assert.ok(branding.includes("Could not load school domains. Please refresh and try again."));
+ assert.ok(branding.includes("Could not assign practice test. Please retry."));
+ assert.ok(branding.includes("Could not remove assigned practice test. Please retry."));
+ assert.ok(branding.includes("Could not verify domain. Please retry."));
+ assert.ok(branding.includes("Could not save school branding. Please retry."));
+ assert.ok(branding.includes("Could not upload school logo. Please retry."));
+ assert.ok(branding.includes("finally{setBusy(false)}"));
+ assert.ok(branding.includes("finally{setLogoBusy(false)}"));
+});
+
+test("school email settings catches load, save, DNS verification and test-send failures", async () => {
+ const email=await read("src/SchoolEmailSettings.jsx");
+ assert.ok(email.includes("Could not load school email settings. Please refresh and try again."));
+ assert.ok(email.includes("Could not save school email settings. Please try again."));
+ assert.ok(email.includes("Could not verify sender domain. Please retry."));
+ assert.ok(email.includes("Test email could not be sent. Please retry."));
+ assert.ok(email.includes("finally{setBusy(false)}"));
+ assert.ok(email.includes("finally{setTestBusy(false)}"));
+});
