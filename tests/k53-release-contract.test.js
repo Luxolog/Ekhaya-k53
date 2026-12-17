@@ -597,3 +597,14 @@ test("M3 imported question drafts retain provenance and cannot be approved witho
   assert.ok(review.includes("private.question_answer_keys"));
   assert.ok(review.includes("one verified correct answer"));
 });
+
+
+test("M3 bulk question review reports per-question RPC failures and always releases busy state", async () => {
+  const manager = await read("src/ContentManager.jsx");
+  assert.ok(manager.includes("async function reviewSelectedQuestions(approved)"));
+  assert.ok(manager.includes("try{const {error}=await client.rpc('k53_admin_review_question'"));
+  assert.ok(manager.includes("catch(e){failed.push(q.question_code+': '+(e?.message||'Unexpected review error'))}"));
+  assert.ok(manager.includes("setNotice(done+' question(s) '+(approved?'approved':'rejected')+'.')"));
+  assert.ok(manager.includes("try{await load()}catch(e){setError"));
+  assert.ok(manager.includes("setBusy(false);"));
+});
