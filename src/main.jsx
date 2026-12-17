@@ -32,6 +32,18 @@ function AuthScreen({ branding }) {
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
 
+  async function resendVerification() {
+    setBusy(true); setError(''); setMessage('');
+    try {
+      const cleanEmail = email.trim().toLowerCase();
+      if (!cleanEmail) throw new Error('Enter your email address first.');
+      const { error } = await supabase.auth.resend({ type: 'signup', email: cleanEmail, options: { emailRedirectTo: window.location.origin + window.location.search } });
+      if (error) throw error;
+      setMessage('If this account still needs verification, a new verification email has been requested. Check your inbox and spam folder.');
+    } catch (e) { setError(e.message || 'Unable to request a verification email.'); }
+    finally { setBusy(false); }
+  }
+
   async function submit(e) {
     e.preventDefault(); setBusy(true); setError(''); setMessage('');
     try {
@@ -80,7 +92,7 @@ function AuthScreen({ branding }) {
         {message && <div className="notice success">{message}</div>}
         <button className="primary full" disabled={busy}>{busy ? 'Please wait…' : mode==='signin'?'Sign in':mode==='reset'?'Send reset link':'Create account'} <ArrowRight size={17}/></button>
       </form>
-      <div className="auth-switch">{mode==='signin'?'New to Ekhaya K53?':mode==='reset'?'Remembered your password?':'Already registered?'} <button className="text-button" onClick={()=>{setMode(mode==='signin'?'signup':'signin');setError('');setMessage('')}}>{mode==='signin'?'Create an account':'Sign in'}</button>{mode==='signin'&&<div style={{marginTop:12}}><button type="button" className="text-button" onClick={()=>{setMode('reset');setError('');setMessage('')}}>Forgot password?</button></div>}</div>
+      <div className="auth-switch">{mode==='signin'?'New to Ekhaya K53?':mode==='reset'?'Remembered your password?':'Already registered?'} <button className="text-button" onClick={()=>{setMode(mode==='signin'?'signup':'signin');setError('');setMessage('')}}>{mode==='signin'?'Create an account':'Sign in'}</button>{mode==='signin'&&<div style={{marginTop:12}}><button type="button" className="text-button" onClick={()=>{setMode('reset');setError('');setMessage('')}}>Forgot password?</button><div style={{marginTop:8}}><button type="button" className="text-button" disabled={busy} onClick={resendVerification}>Resend verification email</button></div></div>}</div>
       <p className="fine-print">Your account is protected by Supabase authentication. Platform administration is restricted to approved Ekhaya administrators.</p>
     </section>
   </main>;
