@@ -8,7 +8,7 @@ begin;
 -- owner/superuser running CI cannot bypass grants or RLS.
 set local role authenticated;
 
-do $
+do $$
 declare
   v_school_owner uuid := '10000000-0000-4000-8000-000000000001';
   v_school_admin uuid := '10000000-0000-4000-8000-000000000002';
@@ -23,8 +23,6 @@ declare
   v_options jsonb := '[{"option_key":"A","option_text":"Synthetic A","is_correct":true},{"option_key":"B","option_text":"Synthetic B","is_correct":false}]'::jsonb;
   v_role uuid;
 begin
-  -- Fixtures must already exist; this script must not manufacture auth.users or bypass
-  -- the project's auth bootstrap. Fixture IDs are documented for the local seed only.
   if not exists(select 1 from auth.users where id=v_school_owner)
     or not exists(select 1 from auth.users where id=v_school_admin)
     or not exists(select 1 from auth.users where id=v_instructor)
@@ -49,8 +47,6 @@ begin
     perform set_config('request.jwt.claim.role','authenticated',true);
     perform set_config('request.jwt.claims',jsonb_build_object('sub',v_role,'role','authenticated')::text,true);
 
-    -- RLS and grants must reject direct writes. Catch only privilege/RLS denial;
-    -- other errors (bad fixture, constraint, missing relation) are not accepted as proof.
     begin
       insert into public.questions(content_version_id,category_id,question_code,prompt,status,created_by)
       values(v_version,v_category,'SEC-NEG-'||v_role,'Synthetic denied question','draft',v_role);
@@ -78,8 +74,6 @@ begin
     exception when insufficient_privilege then null; end;
   end loop;
 
-  -- Positive control: admin identity should satisfy the role helper. This does
-  -- not perform a content write; it checks the identity fixture is correctly provisioned.
   perform set_config('request.jwt.claim.sub',v_platform_admin::text,true);
   perform set_config('request.jwt.claim.role','authenticated',true);
   perform set_config('request.jwt.claims',jsonb_build_object('sub',v_platform_admin,'role','authenticated')::text,true);
