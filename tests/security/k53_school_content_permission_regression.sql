@@ -161,6 +161,30 @@ begin
     raise exception 'SECURITY FAIL: learner can read unrelated learner profiles';
   end if;
 
+  -- School admin must not alter another school's membership, even by targeting its row.
+  perform set_config('request.jwt.claim.sub',v_school_admin::text,true);
+  perform set_config('request.jwt.claim.role','authenticated',true);
+  perform set_config('request.jwt.claims',jsonb_build_object('sub',v_school_admin,'role','authenticated')::text,true);
+  begin
+    update public.school_memberships set status='inactive'
+     where school_id='70000000-0000-4000-8000-000000000002' and user_id='11000000-0000-4000-8000-000000000008';
+  exception when insufficient_privilege then null; end;
+  if exists(select 1 from public.school_memberships where school_id='70000000-0000-4000-8000-000000000002' and user_id='11000000-0000-4000-8000-000000000008' and status='inactive') then
+    raise exception 'SECURITY FAIL: School A admin changed School B membership';
+  end if;
+
+  -- A school owner cannot change the membership status of their own account.
+  perform set_config('request.jwt.claim.sub',v_school_owner::text,true);
+  perform set_config('request.jwt.claim.role','authenticated',true);
+  perform set_config('request.jwt.claims',jsonb_build_object('sub',v_school_owner,'role','authenticated')::text,true);
+  begin
+    update public.school_memberships set status='inactive'
+     where school_id='70000000-0000-4000-8000-000000000001' and user_id=v_school_owner;
+  exception when insufficient_privilege then null; end;
+  if exists(select 1 from public.school_memberships where school_id='70000000-0000-4000-8000-000000000001' and user_id=v_school_owner and status='inactive') then
+    raise exception 'SECURITY FAIL: school owner changed own membership status';
+  end if;
+
   -- Cross-tenant and assignment boundaries against real RLS-filtered rows.
   perform set_config('request.jwt.claim.sub','11000000-0000-4000-8000-000000000003',true);
   perform set_config('request.jwt.claim.role','authenticated',true);
