@@ -672,3 +672,11 @@ test("K53 PDF question import save path reports thrown failures and always relea
  assert.ok(importer.includes("duplicate check failed."));
  assert.ok(importer.includes("answer keys are intentionally left blank"));
 });
+
+
+test("learner school workspace still resolves memberships when platform-role lookup fails closed", async () => {
+ const app=await read("src/main.jsx");
+ assert.ok(app.includes("if(role.error){setError(role.error.message);setAdmin(false)}"));
+ assert.ok(app.includes("if(!(role.data||[]).some(r=>['platform_owner','content_admin','support_admin'].includes(r.role)))"));
+ assert.ok(!app.includes("if(!role.error && !(role.data||[]).some(r=>['platform_owner','content_admin','support_admin'].includes(r.role)))"));
+});
