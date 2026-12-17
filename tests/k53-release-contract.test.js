@@ -561,3 +561,17 @@ test("school dashboard role selector matches manager role-elevation policy", asy
   assert.ok(dashboard.includes('School-admin elevation is reserved for platform administrators.'));
   assert.ok(migration.includes("role in ('instructor','learner')"));
 });
+
+
+test("school managers cannot change owner membership or elevate school-admin roles", async () => {
+  const dashboard = await read("src/SchoolDashboard.jsx");
+  const migration = await read("supabase/migrations/20261217100000_k53_school_admin_role_elevation_hardening.sql");
+  assert.ok(dashboard.includes("row.role!=='school_owner'"));
+  assert.ok(dashboard.includes('<option value="instructor">Instructor</option>'));
+  assert.ok(dashboard.includes('<option value="learner">Learner</option>'));
+  assert.ok(!dashboard.includes('<option value="school_admin">School admin</option>'));
+  assert.ok(migration.includes("user_id <> (select auth.uid())"));
+  assert.ok(migration.includes("role <> 'school_owner'"));
+  assert.ok(migration.includes("role in ('instructor','learner')"));
+  assert.ok(migration.includes("private.is_platform_admin()"));
+});
