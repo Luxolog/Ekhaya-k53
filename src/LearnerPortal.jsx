@@ -23,6 +23,10 @@ export default function LearnerPortal({ client, user, onSignOut, branding, membe
   const [result,setResult]=useState(null);
   const [review,setReview]=useState([]);
   const [currentQuestionIndex,setCurrentQuestionIndex]=useState(0);
+  const [profileEditing,setProfileEditing]=useState(false);
+  const [profileName,setProfileName]=useState('');
+  const [profileSaving,setProfileSaving]=useState(false);
+  const [profileMessage,setProfileMessage]=useState('');
 
   async function refresh() {
     setBusy(true);setError('');
@@ -49,7 +53,7 @@ export default function LearnerPortal({ client, user, onSignOut, branding, membe
     ]);
     if(assignedResult?.error)setError(assignedResult.error.message);
     if(p.error||e.error||t.error||h.error)setError(p.error?.message||e.error?.message||t.error?.message||h.error?.message||'Unable to load your learning workspace.');
-    setProfile(p.data);setEntitlement(e.data);setHistory(h.data||[]);
+    setProfile(p.data);setProfileName(p.data?.full_name||'');setEntitlement(e.data);setHistory(h.data||[]);
     const preparedTests=await Promise.all((t.data||[]).filter(x=>(x.test_template_questions||[]).length>0).map(async test=>{
       const ordered=[...test.test_template_questions].sort((a,b)=>a.display_order-b.display_order);
       const preparedQuestions=await Promise.all(ordered.map(async row=>{
@@ -110,6 +114,16 @@ export default function LearnerPortal({ client, user, onSignOut, branding, membe
   const answered=Object.keys(answers).length;
   const currentQuestion=orderedQuestions[currentQuestionIndex];
 
+  async function saveProfile(e) {
+    e.preventDefault();setProfileMessage('');setError('');
+    const cleanName=profileName.trim();
+    if(!cleanName){setError('Please enter your full name.');return;}
+    setProfileSaving(true);
+    const {data,error:saveError}=await client.from('profiles').update({full_name:cleanName,updated_at:new Date().toISOString()}).eq('id',user.id).select('full_name').maybeSingle();
+    if(saveError||!data){setError(saveError?.message||'Your profile could not be saved.');}
+    else {setProfile(data);setProfileName(data.full_name||'');setProfileEditing(false);setProfileMessage('Your learner profile has been updated.');}
+    setProfileSaving(false);
+  }
   async function startTest(test) {
     setError('');setResult(null);setBusy(true);
     const {data,error}=branding?.school_id
@@ -160,6 +174,7 @@ export default function LearnerPortal({ client, user, onSignOut, branding, membe
     <header className="learner-header"><div className="learner-brand"><span className="brand-mark small">{branding?.logo_url?<img src={branding.logo_url} alt="" />:(branding?.school_name||"E").slice(0,1)}</span><span><b>{branding?.school_name||"EKHAYA K53"}</b><small>LEARNER SPACE</small></span></div><div className="learner-account"><span className="avatar">{(user.email||'L')[0].toUpperCase()}</span><span>{profile?.full_name||user.email}</span><button className="secondary small-button" onClick={onSignOut}><LogOut size={15}/> Sign out</button></div></header>
     <main className="learner-main">
       {!activeTest&&!result&&<><div className="learner-welcome"><div><p className="eyebrow">YOUR LEARNING JOURNEY</p><h1>Ready to practise?</h1><p className="muted">Build your confidence one question at a time.</p></div><div className="learner-shield"><ShieldCheck size={25}/><span>Account protected</span></div></div>
+        <section className="surface learner-profile"><div className="section-heading"><div><p className="eyebrow">ACCOUNT SETTINGS</p><h2>Learner profile</h2><p className="muted">Keep your learner name up to date.</p></div><button className="secondary small-button" type="button" onClick={()=>{setProfileEditing(v=>!v);setProfileMessage('');setError('')}}>{profileEditing?'Cancel':'Edit profile'}</button></div>{profileMessage&&<div className="notice success">{profileMessage}</div>}{profileEditing&&<form className="stack" onSubmit={saveProfile}><label>Full name<input required maxLength={120} value={profileName} onChange={e=>setProfileName(e.target.value)} placeholder="Your full name"/></label><button className="primary" disabled={profileSaving}>{profileSaving?'Saving…':'Save profile'}</button></form>}</section>
         <section className="learner-quota"><div className="quota-icon"><Activity size={20}/></div><div><small>YOUR TEST ALLOWANCE</small><b>{left==='Unlimited'?'Unlimited tests':left+' tests remaining'}</b><span>{entitlement?.plan_code==='free'?'Free plan · three once-off completed tests':(entitlement?.plan_code||'Free').replace('_',' ')+' plan'}</span></div><span className="quota-pill">{entitlement?.entitlement_status||'active'}</span></section>
         {error&&<div className="notice error">{error}</div>}
         <div className="learner-section-title"><div><p className="eyebrow">PRACTICE LIBRARY</p><h2>Available practice tests</h2></div><span className="tag">{tests.length} available</span></div>
