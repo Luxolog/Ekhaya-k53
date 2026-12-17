@@ -670,7 +670,7 @@ test("K53 PDF question import save path reports thrown failures and always relea
  assert.ok(importer.includes("Question import could not be saved. Refresh and retry; already saved drafts will remain in the bank."));
  assert.ok(importer.includes("finally{setSaving(false)}"));
  assert.ok(importer.includes("duplicate check failed."));
- assert.ok(importer.includes("answer keys are intentionally left blank"));
+ assert.ok(importer.includes("imported answer keys remain blank"));
 });
 
 
