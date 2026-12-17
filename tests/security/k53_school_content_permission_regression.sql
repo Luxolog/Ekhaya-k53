@@ -3,9 +3,6 @@
 -- This file deliberately fails closed if fixtures/functions are missing.
 \set ON_ERROR_STOP on
 begin;
-
--- Execute the checks as the real Supabase authenticated database role so the
--- owner/superuser running CI cannot bypass grants or RLS.
 set local role authenticated;
 
 do $$
@@ -30,16 +27,19 @@ begin
     or not exists(select 1 from auth.users where id=v_platform_admin) then
     raise exception 'Missing synthetic auth fixture identities; run isolated test seed first';
   end if;
-  select id into v_version from public.content_versions where status in ('draft','review') order by created_at limit 1;
-  select id into v_category from public.content_categories where is_active order by created_at limit 1;
-  if v_version is null or v_category is null then
-    raise exception 'Missing draft content version or active category fixture';
-  end if;
-  select id into v_question from public.questions where content_version_id=v_version limit 1;
-  select id into v_template from public.test_templates where content_version_id=v_version limit 1;
-  select id into v_session from public.test_sessions where learner_user_id=v_learner limit 1;
-  if v_question is null or v_template is null or v_session is null then
-    raise exception 'Missing question, template or learner session fixtures; seed all required records';
+
+  -- Load draft fixture references while authenticated as the Ekhaya content admin;
+  -- school users correctly cannot read draft backend content.
+  perform set_config('request.jwt.claim.sub',v_platform_admin::text,true);
+  perform set_config('request.jwt.claim.role','authenticated',true);
+  perform set_config('request.jwt.claims',jsonb_build_object('sub',v_platform_admin,'role','authenticated')::text,true);
+  select id into v_version from public.content_versions where version_code='SEC-SYNTH-V1';
+  select id into v_category from public.content_categories where code='SEC-SYNTH';
+  select id into v_question from public.questions where question_code='SEC-SYNTH-Q1';
+  select id into v_template from public.test_templates where code='SEC-SYNTH-T1';
+  select id into v_session from public.test_sessions where id='80000000-0000-4000-8000-000000000001';
+  if v_version is null or v_category is null or v_question is null or v_template is null or v_session is null then
+    raise exception 'Missing synthetic security fixture records; run isolated test seed first';
   end if;
 
   foreach v_role in array array[v_school_owner,v_school_admin,v_instructor] loop
@@ -81,5 +81,4 @@ begin
     raise exception 'Platform admin fixture is not authorized; positive control failed';
   end if;
 end $$;
-
 rollback;
