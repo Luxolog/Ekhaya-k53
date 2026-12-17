@@ -1,6 +1,6 @@
 # K53 Content Source Audit
 
-Audit date: 2026-12-15  
+Audit date: 2026-12-17  
 Project: Ekhaya K53  
 Repository: `Luxolog/Ekhaya-k53`  
 Branch: `foundation/supabase-central-k53`
@@ -46,6 +46,20 @@ For the first content pack:
 6. Do not approve or publish a question merely because the source paper marks an answer in red.
 7. Keep the answer key in the private answer-key table and test learner-facing access.
 8. Flag incomplete, contradictory, duplicated or malformed questions for manual review rather than silently correcting them.
+
+## Draft CSV validation — 2026-12-17
+
+The Library artifact `k53-source-paper-draft-import.csv` was read and programmatically checked without importing it into Supabase.
+
+- **125 rows** are present, numbered from `SRC-TEST1-Q001` through `SRC-TEST1-Q128`.
+- Question numbers **55, 85 and 106 are missing**; no duplicate question numbers were found.
+- All 125 rows have a prompt, source reference and source-page value.
+- Every row currently has exactly **three answer options** (A–C); no D–F option text is present.
+- **0/125 correct-option fields are populated.** This is intentional: the file labels answers as unverified and draft-only.
+- Every source-reference field includes the “answer key intentionally blank; draft transcription; review required” warning.
+- The CSV covers source pages 2–30, but its transcription and diagrams have not been validated against every rendered PDF page in this check.
+
+**Disposition:** CSV structural checks pass for the declared draft format, but it is incomplete (3 missing question numbers), all answer keys remain blank, and visual/source review remains outstanding. This is not a publishable question bank or a validated assessment.
 
 ## Platform readiness implications
 
