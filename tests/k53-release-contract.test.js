@@ -575,3 +575,25 @@ test("school managers cannot change owner membership or elevate school-admin rol
   assert.ok(migration.includes("role in ('instructor','learner')"));
   assert.ok(migration.includes("private.is_platform_admin()"));
 });
+
+
+test("M3 content release accepts 2–6 sequential options and requires one verified private answer key", async () => {
+  const migration = await read("supabase/migrations/20261216184000_k53_variable_question_option_counts.sql");
+  const publish = migration.slice(migration.indexOf("create or replace function public.k53_admin_publish_content_version"));
+  assert.ok(publish.includes("count(*) from public.question_options o where o.question_id=q.id) not between 2 and 6"));
+  assert.ok(publish.includes("not in ('A,B','A,B,C','A,B,C,D','A,B,C,D,E','A,B,C,D,E,F')"));
+  assert.ok(publish.includes("count(*) from private.question_answer_keys k where k.question_id=q.id and k.is_correct=true)<>1"));
+  assert.ok(publish.includes("Every question in the version must be approved before publishing"));
+  assert.ok(publish.includes("duplicate question references exist in this content version"));
+});
+
+test("M3 imported question drafts retain provenance and cannot be approved without an answer key", async () => {
+  const migration = await read("supabase/migrations/20261216180000_k53_imported_question_drafts.sql");
+  const review = await read("supabase/migrations/20261215182123_k53_question_quality_gates.sql");
+  assert.ok(migration.includes("source_reference"));
+  assert.ok(migration.includes("status"));
+  assert.ok(migration.includes("'draft',auth.uid()"));
+  assert.ok(migration.includes("if v_correct_key is not null"));
+  assert.ok(review.includes("private.question_answer_keys"));
+  assert.ok(review.includes("Exactly one verified correct answer"));
+});
