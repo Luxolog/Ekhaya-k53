@@ -38,6 +38,8 @@ export default function SchoolDashboard({client,school}){
  async function assignLearner(e){
   e.preventDefault();setError('');setMessage('');setAssigning(true);
   try{const {data:user,error:ue}=await client.auth.getUser();if(ue||!user?.user)throw ue||new Error('Your session could not be verified. Please sign in again.');
+  const instructorMember=members.find(m=>m.user_id===instructor&&m.role==='instructor'&&m.status==='active');const learnerMember=members.find(m=>m.user_id===learner&&m.role==='learner'&&m.status==='active');if(!instructorMember||!learnerMember)throw new Error('Choose an active instructor and active learner from this school.');
+  if(assignments.some(a=>a.instructor_user_id===instructor&&a.learner_user_id===learner))throw new Error('This learner is already assigned to that instructor.');
   const {error}=await client.from('school_instructor_learners').insert({school_id:school.id,instructor_user_id:instructor,learner_user_id:learner,assigned_by:user.user.id});if(error)throw error;
   setMessage('Learner assigned to instructor.');setInstructor('');setLearner('');await load()}
   catch(e){setError(e?.message||'Learner could not be assigned. Please try again.')}
