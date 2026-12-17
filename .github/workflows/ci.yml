@@ -70,8 +70,8 @@ jobs:
         run: |
           npm install
           npm install --no-save --package-lock=false playwright
-      - name: Install Chromium
-        run: npx playwright install --with-deps chromium
+      - name: Install Chromium browser only
+        run: npx playwright install chromium
       - name: Seed disposable PostgREST learner
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/k53-ci-seed-learner-postgrest-e2e.sql
       - name: Start disposable PostgREST over the migrated PostgreSQL service
