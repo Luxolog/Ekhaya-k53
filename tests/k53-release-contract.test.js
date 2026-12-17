@@ -470,3 +470,33 @@ test("learner sign-in screen provides a safe verification resend action", async 
   assert.ok(app.includes("Resend verification email"));
   assert.ok(app.includes("If this account still needs verification"));
 });
+
+
+test("M2 auth supports signup, verified sign-in, safe password recovery and verification resend", async () => {
+  const app = await read("src/main.jsx");
+  assert.ok(app.includes("supabase.auth.signUp("));
+  assert.ok(app.includes("supabase.auth.signInWithPassword("));
+  assert.ok(app.includes("supabase.auth.resetPasswordForEmail("));
+  assert.ok(app.includes("supabase.auth.resend({ type: 'signup'"));
+  assert.ok(app.includes("If an account exists for this email"));
+  assert.ok(app.includes("If this account still needs verification"));
+  assert.ok(app.includes("onAuthStateChange"));
+});
+
+test("M2 password recovery requires matching minimum-length passwords and ends recovery session", async () => {
+  const app = await read("src/main.jsx");
+  assert.ok(app.includes("function PasswordUpdate"));
+  assert.ok(app.includes("password.length<8"));
+  assert.ok(app.includes("password!==confirm"));
+  assert.ok(app.includes("client.auth.updateUser({password})"));
+  assert.ok(app.includes("setRecovery(false);await supabase.auth.signOut()"));
+});
+
+test("M3 platform administration is role-gated and school activation uses protected RPC", async () => {
+  const app = await read("src/main.jsx");
+  assert.ok(app.includes("['platform_owner','content_admin','support_admin'].includes(r.role)"));
+  assert.ok(app.includes("if(!admin)return <><SchoolRegistration"));
+  assert.ok(app.includes("client.rpc('k53_admin_set_school_status'"));
+  assert.ok(app.includes("Platform administration is restricted to approved Ekhaya administrators"));
+  assert.ok(!app.includes("platform_user_roles').insert"));
+});
