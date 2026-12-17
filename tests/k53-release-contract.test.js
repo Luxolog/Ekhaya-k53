@@ -531,3 +531,12 @@ test("M2 learner portal shows an honest performance summary derived from complet
   assert.ok(portal.includes("Math.max(...history.map(item=>Number(item.score_percent||0)))"));
   assert.ok(portal.includes("Complete your first practice test to see your progress summary."));
 });
+
+test("M3 school dashboard summarizes tenant-scoped pass rate, learner results and suspended members", async () => {
+  const dashboard = await read("src/SchoolDashboard.jsx");
+  assert.ok(dashboard.includes("submissions.filter(s=>s.passed).length/submissions.length*100"));
+  assert.ok(dashboard.includes("new Set(submissions.map(s=>s.learner_user_id)).size"));
+  assert.ok(dashboard.includes("members.filter(m=>m.status==='suspended').length"));
+  assert.ok(dashboard.includes("Pass rate"));
+  assert.ok(dashboard.includes("Learners with results"));
+});
