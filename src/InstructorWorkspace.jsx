@@ -5,14 +5,12 @@ export default function InstructorWorkspace({client,school,user}){
  const [assignments,setAssignments]=useState([]),[results,setResults]=useState([]),[loading,setLoading]=useState(true),[error,setError]=useState('');
  async function load(){
   setLoading(true);setError('');
-  const {data:a,error:ae}=await client.from('school_instructor_learners').select('id,learner_user_id,created_at').eq('school_id',school.id).eq('instructor_user_id',user.id).order('created_at',{ascending:false});
-  if(ae){setError(ae.message);setLoading(false);return}
-  const rows=a||[];let names=new Map();
-  if(rows.length){const {data:p,error:pe}=await client.from('profiles').select('id,full_name').in('id',rows.map(x=>x.learner_user_id));if(pe)setError(pe.message);names=new Map((p||[]).map(x=>[x.id,x.full_name]))}
-  setAssignments(rows.map(x=>({...x,full_name:names.get(x.learner_user_id)||'Learner'})));
-  const ids=rows.map(x=>x.learner_user_id);
-  if(ids.length){const {data:r,error:re}=await client.from('test_submissions').select('id,learner_user_id,total_questions,correct_answers,score_percent,passed,completed_at,test_sessions!inner(school_id)').in('learner_user_id',ids).eq('test_sessions.school_id',school.id).order('completed_at',{ascending:false}).limit(200);if(re)setError(re.message);setResults(r||[])}else setResults([]);
-  setLoading(false);
+  try{const {data:a,error:ae}=await client.from('school_instructor_learners').select('id,learner_user_id,created_at').eq('school_id',school.id).eq('instructor_user_id',user.id).order('created_at',{ascending:false});if(ae)throw ae;
+  const rows=a||[];let names=new Map();if(rows.length){const {data:p,error:pe}=await client.from('profiles').select('id,full_name').in('id',rows.map(x=>x.learner_user_id));if(pe)throw pe;names=new Map((p||[]).map(x=>[x.id,x.full_name]))}
+  setAssignments(rows.map(x=>({...x,full_name:names.get(x.learner_user_id)||'Learner'})));const ids=rows.map(x=>x.learner_user_id);
+  if(ids.length){const {data:r,error:re}=await client.from('test_submissions').select('id,learner_user_id,total_questions,correct_answers,score_percent,passed,completed_at,test_sessions!inner(school_id)').in('learner_user_id',ids).eq('test_sessions.school_id',school.id).order('completed_at',{ascending:false}).limit(200);if(re)throw re;setResults(r||[])}else setResults([])
+  }catch(e){setError(e?.message||'Could not load instructor workspace. Please refresh and try again.')}
+  finally{setLoading(false)}
  }
  useEffect(()=>{load()},[school.id,user.id]);
  const average=results.length?Math.round(results.reduce((sum,r)=>sum+Number(r.score_percent||0),0)/results.length):0;
