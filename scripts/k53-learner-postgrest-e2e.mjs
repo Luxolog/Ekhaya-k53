@@ -218,8 +218,11 @@ try {
   if (await practiceLibrary.isVisible().catch(() => false)) {
     await page.getByRole("heading", { name: "Available practice tests" }).waitFor();
     await page.getByText("Synthetic PostgREST Practice Test", { exact: true }).waitFor();
-    const startOrResume = page.getByRole("button", { name: /(?:Start|Resume) practice test/ });
-    await startOrResume.click();
+    const startOrResume = page.locator(".test-card button.primary.full");
+    const startButtonCount = await startOrResume.count();
+    console.log("Practice library start-button diagnostic:", { startButtonCount, cardText: await page.locator(".test-card").allTextContents() });
+    assert.equal(startButtonCount, 1, "the synthetic published practice test must render one start button");
+    await startOrResume.first().click();
     await restoredPlayer.waitFor({ timeout: 20000 });
   }
   assert.equal(await page.getByText("Correct answer", { exact: true }).count(), 0,
