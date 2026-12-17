@@ -219,6 +219,10 @@ try {
     await page.getByRole("heading", { name: "Available practice tests" }).waitFor();
     await page.getByText("Synthetic PostgREST Practice Test", { exact: true }).waitFor();
     const startOrResume = page.locator(".test-card button.primary.full");
+    // The learner portal can render its shell while parallel refreshes are still
+    // resolving (React StrictMode runs the mount effect twice in development/CI).
+    // Wait for the published fixture card to finish loading before asserting it.
+    await startOrResume.first().waitFor({ state: "visible", timeout: 20000 });
     const startButtonCount = await startOrResume.count();
     console.log("Practice library start-button diagnostic:", { startButtonCount, cardText: await page.locator(".test-card").allTextContents() });
     assert.equal(startButtonCount, 1, "the synthetic published practice test must render one start button");
