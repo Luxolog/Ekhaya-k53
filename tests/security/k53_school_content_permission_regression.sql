@@ -97,8 +97,12 @@ begin
     raise exception 'SECURITY FAIL: school owner changed platform-controlled status';
   exception when insufficient_privilege then null; end;
 
+  begin
+  begin
   update public.school_memberships set role='school_admin'
    where school_id='70000000-0000-4000-8000-000000000001' and user_id=v_learner;
+  exception when insufficient_privilege then null; end;
+  exception when insufficient_privilege then null; end;
   if exists(select 1 from public.school_memberships where school_id='70000000-0000-4000-8000-000000000001' and user_id=v_learner and role='school_admin') then
     raise exception 'SECURITY FAIL: school owner granted school_admin role';
   end if;
@@ -107,8 +111,10 @@ begin
   perform set_config('request.jwt.claim.sub',v_school_admin::text,true);
   perform set_config('request.jwt.claim.role','authenticated',true);
   perform set_config('request.jwt.claims',jsonb_build_object('sub',v_school_admin,'role','authenticated')::text,true);
+  begin
   update public.school_memberships set role='school_owner'
    where school_id='70000000-0000-4000-8000-000000000001' and user_id=v_school_admin;
+  exception when insufficient_privilege then null; end;
   if exists(select 1 from public.school_memberships where school_id='70000000-0000-4000-8000-000000000001' and user_id=v_school_admin and role='school_owner') then
     raise exception 'SECURITY FAIL: school admin self-elevated to owner';
   end if;
