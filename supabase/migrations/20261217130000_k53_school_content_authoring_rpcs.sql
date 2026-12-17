@@ -126,4 +126,23 @@ grant execute on function public.k53_school_publish_version(uuid,uuid) to authen
 grant execute on function public.k53_school_create_test_template(uuid,uuid,uuid,text,text,text,integer,integer,uuid[]) to authenticated;
 grant execute on function public.k53_school_publish_test(uuid,uuid) to authenticated;
 
+
+-- Ensure learner sessions inherit tenant ownership from the selected published test,
+-- rather than trusting a client-supplied school_id.
+create or replace function private.k53_set_session_school_from_template()
+returns trigger language plpgsql security definer set search_path=''
+as $
+declare v_school_id uuid;
+begin
+ select school_id into v_school_id from public.test_templates where id=new.test_template_id and status='published';
+ if not found then raise exception 'Published test template not found'; end if;
+ new.school_id:=v_school_id;
+ return new;
+end; $;
+drop trigger if exists k53_session_school_from_template on public.test_sessions;
+create trigger k53_session_school_from_template
+before insert on public.test_sessions
+for each row execute function private.k53_set_session_school_from_template();
+
+
 commit;
