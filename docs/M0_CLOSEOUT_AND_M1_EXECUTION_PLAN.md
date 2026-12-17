@@ -142,3 +142,26 @@ The browser test currently mocks Supabase Auth/REST, while the PostgreSQL suite 
 4. Keep authentic K53 content and answer-key approval separate from synthetic engineering fixtures.
 
 M2 remains prepared only and must not begin until the integrated M1 acceptance gate passes. No live Supabase writes, migration pushes, Auth changes, Edge Function deployments, previews, production deployments or merges occurred.
+
+
+## Execution checkpoint — 17 December 2026 (audit and M1 gate closeout)
+
+Repository audit:
+- Canonical repository: `Luxolog/Ekhaya-k53`.
+- Continue only on `foundation/supabase-central-k53`; audited head before this checkpoint: `723b64098c151a77a76567d03315f72d192fecdc`.
+- `main` remains at `d1bb310449b7063dde846485c804e4f0384169a8`; feature branch `feature/coki-admin-learner-access` remains separate at `8f94f3fa90f064ea210ad0102f5cb2c91bc83580`. No open PRs. No merge performed.
+- Latest K53 CI run `49821943354` and Ekhaya Security Scanning run `49821943568` both completed successfully at branch head `723b64098c151a77a76567d03315f72d192fecdc`.
+- CI evidence includes migration replay and PostgreSQL contracts, seeded synthetic learner, disposable PostgREST, Chromium browser journey against the same PostgreSQL database, concurrent start/resume session identity, and SQL verification of exactly one result and entitlement debit. Browser journey includes login, school workspace, practice library, timed assessment, answer save, refresh recovery, submit and review. No live Supabase was used.
+- The latest commit only relaxed the browser start-call assertion to accept a pre-created concurrent session or one browser start while still prohibiting duplicate session creation; it did not add a product feature.
+
+### M1 gate decision
+**M1 — WORKING LEARNER POC: VERIFIED IN ISOLATED SYNTHETIC TEST ENVIRONMENT.**
+The previously outstanding browser-to-PostgREST-to-PostgreSQL acceptance connection is now in CI and passed. Synthetic acceptance proves the journey and database behavior only; it does not certify real learner accounts, official question content, live Supabase, or pilot release readiness.
+
+### Outstanding work — ordered, no duplicate feature work
+1. **M0 live migration-history reconciliation remains a release blocker.** Recover authoritative SQL/effects for live-only `20261215175029 restrict_platform_owner_bootstrap`; effect-review all baseline migrations and the `k53_policy_hardening` / `k53_rls_policy_lint_cleanup` alias; produce a reviewed migration ledger mapping. Do not run `supabase db push`, apply migrations, or edit live migration history to hide the mismatch.
+2. **Existing live school/membership role-escalation hardening remains pending.** Review the already-prepared `20261216181000_k53_school_membership_role_hardening.sql` and related instructor assignment scope migration against live policies; execution requires explicit approval.
+3. **Official K53 content remains unverified.** Keep synthetic questions test-only; require source provenance, reuse permission and human-reviewed answer keys before any learning-content publication.
+4. **Real-account pilot acceptance remains pending.** Once migrations/configuration are approved and content is verified, run the existing role-based matrix; do not invent or duplicate new test features.
+
+M2/product expansion remains deferred until its defined dependency and release gates are cleared. No live database writes, migration pushes, Auth changes, Edge Function deployments, preview/production deployments, DNS changes or branch merges were made during this audit.
