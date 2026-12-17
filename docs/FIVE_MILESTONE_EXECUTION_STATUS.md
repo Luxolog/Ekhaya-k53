@@ -211,3 +211,16 @@ The connected Supabase project still has only `k53-ai-draft-question` deployed. 
 - Effect-level alias verified: live ledger `k53_rls_policy_lint_cleanup` corresponds to the split admin write policies and postgres-only `rls_auto_enable()` ACL authored by `20261215191000_k53_policy_hardening.sql`. Not byte-verified.
 - Live-only `restrict_platform_owner_bootstrap` still has no matching repository migration source; authoritative recovery remains required.
 - M0 remains blocked. The two school/instructor hardening migrations remain pending. No live database, Auth, function or deployment changes were made.
+
+
+## 2026-12-17 — M1 integrated acceptance and outstanding-work audit
+
+- Integrated isolated learner journey is now verified: Chromium → disposable PostgREST → disposable PostgreSQL, with synthetic learner JWT. CI validates saved answer drafts, refresh recovery, server-side scoring/submission, expiry, learner/school isolation, concurrent session start/resume and exactly-once result/entitlement accounting.
+- Latest checkpoint commit: `b12e2ab655e28bf606d4b1e47e703bfd77983c86`. K53 CI `49979891803` and Ekhaya Security Scanning `49979891743`: **success** at this commit.
+- M1 decision updated: **VERIFIED IN ISOLATED SYNTHETIC TEST ENVIRONMENT**. This is not live-account, official-content or production/pilot release approval.
+- Source review of pending school membership hardening `20261216181000`: school status/ownership are platform-controlled; authenticated school managers receive column-limited profile updates; membership role/status updates cannot self-promote or assign `school_owner`; status RPC requires authenticated platform-admin check and pins empty search_path.
+- Source review of instructor assessment scope hardening `20261216183000`: instructors see only explicitly assigned learner sessions/answers; learner self-access and authorized school/platform administration remain.
+- These two migrations are branch-only. CI migration replay and RLS runtime contracts exercise checked-in code, but no live migration was applied. Production role grants/policies and migration ledger still require approved reconciliation.
+- Current next work is **M0 live-history and release reconciliation**, not M2 features: recover authoritative SQL/effect for live-only `20261215175029 restrict_platform_owner_bootstrap`; finish source-to-live ledger/effect mapping; prepare the exact reviewed migration and security acceptance package for user approval.
+- Authentic K53 content remains blocked pending provenance/reuse rights and human answer-key verification. Real-account school/learner acceptance remains a later release gate.
+- No live database writes, migration pushes, Auth changes, Edge Function deployments, previews, production deployments, DNS changes or merges were performed.
