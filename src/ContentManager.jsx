@@ -225,9 +225,9 @@ export default function ContentManager({client}) {
  }
  async function reviewSelectedQuestions(approved){
   const targets=questions.filter(q=>selectedQuestions.includes(q.id)&&['draft','review'].includes(q.status));
-  if(!targets.length)return;setBusy(true);setError('');let done=0,failed=[];
-  for(const q of targets){const {error}=await client.rpc('k53_admin_review_question',{p_question_id:q.id,p_approved:approved});if(error)failed.push(q.question_code+': '+error.message);else done++}
-  setSelectedQuestions([]);setNotice(done+' question(s) '+(approved?'approved':'rejected')+'.');if(failed.length)setError(failed.slice(0,3).join(' | '));await load();setBusy(false);
+  if(!targets.length)return;setBusy(true);setError('');setNotice('');let done=0,failed=[];
+  for(const q of targets){try{const {error}=await client.rpc('k53_admin_review_question',{p_question_id:q.id,p_approved:approved});if(error)failed.push(q.question_code+': '+error.message);else done++}catch(e){failed.push(q.question_code+': '+(e?.message||'Unexpected review error'));}}
+  setSelectedQuestions([]);setNotice(done+' question(s) '+(approved?'approved':'rejected')+'.');if(failed.length)setError(failed.slice(0,3).join(' | '));try{await load()}catch(e){setError((failed.slice(0,3).join(' | ')+(failed.length?' · ':'')+'Refresh failed: '+(e?.message||'Unexpected error')).trim())}setBusy(false);
  }
  async function reviewQuestion(id,approved){
   setBusy(true);setError('');setNotice('');
