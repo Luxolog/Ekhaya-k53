@@ -463,3 +463,6 @@ This document is the canonical Milestone-by-Milestone Execution Master Plan for 
 
 
 | 2026-12-17 | Expanded M4 RLS acceptance: platform-admin cross-school visibility and learner self-data/privacy boundaries | Verified in branch | `1f58d3e0d3548b745d6d60beb8e67605cf1e6d6f` | K53 CI run `50090895486` PASS; security scan `50090895630` PASS. | Added synthetic regression assertions for platform-admin membership oversight, learner own membership visibility, and blocking unrelated learner membership/profile enumeration. Branch-only; M0 migration reconciliation, live security application, reviewed K53 content and real email delivery remain open. No live changes or deployment. |
+
+
+| 2026-12-17 | Integrated learner assessment journey rendering race | VERIFIED IN TEST ENVIRONMENT | `1cc90b38a9add8044d99c5641dce83c38f745e0c` | K53 CI run `50110608930` PASS: build, unit tests, PostgreSQL migration/contracts, real browser → PostgREST → PostgreSQL learner journey, one server result/entitlement debit, learner browser E2E, Edge Function type-check. Security scan `50110608976` PASS. | Test waits for visible practice-test card after learner library renders, eliminating premature assertion. Branch-only. M0 live migration/security reconciliation, reviewed official K53 content, real email delivery, and live approval remain open. No live changes or deployment. |
