@@ -10,7 +10,7 @@ function formatTime(seconds) {
 export default function LearnerPortal({ client, user, onSignOut, branding, membershipConfirmed = false }) {
   const [profile,setProfile]=useState(null);
   const [entitlement,setEntitlement]=useState(null);
-  const [tests,setTests]=useState([]);
+  const [tests,setTests]=useState([]);\n  const [history,setHistory]=useState([]);
   const [busy,setBusy]=useState(true);
   const [error,setError]=useState('');
   const [sessionId,setSessionId]=useState(null);
@@ -40,14 +40,14 @@ export default function LearnerPortal({ client, user, onSignOut, branding, membe
         ? client.from('test_templates').select('id,code,title,description,duration_minutes,pass_mark_percent,test_template_questions(question_id,display_order,questions(id,prompt,explanation,question_options(id,option_key,option_text,question_media!question_media_question_option_fkey(id,storage_path,alt_text,caption,media_type,display_order,option_id)),question_media(id,storage_path,alt_text,caption,media_type,display_order,option_id)))').eq('status','published').in('id',assignedIds).order('title')
         : Promise.resolve({data:[],error:null}))
       : client.from('test_templates').select('id,code,title,description,duration_minutes,pass_mark_percent,test_template_questions(question_id,display_order,questions(id,prompt,explanation,question_options(id,option_key,option_text,question_media!question_media_question_option_fkey(id,storage_path,alt_text,caption,media_type,display_order,option_id)),question_media(id,storage_path,alt_text,caption,media_type,display_order,option_id)))').eq('status','published').order('title');
-    const [p,e,t]=await Promise.all([
+    const [p,e,t,h]=await Promise.all([
       client.from('profiles').select('full_name').eq('id',user.id).maybeSingle(),
       client.from('learner_entitlements').select('plan_code,free_tests_granted,free_tests_used,paid_tests_quota,paid_tests_used,billing_period_end,entitlement_status').eq('user_id',user.id).maybeSingle(),
       testQuery
     ]);
     if(assignedResult?.error)setError(assignedResult.error.message);
-    if(p.error||e.error||t.error)setError(p.error?.message||e.error?.message||t.error?.message||'Unable to load your learning workspace.');
-    setProfile(p.data);setEntitlement(e.data);
+    if(p.error||e.error||t.error||h.error)setError(p.error?.message||e.error?.message||t.error?.message||h.error?.message||'Unable to load your learning workspace.');
+    setProfile(p.data);setEntitlement(e.data);setHistory(h.data||[]);
     const preparedTests=await Promise.all((t.data||[]).filter(x=>(x.test_template_questions||[]).length>0).map(async test=>{
       const ordered=[...test.test_template_questions].sort((a,b)=>a.display_order-b.display_order);
       const preparedQuestions=await Promise.all(ordered.map(async row=>{
