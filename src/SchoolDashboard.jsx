@@ -46,6 +46,14 @@ export default function SchoolDashboard({client,school}){
  async function removeAssignment(id){setError('');setMessage('');try{const {error}=await client.from('school_instructor_learners').delete().eq('id',id);if(error)throw error;setMessage('Instructor assignment removed.');await load()}catch(e){setError(e?.message||'Assignment could not be removed. Please refresh and try again.')}}
  async function changeMember(row,field,value){
   if(!canManage)return;
+  if(field==='role'&&!['instructor','learner'].includes(value)){
+   setError('School managers may assign instructor or learner roles only. School-admin elevation is reserved for Ekhaya platform administrators.');
+   return;
+  }
+  if(field==='status'&&!['active','invited','suspended','removed'].includes(value)){
+   setError('Choose a permitted school membership status.');
+   return;
+  }
   setError('');setMessage('');
   try{const {error}=await client.from('school_memberships').update({[field]:value}).eq('id',row.id).eq('school_id',school.id);if(error)throw error;setMessage('School membership updated.');await load()}catch(e){setError(e?.message||'Membership could not be updated. Please try again.')}
  }
