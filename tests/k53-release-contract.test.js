@@ -590,22 +590,29 @@ test("M3 content release accepts 2–6 sequential options and requires one verif
 
 test("M3 imported question drafts retain provenance and cannot be approved without an answer key", async () => {
   const migration = await read("supabase/migrations/20261216180000_k53_imported_question_drafts.sql");
-  const review = await read("supabase/migrations/20261215182123_k53_question_quality_gates.sql");
+  const review = await read("supabase/migrations/20261216184000_k53_variable_question_option_counts.sql");
   assert.ok(migration.includes("source_reference"));
   assert.ok(migration.includes("status"));
   assert.ok(migration.includes("'draft',auth.uid()"));
   assert.ok(migration.includes("if v_correct_key is not null"));
   assert.ok(review.includes("private.question_answer_keys"));
-  assert.ok(review.includes("one verified correct answer"));
+  assert.ok(review.includes("exactly one answer key"));
+  assert.ok(review.includes("Every selected question must be approved"));
 });
 
 
-test("M3 bulk question review reports per-question RPC failures and always releases busy state", async () => {
+test("M3 admin review and test-template actions release busy state after errors", async () => {
   const manager = await read("src/ContentManager.jsx");
   assert.ok(manager.includes("async function reviewSelectedQuestions(approved)"));
   assert.ok(manager.includes("try{const {error}=await client.rpc('k53_admin_review_question'"));
   assert.ok(manager.includes("Unexpected review error"));
   assert.ok(manager.includes("setNotice(done+' question(s) '+(approved?'approved':'rejected')+'.')"));
   assert.ok(manager.includes("try{await load()}catch(e){setError"));
-  assert.ok(manager.includes("setBusy(false);"));
+  assert.ok(manager.includes("finally{setBusy(false)}"));
+  assert.ok(manager.includes("Unexpected question review error"));
+  assert.ok(manager.includes("Unexpected content publishing error"));
+  const templates = await read("src/TestTemplateManager.jsx");
+  assert.ok(templates.includes("Unexpected practice-test creation error"));
+  assert.ok(templates.includes("Unexpected practice-test publishing error"));
+  assert.ok(templates.includes("finally{setBusy(false)}"));
 });
