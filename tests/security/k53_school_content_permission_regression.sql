@@ -80,5 +80,34 @@ begin
   if not private.is_platform_admin() then
     raise exception 'Platform admin fixture is not authorized; positive control failed';
   end if;
+
+  -- Cross-tenant and assignment boundaries against real RLS-filtered rows.
+  perform set_config('request.jwt.claim.sub','11000000-0000-4000-8000-000000000003',true);
+  perform set_config('request.jwt.claim.role','authenticated',true);
+  perform set_config('request.jwt.claims',jsonb_build_object('sub','11000000-0000-4000-8000-000000000003','role','authenticated')::text,true);
+  if (select count(*) from public.test_sessions) <> 1
+     or exists(select 1 from public.test_sessions where id in ('80000000-0000-4000-8000-000000000002','80000000-0000-4000-8000-000000000003')) then
+    raise exception 'SECURITY FAIL: School A instructor sees unassigned learner or School B session';
+  end if;
+  if (select count(*) from public.school_memberships where role='learner') <> 1
+     or exists(select 1 from public.school_memberships where user_id in ('11000000-0000-4000-8000-000000000008','11000000-0000-4000-8000-000000000009')) then
+    raise exception 'SECURITY FAIL: School A instructor learner directory is not assignment-scoped';
+  end if;
+
+  perform set_config('request.jwt.claim.sub','11000000-0000-4000-8000-000000000001',true);
+  perform set_config('request.jwt.claim.role','authenticated',true);
+  perform set_config('request.jwt.claims',jsonb_build_object('sub','11000000-0000-4000-8000-000000000001','role','authenticated')::text,true);
+  if (select count(*) from public.test_sessions) <> 2
+     or exists(select 1 from public.test_sessions where id='80000000-0000-4000-8000-000000000003') then
+    raise exception 'SECURITY FAIL: School A owner sees School B session or cannot see own school sessions';
+  end if;
+
+  perform set_config('request.jwt.claim.sub','11000000-0000-4000-8000-000000000008',true);
+  perform set_config('request.jwt.claim.role','authenticated',true);
+  perform set_config('request.jwt.claims',jsonb_build_object('sub','11000000-0000-4000-8000-000000000008','role','authenticated')::text,true);
+  if (select count(*) from public.test_sessions) <> 1
+     or exists(select 1 from public.test_sessions where id in ('80000000-0000-4000-8000-000000000001','80000000-0000-4000-8000-000000000002')) then
+    raise exception 'SECURITY FAIL: School B learner can read another learner/school session';
+  end if;
 end $$;
 rollback;
