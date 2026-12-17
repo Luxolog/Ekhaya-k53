@@ -140,6 +140,27 @@ begin
     raise exception 'SECURITY FAIL: platform admin membership role positive control failed';
   end if;
 
+  -- Platform admin can inspect both school memberships (positive control).
+  perform set_config('request.jwt.claim.sub',v_platform_admin::text,true);
+  perform set_config('request.jwt.claim.role','authenticated',true);
+  perform set_config('request.jwt.claims',jsonb_build_object('sub',v_platform_admin,'role','authenticated')::text,true);
+  if not exists(select 1 from public.school_memberships where user_id='11000000-0000-4000-8000-000000000004')
+     or not exists(select 1 from public.school_memberships where user_id='11000000-0000-4000-8000-000000000008') then
+    raise exception 'SECURITY FAIL: platform admin cannot inspect school membership records';
+  end if;
+
+  -- Learner can read their own profile/membership and must not enumerate another learner's data.
+  perform set_config('request.jwt.claim.sub',v_learner::text,true);
+  perform set_config('request.jwt.claim.role','authenticated',true);
+  perform set_config('request.jwt.claims',jsonb_build_object('sub',v_learner,'role','authenticated')::text,true);
+  if not exists(select 1 from public.school_memberships where user_id=v_learner)
+     or exists(select 1 from public.school_memberships where user_id in ('11000000-0000-4000-8000-000000000008','11000000-0000-4000-8000-000000000009')) then
+    raise exception 'SECURITY FAIL: learner membership directory leaks other learners or hides own membership';
+  end if;
+  if exists(select 1 from public.profiles where id in ('11000000-0000-4000-8000-000000000008','11000000-0000-4000-8000-000000000009')) then
+    raise exception 'SECURITY FAIL: learner can read unrelated learner profiles';
+  end if;
+
   -- Cross-tenant and assignment boundaries against real RLS-filtered rows.
   perform set_config('request.jwt.claim.sub','11000000-0000-4000-8000-000000000003',true);
   perform set_config('request.jwt.claim.role','authenticated',true);
