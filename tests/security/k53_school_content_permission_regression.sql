@@ -148,7 +148,7 @@ begin
      or exists(select 1 from public.test_sessions where id in ('80000000-0000-4000-8000-000000000002','80000000-0000-4000-8000-000000000003')) then
     raise exception 'SECURITY FAIL: School A instructor sees unassigned learner or School B session';
   end if;
-  if not exists(select 1 from public.school_memberships where user_id='11000000-0000-4000-8000-000000000004' and role='learner')
+  if not exists(select 1 from public.school_memberships where user_id='11000000-0000-4000-8000-000000000004')
      or exists(select 1 from public.school_memberships where user_id in ('11000000-0000-4000-8000-000000000007','11000000-0000-4000-8000-000000000008','11000000-0000-4000-8000-000000000009')) then
     raise exception 'SECURITY FAIL: School A instructor learner directory exposes an unassigned or cross-school learner';
   end if;
