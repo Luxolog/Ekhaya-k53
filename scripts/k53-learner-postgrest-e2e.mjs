@@ -210,23 +210,24 @@ try {
   // before login. Refresh restores that session directly into the player; on a
   // clean run the learner instead lands in the practice library.
   const restoredPlayer = page.getByText("QUESTION 1 / 1");
-  const practiceLibrary = page.getByRole("heading", { name: "Ready to practise?" });
+  const startOrResume = page.locator(".test-card button.primary.full");
+  // The portal initially renders its library shell before refresh() resolves.
+  // In this fixture a concurrent server probe has already created an attempt,
+  // so refresh may restore the player and unmount the library during that
+  // transient render. Wait for a stable actionable state, not the shell heading.
   await Promise.race([
-    restoredPlayer.waitFor({ timeout: 20000 }),
-    practiceLibrary.waitFor({ timeout: 20000 })
+    restoredPlayer.waitFor({ timeout: 30000 }),
+    startOrResume.first().waitFor({ state: "visible", timeout: 30000 })
   ]);
-  if (await practiceLibrary.isVisible().catch(() => false)) {
-    await page.getByRole("heading", { name: "Available practice tests" }).waitFor();
-    await page.getByText("Synthetic PostgREST Practice Test", { exact: true }).waitFor();
-    const startOrResume = page.locator(".test-card button.primary.full");
-    // The learner portal can render its shell while parallel refreshes are still
-    // resolving (React StrictMode runs the mount effect twice in development/CI).
-    // Wait for the published fixture card to finish loading before asserting it.
-    await startOrResume.first().waitFor({ state: "visible", timeout: 20000 });
+  if (await startOrResume.first().isVisible().catch(() => false)) {
+    await page.getByRole("heading", { name: "Available practice tests" }).waitFor({ timeout: 10000 });
+    await page.getByText("Synthetic PostgREST Practice Test", { exact: true }).waitFor({ timeout: 10000 });
     const startButtonCount = await startOrResume.count();
     console.log("Practice library start-button diagnostic:", { startButtonCount, cardText: await page.locator(".test-card").allTextContents() });
     assert.equal(startButtonCount, 1, "the synthetic published practice test must render one start button");
     await startOrResume.first().click();
+    await restoredPlayer.waitFor({ timeout: 20000 });
+  } else {
     await restoredPlayer.waitFor({ timeout: 20000 });
   }
   assert.equal(await page.getByText("Correct answer", { exact: true }).count(), 0,
