@@ -540,3 +540,13 @@ test("M3 school dashboard summarizes tenant-scoped pass rate, learner results an
   assert.ok(dashboard.includes("Pass rate"));
   assert.ok(dashboard.includes("Learners with results"));
 });
+
+
+test("school managers cannot elevate members to school admin; platform admin remains authorized", async () => {
+  const migration = await read("supabase/migrations/20261217100000_k53_school_admin_role_elevation_hardening.sql");
+  assert.ok(migration.includes("private.is_platform_admin()"));
+  assert.ok(migration.includes("role in ('instructor','learner')"));
+  assert.ok(!migration.includes("role in ('school_admin','instructor','learner')"));
+  assert.ok(migration.includes("private.can_manage_school(school_id)"));
+  assert.ok(migration.includes("user_id <> (select auth.uid())"));
+});
