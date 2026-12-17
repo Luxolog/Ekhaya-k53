@@ -42,4 +42,23 @@ on conflict(id) do nothing;
 insert into public.test_sessions(id,learner_user_id,school_id,test_template_id,content_version_id,status,expires_at)
 values ('80000000-0000-4000-8000-000000000001','11000000-0000-4000-8000-000000000004','70000000-0000-4000-8000-000000000001','60000000-0000-4000-8000-000000000001','30000000-0000-4000-8000-000000000001','issued',now()+interval '1 hour')
 on conflict(id) do nothing;
+-- Two-school isolation fixtures: second tenant plus learner not assigned to School A instructor.
+insert into auth.users(id,email,raw_user_meta_data) values
+ ('11000000-0000-4000-8000-000000000006','security-school-b-owner@example.invalid','{"full_name":"School B Owner"}'),
+ ('11000000-0000-4000-8000-000000000007','security-school-b-instructor@example.invalid','{"full_name":"School B Instructor"}'),
+ ('11000000-0000-4000-8000-000000000008','security-school-b-learner@example.invalid','{"full_name":"School B Learner"}'),
+ ('11000000-0000-4000-8000-000000000009','security-unassigned-learner@example.invalid','{"full_name":"Unassigned Learner"}') on conflict(id) do nothing;
+insert into public.schools(id,name,slug,status,owner_user_id) values
+ ('70000000-0000-4000-8000-000000000002','Synthetic School B','k53-security-fixture-b','active','11000000-0000-4000-8000-000000000006') on conflict(id) do nothing;
+insert into public.school_memberships(school_id,user_id,role,status) values
+ ('70000000-0000-4000-8000-000000000001','11000000-0000-4000-8000-000000000009','learner','active'),
+ ('70000000-0000-4000-8000-000000000002','11000000-0000-4000-8000-000000000006','school_owner','active'),
+ ('70000000-0000-4000-8000-000000000002','11000000-0000-4000-8000-000000000007','instructor','active'),
+ ('70000000-0000-4000-8000-000000000002','11000000-0000-4000-8000-000000000008','learner','active') on conflict(school_id,user_id) do nothing;
+insert into public.school_instructor_learners(school_id,instructor_user_id,learner_user_id,assigned_by) values
+ ('70000000-0000-4000-8000-000000000001','11000000-0000-4000-8000-000000000003','11000000-0000-4000-8000-000000000004','11000000-0000-4000-8000-000000000001'),
+ ('70000000-0000-4000-8000-000000000002','11000000-0000-4000-8000-000000000007','11000000-0000-4000-8000-000000000008','11000000-0000-4000-8000-000000000006') on conflict(school_id,instructor_user_id,learner_user_id) do nothing;
+insert into public.test_sessions(id,learner_user_id,school_id,test_template_id,content_version_id,status,expires_at) values
+ ('80000000-0000-4000-8000-000000000002','11000000-0000-4000-8000-000000000009','70000000-0000-4000-8000-000000000001','60000000-0000-4000-8000-000000000001','30000000-0000-4000-8000-000000000001','issued',now()+interval '1 hour'),
+ ('80000000-0000-4000-8000-000000000003','11000000-0000-4000-8000-000000000008','70000000-0000-4000-8000-000000000002','60000000-0000-4000-8000-000000000001','30000000-0000-4000-8000-000000000001','issued',now()+interval '1 hour') on conflict(id) do nothing;
 commit;
