@@ -619,3 +619,14 @@ test("M3 admin review and test-template actions release busy state after errors"
   assert.ok(templates.includes("Unexpected practice-test publishing error"));
   assert.ok(templates.includes("finally{setBusy(false)}"));
 });
+
+
+test("school dashboard catches load and member-operation failures and releases loading state", async () => {
+  const dashboard = await read("src/SchoolDashboard.jsx");
+  assert.ok(dashboard.includes("try{") && dashboard.includes("finally{setLoading(false)}"));
+  assert.ok(dashboard.includes("Could not load school dashboard. Please refresh and try again."));
+  assert.ok(dashboard.includes("Your session could not be verified. Please sign in again."));
+  assert.ok(dashboard.includes("Learner could not be assigned. Please try again."));
+  assert.ok(dashboard.includes("Assignment could not be removed. Please refresh and try again."));
+  assert.ok(dashboard.includes("Membership could not be updated. Please try again."));
+});
