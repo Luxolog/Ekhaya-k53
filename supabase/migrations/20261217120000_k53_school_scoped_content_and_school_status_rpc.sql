@@ -50,6 +50,10 @@ using (
 );
 
 -- Restore the status-management RPC called by the current Driving Schools UI.
+-- PostgreSQL cannot change a function's OUT/return type via CREATE OR REPLACE.
+-- Remove the prior version in this migration before defining the row-returning RPC.
+drop function if exists public.k53_admin_set_school_status(uuid,text);
+
 create or replace function public.k53_admin_set_school_status(
   p_school_id uuid,
   p_status text
