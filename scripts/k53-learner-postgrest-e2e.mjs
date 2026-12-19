@@ -99,6 +99,7 @@ const server = spawn(process.execPath, ["node_modules/vite/bin/vite.js", "--host
 });
 
 let browser;
+let page;
 try {
   let ready = false;
   for (let attempt = 0; attempt < 60; attempt++) {
@@ -111,7 +112,7 @@ try {
   assert.ok(ready, "Vite did not become ready within 15 seconds");
 
   browser = await chromium.launch({ headless: true, args: ["--no-sandbox"] });
-  const page = await browser.newPage();
+  page = await browser.newPage();
   page.on("console", message => console.log("BROWSER CONSOLE", message.type(), message.text()));
   page.on("pageerror", error => console.log("BROWSER PAGE ERROR", error.message));
   page.on("requestfailed", request => console.log("BROWSER REQUEST FAILED", request.url(), request.failure()?.errorText));
