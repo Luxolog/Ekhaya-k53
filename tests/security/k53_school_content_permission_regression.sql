@@ -189,6 +189,11 @@ begin
   perform set_config('request.jwt.claim.sub','11000000-0000-4000-8000-000000000003',true);
   perform set_config('request.jwt.claim.role','authenticated',true);
   perform set_config('request.jwt.claims',jsonb_build_object('sub','11000000-0000-4000-8000-000000000003','role','authenticated')::text,true);
+  raise notice 'test_sessions RLS enabled: %', (select relrowsecurity from pg_class where oid='public.test_sessions'::regclass);
+  raise notice 'Instructor school membership visible: %', (select count(*) from public.school_memberships where school_id='70000000-0000-4000-8000-000000000001' and user_id=auth.uid() and role='instructor' and status='active');
+  raise notice 'Instructor can_manage_school(School A): %', private.can_manage_school('70000000-0000-4000-8000-000000000001');
+  raise notice 'Assignment join matches session fields: %', (select count(*) from public.test_sessions s join public.school_instructor_learners il on il.school_id=s.school_id and il.learner_user_id=s.learner_user_id and il.instructor_user_id=auth.uid() where s.id='80000000-0000-4000-8000-000000000001');
+  raise notice 'test_sessions SELECT policies: %', (select coalesce(jsonb_agg(jsonb_build_object('name',policyname,'permissive',permissive,'roles',roles,'qual',qual)), '[]'::jsonb) from pg_policies where schemaname='public' and tablename='test_sessions' and cmd='SELECT');
   raise notice 'Instructor auth.uid(): %', auth.uid();
   raise notice 'Instructor sessions visible: assigned %, unassigned %, School B %', (select count(*) from public.test_sessions where id='80000000-0000-4000-8000-000000000001'), (select count(*) from public.test_sessions where id='80000000-0000-4000-8000-000000000002'), (select count(*) from public.test_sessions where id='80000000-0000-4000-8000-000000000003');
   raise notice 'Instructor assignment rows visible: %', (select count(*) from public.school_instructor_learners where instructor_user_id='11000000-0000-4000-8000-000000000003' and learner_user_id='11000000-0000-4000-8000-000000000004');
