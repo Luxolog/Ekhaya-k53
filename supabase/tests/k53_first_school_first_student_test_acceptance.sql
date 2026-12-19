@@ -114,7 +114,7 @@ declare v_results integer;
 begin
  select count(*) into v_results from public.test_submissions
  where learner_user_id='81000000-0000-4000-8000-000000000002';
- if v_results<>1 then raise exception 'FAIL: school owner cannot view the first student's result'; end if;
+ if v_results<>1 then raise exception 'FAIL: school owner cannot view the first student result'; end if;
 end;
 $owner_result$;
 reset role;
