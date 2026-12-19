@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
-  Activity, ArrowRight, BookOpen, Building2, CheckCircle2, ChevronRight, ClipboardCheck, ImagePlus,
+  Activity, ArrowRight, BookOpen, Building2, CheckCircle2, ChevronRight, ClipboardCheck, CreditCard, ImagePlus,
   CircleHelp, Clock3, GraduationCap, LayoutDashboard, Library, LogOut,
   Menu, Plus, School, Settings, ShieldCheck, Users, X
 } from 'lucide-react';
@@ -15,10 +15,12 @@ import SchoolBranding from './SchoolBranding';
 import SchoolDashboard from './SchoolDashboard';
 import InstructorWorkspace from './InstructorWorkspace';
 import VisualLearningManager from './VisualLearningManager';
+import InstructorSeatBillingAdmin from './InstructorSeatBillingAdmin';
 
 const sections = [
   { id: 'overview', label: 'Overview', icon: LayoutDashboard },
   { id: 'schools', label: 'Driving schools', icon: Building2 },
+  { id: 'seat-billing', label: 'Instructor seat billing', icon: CreditCard },
   { id: 'content', label: 'Question bank', icon: Library },
   { id: 'study', label: 'Visual study materials', icon: ImagePlus },
   { id: 'tests', label: 'Practice tests', icon: ClipboardCheck },
@@ -301,6 +303,7 @@ function App() {
     {inviteNotice&&<div className="notice success">{inviteNotice}</div>}{error&&<div className="notice error global-error">{error}</div>}
     {section==='overview'&&<Overview stats={stats} email={session.user.email} client={supabase}/>}
     {section==='schools'&&<Schools client={supabase}/>}
+    {section==='seat-billing'&&<InstructorSeatBillingAdmin client={supabase}/>}
     {section==='content'&&<ContentManager client={supabase}/>}
     {section==='study'&&<VisualLearningManager client={supabase}/>}
     {section==='tests'&&<TestTemplateManager client={supabase}/>}
