@@ -3,7 +3,7 @@ on:
   push:
     branches: [main, foundation/supabase-central-k53, recovery/safe-restore-multischool-app-20261219, build/public-student-k53-tests-20261219, feature/school-first-practice-test-20261219]
   pull_request:
-    branches: [main, recovery/safe-restore-multischool-app-20261219, build/public-student-k53-tests-20261219]
+    branches: [main, recovery/safe-restore-multischool-app-20261219, build/public-student-k53-tests-20261219, feature/school-first-practice-test-20261219]
 permissions:
   contents: read
 jobs:
@@ -16,6 +16,7 @@ jobs:
           node-version: 20
       - run: npm install
       - run: npm test
+
       - run: npm run build
 
   public-practice-e2e:
@@ -113,7 +114,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v20
         with:
           node-version: 20
       - run: npm install
