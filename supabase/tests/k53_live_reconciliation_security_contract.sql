@@ -38,8 +38,10 @@ begin
   where schemaname='public' and tablename='school_memberships'
     and policyname='school_memberships_update_manager';
   if v_using not like '%user_id <>%'
+    or v_using not like '%role <>%'
     or v_using not like '%school_owner%'
     or v_check not like '%user_id <>%'
+    or v_check not like '%role in%'
     or v_check not like '%school_admin%'
     or v_check not like '%instructor%'
     or v_check not like '%learner%' then
