@@ -211,6 +211,9 @@ begin
   perform set_config('request.jwt.claim.sub','11000000-0000-4000-8000-000000000001',true);
   perform set_config('request.jwt.claim.role','authenticated',true);
   perform set_config('request.jwt.claims',jsonb_build_object('sub','11000000-0000-4000-8000-000000000001','role','authenticated')::text,true);
+  raise notice 'School A owner can_manage_school: %', private.can_manage_school('70000000-0000-4000-8000-000000000001');
+  raise notice 'School A owner membership visible: %', (select count(*) from public.school_memberships where school_id='70000000-0000-4000-8000-000000000001' and user_id=auth.uid() and role='school_owner' and status='active');
+  raise notice 'School A owner visible sessions: %', (select coalesce(jsonb_agg(jsonb_build_object('id',id,'school',school_id,'learner',learner_user_id)), '[]'::jsonb) from public.test_sessions);
   if (select count(*) from public.test_sessions) <> 2
      or exists(select 1 from public.test_sessions where id='80000000-0000-4000-8000-000000000003') then
     raise exception 'SECURITY FAIL: School A owner sees School B session or cannot see own school sessions';
