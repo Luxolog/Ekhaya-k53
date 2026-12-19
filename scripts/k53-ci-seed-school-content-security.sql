@@ -36,13 +36,15 @@ insert into private.question_answer_keys(question_id,option_id,is_correct) value
  ('40000000-0000-4000-8000-000000000001','50000000-0000-4000-8000-000000000001',true),
  ('40000000-0000-4000-8000-000000000001','50000000-0000-4000-8000-000000000002',false)
 on conflict(question_id,option_id) do nothing;
-insert into public.test_templates(id,content_version_id,category_id,code,title,duration_minutes,pass_mark_percent,status,created_by)
-values ('60000000-0000-4000-8000-000000000001','30000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001','SEC-SYNTH-T1','Synthetic Security Test',20,80,'published','11000000-0000-4000-8000-000000000005')
+insert into public.test_templates(id,school_id,content_version_id,category_id,code,title,duration_minutes,pass_mark_percent,status,created_by)
+values
+ ('60000000-0000-4000-8000-000000000001','70000000-0000-4000-8000-000000000001','30000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001','SEC-SYNTH-T1','Synthetic School A Test',20,80,'published','11000000-0000-4000-8000-000000000005'),
+ ('60000000-0000-4000-8000-000000000002','70000000-0000-4000-8000-000000000001','30000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001','SEC-SYNTH-T2','Synthetic School A Test 2',20,80,'published','11000000-0000-4000-8000-000000000005')
 on conflict(id) do nothing;
 insert into public.test_sessions(id,learner_user_id,school_id,test_template_id,content_version_id,status,expires_at)
 values ('80000000-0000-4000-8000-000000000001','11000000-0000-4000-8000-000000000004','70000000-0000-4000-8000-000000000001','60000000-0000-4000-8000-000000000001','30000000-0000-4000-8000-000000000001','issued',now()+interval '1 hour')
 on conflict(id) do nothing;
--- Two-school isolation fixtures: second tenant plus learner not assigned to School A instructor.
+-- Second tenant and a learner not assigned to the School A instructor.
 insert into auth.users(id,email,raw_user_meta_data) values
  ('11000000-0000-4000-8000-000000000006','security-school-b-owner@example.invalid','{"full_name":"School B Owner"}'),
  ('11000000-0000-4000-8000-000000000007','security-school-b-instructor@example.invalid','{"full_name":"School B Instructor"}'),
@@ -59,6 +61,6 @@ insert into public.school_instructor_learners(school_id,instructor_user_id,learn
  ('70000000-0000-4000-8000-000000000001','11000000-0000-4000-8000-000000000003','11000000-0000-4000-8000-000000000004','11000000-0000-4000-8000-000000000001'),
  ('70000000-0000-4000-8000-000000000002','11000000-0000-4000-8000-000000000007','11000000-0000-4000-8000-000000000008','11000000-0000-4000-8000-000000000006') on conflict(school_id,instructor_user_id,learner_user_id) do nothing;
 insert into public.test_sessions(id,learner_user_id,school_id,test_template_id,content_version_id,status,expires_at) values
- ('80000000-0000-4000-8000-000000000002','11000000-0000-4000-8000-000000000009','70000000-0000-4000-8000-000000000001','60000000-0000-4000-8000-000000000001','30000000-0000-4000-8000-000000000001','issued',now()+interval '1 hour'),
+ ('80000000-0000-4000-8000-000000000002','11000000-0000-4000-8000-000000000009','70000000-0000-4000-8000-000000000001','60000000-0000-4000-8000-000000000002','30000000-0000-4000-8000-000000000001','issued',now()+interval '1 hour'),
  ('80000000-0000-4000-8000-000000000003','11000000-0000-4000-8000-000000000008','70000000-0000-4000-8000-000000000002','60000000-0000-4000-8000-000000000001','30000000-0000-4000-8000-000000000001','issued',now()+interval '1 hour') on conflict(id) do nothing;
 commit;
