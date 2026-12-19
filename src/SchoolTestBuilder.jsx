@@ -1,0 +1,67 @@
+import React,{useEffect,useState} from 'react';
+import {BookOpen,ClipboardCheck,Clock3,Plus,RefreshCw} from 'lucide-react';
+
+export default function SchoolTestBuilder({client,school}){
+ const [versions,setVersions]=useState([]),[categories,setCategories]=useState([]),[questions,setQuestions]=useState([]),[tests,setTests]=useState([]);
+ const [versionId,setVersionId]=useState(''),[categoryId,setCategoryId]=useState(''),[selected,setSelected]=useState([]);
+ const [code,setCode]=useState('FIRST-TEST'),[title,setTitle]=useState('First school practice test'),[description,setDescription]=useState(''),[duration,setDuration]=useState(30),[passMark,setPassMark]=useState(80);
+ const [busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');
+ async function load(){
+  setError('');
+  try{
+   const [{data:v,error:ve},{data:c,error:ce},{data:t,error:te}]=await Promise.all([
+    client.from('content_versions').select('id,title,status,version_code,notes').like('notes','School-scoped practice content; school_id='+school.id).order('created_at',{ascending:false}),
+    client.from('content_categories').select('id,name').eq('is_active',true).order('name'),
+    client.from('test_templates').select('id,code,title,status,duration_minutes,pass_mark_percent,content_versions(title),content_categories(name),test_template_questions(question_id)').eq('school_id',school.id).order('created_at',{ascending:false})
+   ]);
+   if(ve||ce||te)throw ve||ce||te;
+   setVersions(v||[]);setCategories(c||[]);setTests(t||[]);
+   if(!versionId&&v?.length)setVersionId(v.find(x=>x.status==='published')?.id||v[0].id);
+   if(!categoryId&&c?.length)setCategoryId(c[0].id);
+  }catch(e){setError(e.message||'Could not load school test builder.')}
+ }
+ async function loadQuestions(){
+  if(!versionId||!categoryId){setQuestions([]);return}
+  const {data,error}=await client.from('questions').select('id,question_code,prompt,status').eq('school_id',school.id).eq('content_version_id',versionId).eq('category_id',categoryId).eq('status','approved').order('question_code');
+  if(error)setError(error.message);else setQuestions(data||[]);
+  setSelected([]);
+ }
+ useEffect(()=>{load()},[school.id]);
+ useEffect(()=>{loadQuestions()},[versionId,categoryId]);
+ function toggle(id){setSelected(old=>old.includes(id)?old.filter(x=>x!==id):[...old,id])}
+ async function create(e){
+  e.preventDefault();setBusy(true);setError('');setNotice('');
+  try{
+   const {data,error}=await client.rpc('k53_school_create_test_template',{p_school_id:school.id,p_content_version_id:versionId,p_category_id:categoryId,p_code:code.trim(),p_title:title.trim(),p_description:description.trim(),p_duration_minutes:Number(duration),p_pass_mark_percent:Number(passMark),p_question_ids:selected});
+   if(error)throw error;
+   setNotice('School test saved as a draft. Publish it to assign it to this school’s learners.');setSelected([]);await load();
+  }catch(e){setError(e.message||'Could not create this school test.')}
+  finally{setBusy(false)}
+ }
+ async function publish(id){
+  setBusy(true);setError('');setNotice('');
+  try{
+   const {error:pe}=await client.rpc('k53_school_publish_test',{p_school_id:school.id,p_test_template_id:id});if(pe)throw pe;
+   const {data:user,error:ue}=await client.auth.getUser();if(ue||!user?.user)throw ue||new Error('Could not verify current account.');
+   const {error:ae}=await client.from('school_test_templates').insert({school_id:school.id,test_template_id:id,assigned_by:user.user.id});if(ae&&ae.code!=='23505')throw ae;
+   setNotice('Test published and assigned to this school’s learners.');await load();
+  }catch(e){setError(e.message||'Test could not be published and assigned.')}
+  finally{setBusy(false)}
+ }
+ return <section className="surface table-surface" aria-label="School first practice test">
+  <div className="section-heading"><div><p className="eyebrow">SCHOOL ASSESSMENTS</p><h2>First practice test</h2><p className="muted">Build a test from this school’s approved questions. Published tests are assigned to this school only.</p></div><span className="tag">School-only</span></div>
+  {error&&<div className="notice error">{error}</div>}{notice&&<div className="notice success">{notice}</div>}
+  <form className="form-grid" onSubmit={create}>
+   <label>Published school content<select required value={versionId} onChange={e=>setVersionId(e.target.value)}><option value="">Select published content</option>{versions.filter(v=>v.status==='published').map(v=><option key={v.id} value={v.id}>{v.title} · {v.version_code}</option>)}</select></label>
+   <label>Question category<select required value={categoryId} onChange={e=>setCategoryId(e.target.value)}><option value="">Choose category</option>{categories.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
+   <label>Test code<input required value={code} onChange={e=>setCode(e.target.value)} /></label><label>Test title<input required value={title} onChange={e=>setTitle(e.target.value)} /></label>
+   <label>Duration (minutes)<input type="number" min="1" max="240" required value={duration} onChange={e=>setDuration(e.target.value)} /></label><label>Pass mark (%)<input type="number" min="1" max="100" required value={passMark} onChange={e=>setPassMark(e.target.value)} /></label>
+   <label className="full-width">Description<textarea rows="2" value={description} onChange={e=>setDescription(e.target.value)} /></label>
+   <div className="full-width"><div className="section-heading"><b>Select approved school questions</b><span className="tag">{selected.length}/70 selected</span></div><div className="question-picker">{questions.map(q=><label className="question-pick" key={q.id}><input type="checkbox" checked={selected.includes(q.id)} onChange={()=>toggle(q.id)} /><span><b>{q.question_code}</b><small>{q.prompt}</small></span></label>)}{!questions.length&&<p className="muted">No approved questions for this published version and category. Create and approve school questions first.</p>}</div></div>
+   <div className="form-actions"><button className="primary" disabled={busy||!versionId||!categoryId||selected.length<1||selected.length>70}>{busy?'Saving…':'Create school test draft'}</button><button type="button" className="secondary" onClick={load}><RefreshCw size={14}/> Refresh</button></div>
+  </form>
+  <div className="section-heading"><h3>School test library</h3><span className="tag">{tests.length} tests</span></div>
+  {!tests.length?<p className="muted">No school test created yet.</p>:<div className="table-wrap"><table><thead><tr><th>Test</th><th>Questions</th><th>Time</th><th>Pass mark</th><th>Status</th><th>Action</th></tr></thead><tbody>{tests.map(t=><tr key={t.id}><td><b>{t.title}</b><small>{t.code}</small></td><td>{t.test_template_questions?.length||0}</td><td><span className="table-meta"><Clock3 size={13}/>{t.duration_minutes} min</span></td><td>{t.pass_mark_percent}%</td><td><span className={'tag '+(t.status==='published'?'green':'')}>{t.status}</span></td><td>{t.status==='draft'?<button className="mini-approve" disabled={busy} onClick={()=>publish(t.id)}>Publish & assign</button>:<span className="muted">Assigned to school</span>}</td></tr>)}</tbody></table></div>}
+  <p className="fine-print"><BookOpen size={14}/> Learners only see published tests assigned to their own school. The server validates school ownership and approved question keys.</p>
+ </section>;
+}
