@@ -40,3 +40,16 @@ test("school test publishing is restricted to the manager's school and learner s
   assert.ok(authoring.includes("new.school_id:=v_school_id"));
   assert.ok(authoring.includes("where id=new.test_template_id and status='published'"));
 });
+
+test("published school questions, tests, options and media stay inside assigned school tenants", async () => {
+  const isolation = await read("supabase/migrations/20261219170000_k53_school_published_content_tenant_isolation.sql");
+  assert.ok(isolation.includes("school_id is null and status='approved'"));
+  assert.ok(isolation.includes("school_id is null and status='published'"));
+  assert.ok(isolation.includes("private.can_manage_school(school_id)"));
+  assert.ok(isolation.includes("join public.school_test_templates st on st.school_id=sm.school_id"));
+  assert.ok(isolation.includes("sm.user_id=(select auth.uid()) and sm.status='active'"));
+  assert.ok(isolation.includes("tq.question_id=questions.id"));
+  assert.ok(isolation.includes("tq.question_id=question_options.question_id"));
+  assert.ok(isolation.includes("tq.question_id=question_media.question_id"));
+  assert.ok(isolation.includes("School-scoped practice content; school_id=%"));
+});
