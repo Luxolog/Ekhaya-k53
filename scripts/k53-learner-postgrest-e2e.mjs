@@ -270,10 +270,16 @@ try {
   await page.screenshot({ path: screenshotPath, fullPage: true });
   console.log("PASS: browser → Supabase-compatible Auth JWT → PostgREST → PostgreSQL → server scoring → answer review.");
   console.log("Evidence screenshot: " + screenshotPath);
+  // Finish outstanding intercepted REST requests before closing the browser.
+  // route.fetch() can otherwise reject with TargetClosedError after a successful journey.
+  await page.unrouteAll({ behavior: "ignoreErrors" });
   await browser.close();
 } catch (error) {
   console.error(error);
-  if (browser) await browser.close();
+  if (browser) {
+    if (page) await page.unrouteAll({ behavior: "ignoreErrors" }).catch(() => {});
+    await browser.close();
+  }
   process.exitCode = 1;
 } finally {
   server.kill("SIGTERM");
