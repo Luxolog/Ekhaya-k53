@@ -6,6 +6,8 @@ begin;
 do $contract$
 declare
   v_count integer;
+  v_using text;
+  v_check text;
   v_expr text;
 begin
   if to_regclass('public.school_test_learner_assignments') is null then
@@ -30,13 +32,18 @@ begin
     raise exception 'FAIL: assignment insert policy lacks manager, actor, active learner and published school test checks';
   end if;
 
-  select coalesce(with_check,'') into v_expr from pg_policies
+  select coalesce(qual,'') , coalesce(with_check,'')
+    into v_using,v_check
+  from pg_policies
   where schemaname='public' and tablename='school_memberships'
     and policyname='school_memberships_update_manager';
-  if v_expr not like '%user_id <>%'
-    or v_expr not like '%school_owner%'
-    or v_expr not like '%school_admin%' then
-    raise exception 'FAIL: membership update policy lacks self/owner role protection';
+  if v_using not like '%user_id <>%'
+    or v_using not like '%school_owner%'
+    or v_check not like '%user_id <>%'
+    or v_check not like '%school_admin%'
+    or v_check not like '%instructor%'
+    or v_check not like '%learner%' then
+    raise exception 'FAIL: membership update policy lacks self/owner and role allowlist protections';
   end if;
 
   select count(*) into v_count from pg_policies
