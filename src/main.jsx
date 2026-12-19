@@ -64,8 +64,21 @@ function AuthScreen({ branding }) {
         setMessage('Account created. Check your email for the verification link, then sign in.');
         setMode('signin');
       } else {
-        const { error } = await supabase.auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
+        const { data: signedIn, error } = await supabase.auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
         if (error) throw error;
+        const token = signedIn?.session?.access_token;
+        if (!token) throw new Error('Sign-in succeeded but no secure session token was returned.');
+        const payload = JSON.parse(atob(token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')));
+        const sessionId = payload.session_id;
+        if (!sessionId) {
+          await supabase.auth.signOut();
+          throw new Error('This account session cannot be registered for single-device protection. Please contact support.');
+        }
+        const { error: sessionError } = await supabase.rpc('k53_register_device_session', { p_session_id: sessionId });
+        if (sessionError) {
+          await supabase.auth.signOut();
+          throw new Error(sessionError.message || 'Secure single-device session registration failed. Please retry.');
+        }
       }
     } catch (e) { setError(e.message || 'Unable to complete authentication.'); }
     finally { setBusy(false); }
