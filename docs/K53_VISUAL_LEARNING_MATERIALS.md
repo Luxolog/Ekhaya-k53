@@ -36,3 +36,17 @@ Provide a visual study library for South African K53 learner drivers. The platfo
 
 ## Current implementation status
 The initial database migration creates the learning-material record, metadata, publication lifecycle, indexes and RLS. Frontend authoring, image upload/storage bucket policies, learner lesson views, search/navigation and regression tests still need implementation and validation. Do not apply this migration to live Supabase until it is reviewed and explicitly approved.
+
+
+## Image editing controls (required)
+The authoring interface must support image lifecycle actions independently of lesson text:
+- Add/upload an image from the user's device, with file type and size validation and a clear upload progress/error state.
+- Replace the current image with a new upload while retaining lesson title, body, category and objectives.
+- Remove the image from the lesson, with a confirmation prompt and a learner preview of the image-free layout.
+- Edit image caption, alt text and learner-facing image explanation without re-uploading.
+- Preview image fit, focal position/alignment and responsive presentation before saving.
+- Keep image changes in draft until the author saves; allow preview then publish updated lesson.
+- When replacing/removing, delete the old stored object only after the new lesson save succeeds, and avoid broken references. Keep an audit-friendly updated_at; future revision history can preserve prior media.
+- Learner page displays the latest published image and its caption/explanation; unpublished edits remain private to authorized editors.
+
+Image editor UI should present an image preview, Add / Replace / Remove controls, caption, alt text, image explanation, display position, Save draft and Preview/Publish actions. This is a required acceptance criterion, not optional polish.
