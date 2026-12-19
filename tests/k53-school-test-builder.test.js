@@ -8,7 +8,7 @@ test("school dashboard exposes test builder only to school operators", async () 
   const dashboard = await read("src/SchoolDashboard.jsx");
   const builder = await read("src/SchoolTestBuilder.jsx");
   assert.ok(dashboard.includes("{canOperate&&<SchoolTestBuilder client={client} school={school}/>"));
-  assert.ok(builder.includes("School assessments"));
+  assert.ok(builder.includes("SCHOOL ASSESSMENTS"));
   assert.ok(builder.includes("Select approved school questions"));
   assert.ok(builder.includes("selected.length<1||selected.length>70"));
   assert.ok(builder.includes("k53_school_create_test_template"));
