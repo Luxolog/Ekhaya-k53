@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
-  Activity, ArrowRight, BookOpen, Building2, CheckCircle2, ChevronRight, ClipboardCheck,
+  Activity, ArrowRight, BookOpen, Building2, CheckCircle2, ChevronRight, ClipboardCheck, ImagePlus,
   CircleHelp, Clock3, GraduationCap, LayoutDashboard, Library, LogOut,
   Menu, Plus, School, Settings, ShieldCheck, Users, X
 } from 'lucide-react';
@@ -14,11 +14,13 @@ import TestTemplateManager from './TestTemplateManager';
 import SchoolBranding from './SchoolBranding';
 import SchoolDashboard from './SchoolDashboard';
 import InstructorWorkspace from './InstructorWorkspace';
+import VisualLearningManager from './VisualLearningManager';
 
 const sections = [
   { id: 'overview', label: 'Overview', icon: LayoutDashboard },
   { id: 'schools', label: 'Driving schools', icon: Building2 },
   { id: 'content', label: 'Question bank', icon: Library },
+  { id: 'study', label: 'Visual study materials', icon: ImagePlus },
   { id: 'tests', label: 'Practice tests', icon: ClipboardCheck },
   { id: 'versions', label: 'Content versions', icon: BookOpen },
   { id: 'learners', label: 'Learners', icon: Users }
@@ -260,6 +262,7 @@ function App() {
     {section==='overview'&&<Overview stats={stats} email={session.user.email}/>}
     {section==='schools'&&<Schools client={supabase}/>}
     {section==='content'&&<ContentManager client={supabase}/>}
+    {section==='study'&&<VisualLearningManager client={supabase}/>}
     {section==='tests'&&<TestTemplateManager client={supabase}/>}
     {section==='versions'&&<Versions client={supabase}/>}
     {section==='learners'&&<Learners client={supabase}/>}
