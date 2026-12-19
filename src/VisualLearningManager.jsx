@@ -24,7 +24,7 @@ export default function VisualLearningManager({client}){
    const slug=slugify(draft.slug||draft.title);if(!slug)throw new Error('Add a valid lesson title or slug.');
    let imagePath=draft.image_storage_path;\n   const oldImagePath=draft.image_storage_path;\n   let uploadedPath=null;
    if(file){
-    const ext=file.type==='image/jpeg'?'jpg':file.type.split('/')[1];
+    if(!TYPES.includes(file.type)||file.size>MAX)throw new Error('Choose a JPEG, PNG or WebP image up to 8 MB.');\n    const ext=file.type==='image/jpeg'?'jpg':file.type.split('/')[1];
     const path='central/'+slug+'/'+crypto.randomUUID()+'.'+ext;
     const {error:uploadError}=await client.storage.from(BUCKET).upload(path,file,{contentType:file.type,upsert:false});
     if(uploadError)throw uploadError;
