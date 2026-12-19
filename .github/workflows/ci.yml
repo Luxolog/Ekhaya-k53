@@ -1,7 +1,7 @@
 name: K53 CI
 on:
   push:
-    branches: [main, foundation/supabase-central-k53]
+    branches: [main, foundation/supabase-central-k53, recovery/safe-restore-multischool-app-20261219]
   pull_request:
     branches: [main]
 permissions:
