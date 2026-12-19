@@ -3,7 +3,7 @@ on:
   push:
     branches: [main, foundation/supabase-central-k53, recovery/safe-restore-multischool-app-20261219, build/public-student-k53-tests-20261219]
   pull_request:
-    branches: [main, recovery/safe-restore-multischool-app-20261219]
+    branches: [main, recovery/safe-restore-multischool-app-20261219, build/public-student-k53-tests-20261219]
 permissions:
   contents: read
 jobs:
