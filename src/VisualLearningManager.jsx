@@ -42,7 +42,7 @@ export default function VisualLearningManager({client}){
  async function removeImage(){
   if(!draft.image_storage_path&&!file){setFile(null);return}
   if(!window.confirm('Remove the image from this lesson? The lesson text will be kept.'))return;
-  if(draft.image_storage_path){const {error}=await client.storage.from(BUCKET).remove([draft.image_storage_path]);if(error){setError('Image could not be removed from storage: '+error.message);return}}
+  if(draft.image_storage_path)setPendingDeletePath(draft.image_storage_path);
   field('image_storage_path',null);field('image_alt_text','');field('image_caption','');field('image_explanation','');setFile(null);setSavedUrl('');setNotice('Image removed from this draft. Save the lesson to persist the change; the stored file will be deleted after the record saves.');
  }
  async function imageUrl(path){if(!path)return '';const {data,error}=await client.storage.from(BUCKET).createSignedUrl(path,3600);if(error){setError(error.message);return ''}return data.signedUrl}
