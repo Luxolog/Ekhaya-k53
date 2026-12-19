@@ -37,7 +37,7 @@ insert into private.question_answer_keys(question_id,option_id,is_correct) value
  ('40000000-0000-4000-8000-000000000001','50000000-0000-4000-8000-000000000002',false)
 on conflict(question_id,option_id) do nothing;
 insert into public.test_templates(id,content_version_id,category_id,code,title,duration_minutes,pass_mark_percent,status,created_by)
-values ('60000000-0000-4000-8000-000000000001','30000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001','SEC-SYNTH-T1','Synthetic Security Draft Test',20,80,'draft','11000000-0000-4000-8000-000000000005')
+values ('60000000-0000-4000-8000-000000000001','30000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001','SEC-SYNTH-T1','Synthetic Security Test',20,80,'published','11000000-0000-4000-8000-000000000005')
 on conflict(id) do nothing;
 insert into public.test_sessions(id,learner_user_id,school_id,test_template_id,content_version_id,status,expires_at)
 values ('80000000-0000-4000-8000-000000000001','11000000-0000-4000-8000-000000000004','70000000-0000-4000-8000-000000000001','60000000-0000-4000-8000-000000000001','30000000-0000-4000-8000-000000000001','issued',now()+interval '1 hour')
