@@ -3,6 +3,7 @@ import {Activity,BookOpen,GraduationCap,RefreshCw,Users} from 'lucide-react';
 import SchoolInvitations from './SchoolInvitations';
 import SchoolBranding from './SchoolBranding';
 import SchoolTestBuilder from './SchoolTestBuilder';
+import SchoolStudySchedules from './SchoolStudySchedules';
 
 export default function SchoolDashboard({client,school}){
  const [showSettings,setShowSettings]=useState(false),[schoolRecord,setSchoolRecord]=useState(school);
@@ -88,6 +89,7 @@ export default function SchoolDashboard({client,school}){
    {assigning&&<form className="form-grid" onSubmit={assignLearner}><label>Instructor<select required value={instructor} onChange={e=>setInstructor(e.target.value)}><option value="">Choose instructor</option>{members.filter(m=>m.role==='instructor'&&m.status==='active').map(m=><option key={m.user_id} value={m.user_id}>{m.full_name||m.user_id.slice(0,8)}</option>)}</select></label><label>Learner<select required value={learner} onChange={e=>setLearner(e.target.value)}><option value="">Choose learner</option>{learners.map(m=><option key={m.user_id} value={m.user_id}>{m.full_name||m.user_id.slice(0,8)}</option>)}</select></label><div className="form-actions"><button className="primary" disabled={!instructor||!learner}>Save assignment</button><button type="button" className="secondary" onClick={()=>setAssigning(false)}>Cancel</button></div></form>}
    {assignments.length===0?<p className="muted">No instructor assignments yet.</p>:<div className="table-wrap"><table><thead><tr><th>Instructor</th><th>Learner</th><th>Assigned</th></tr></thead><tbody>{assignments.map(a=><tr key={a.id}><td>{members.find(m=>m.user_id===a.instructor_user_id)?.full_name||'Instructor'}</td><td>{members.find(m=>m.user_id===a.learner_user_id)?.full_name||'Learner'}</td><td><button className="secondary small-button" onClick={()=>removeAssignment(a.id)}>Remove</button></td></tr>)}</tbody></table></div>}
   </section>}
+  <SchoolStudySchedules client={client} school={school} learners={learners}/>
   <section className="surface table-surface"><div className="section-heading"><div><h2>Recent learner results</h2><p className="muted">Completed test submissions for active school learners.</p></div><span className="tag">{submissions.length} results</span></div>
    {recent.length===0?<p className="muted">No completed learner tests have been recorded for this school yet.</p>:<div className="table-wrap"><table><thead><tr><th>Completed</th><th>Learner</th><th>Score</th><th>Correct</th><th>Outcome</th></tr></thead><tbody>{recent.map(r=>{const member=members.find(m=>m.user_id===r.learner_user_id);return <tr key={r.id}><td>{new Date(r.completed_at).toLocaleString()}</td><td>{member?.full_name||'Learner'}</td><td><b>{Number(r.score_percent).toFixed(0)}%</b></td><td>{r.correct_answers}/{r.total_questions}</td><td><span className={'tag '+(r.passed?'green':'amber')}>{r.passed?'Passed':'Not passed'}</span></td></tr>})}</tbody></table></div>}
   </section>
