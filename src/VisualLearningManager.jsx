@@ -13,7 +13,7 @@ export default function VisualLearningManager({client}){
  async function load(){setLoading(true);const {data,error}=await client.from('k53_learning_materials').select('*').order('updated_at',{ascending:false});if(error)setError(error.message);else setRows(data||[]);setLoading(false)}
  useEffect(()=>{load()},[]);
  useEffect(()=>{if(file){const u=URL.createObjectURL(file);setPreviewUrl(u);return()=>URL.revokeObjectURL(u)}setPreviewUrl('')},[file]);
- function edit(row){setDraft({...row,learning_objectives:row.learning_objectives||[]});setSelected(row.id);setFile(null);setPreview(false);setError('');setNotice('')}
+ function edit(row){setDraft({...row,learning_objectives:row.learning_objectives||[]});setSelected(row.id);setFile(null);setPendingDeletePath(null);setPreview(false);setError('');setNotice('')}
  function newLesson(){setDraft(empty());setSelected('new');setFile(null);setPendingDeletePath(null);setPreview(false);setError('');setNotice('')}
  function field(k,v){setDraft(d=>({...d,[k]:v}))}
  function slugify(v){return v.toLowerCase().trim().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')}
@@ -35,7 +35,7 @@ export default function VisualLearningManager({client}){
    if(draft.id){result=await client.from('k53_learning_materials').update(payload).eq('id',draft.id).select().single()}
    else result=await client.from('k53_learning_materials').insert({...payload,created_by:(await client.auth.getUser()).data.user.id}).select().single();
    if(result.error)throw result.error;
-   setDraft({...result.data,learning_objectives:result.data.learning_objectives||[]});setSelected(result.data.id);setFile(null);setNotice(publish?'Lesson published to learners.':'Draft saved successfully.');await load();
+   setDraft({...result.data,learning_objectives:result.data.learning_objectives||[]});setSelected(result.data.id);setFile(null);setPendingDeletePath(null);setNotice(publish?'Lesson published to learners.':'Draft saved successfully.');\n   const obsoletePath=pendingDeletePath||(file&&oldImagePath&&imagePath!==oldImagePath?oldImagePath:null);\n   if(obsoletePath){const {error:cleanupError}=await client.storage.from(BUCKET).remove([obsoletePath]);if(cleanupError)setNotice('Lesson saved, but the old image could not be deleted from storage: '+cleanupError.message)}\n   await load();
   }catch(e){setError(e.message||'Could not save learning material.')}
   finally{setBusy(false)}
  }
@@ -43,7 +43,7 @@ export default function VisualLearningManager({client}){
   if(!draft.image_storage_path&&!file){setFile(null);return}
   if(!window.confirm('Remove the image from this lesson? The lesson text will be kept.'))return;
   if(draft.image_storage_path){const {error}=await client.storage.from(BUCKET).remove([draft.image_storage_path]);if(error){setError('Image could not be removed from storage: '+error.message);return}}
-  field('image_storage_path',null);field('image_alt_text','');field('image_caption','');field('image_explanation','');setFile(null);setSavedUrl('');setNotice('Image removed from this draft. Save to persist the change; the stored image will be deleted only after the lesson record saves.');
+  field('image_storage_path',null);field('image_alt_text','');field('image_caption','');field('image_explanation','');setFile(null);setSavedUrl('');setNotice('Image removed from this draft. Save the lesson to persist the change; the stored file will be deleted after the record saves.');
  }
  async function imageUrl(path){if(!path)return '';const {data,error}=await client.storage.from(BUCKET).createSignedUrl(path,3600);if(error){setError(error.message);return ''}return data.signedUrl}
  const [savedUrl,setSavedUrl]=useState('');\n const [pendingDeletePath,setPendingDeletePath]=useState(null);
