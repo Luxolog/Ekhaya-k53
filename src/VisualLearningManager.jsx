@@ -22,7 +22,7 @@ export default function VisualLearningManager({client}){
   try{
    if(!draft.title.trim())throw new Error('Enter a lesson title.');
    const slug=slugify(draft.slug||draft.title);if(!slug)throw new Error('Add a valid lesson title or slug.');
-   let imagePath=draft.image_storage_path;\n   const oldImagePath=draft.image_storage_path;
+   let imagePath=draft.image_storage_path;\n   const oldImagePath=draft.image_storage_path;\n   let uploadedPath=null;
    if(file){
     const ext=file.type==='image/jpeg'?'jpg':file.type.split('/')[1];
     const path='central/'+slug+'/'+crypto.randomUUID()+'.'+ext;
@@ -64,7 +64,7 @@ export default function VisualLearningManager({client}){
      <label>Learning objectives (one per line)<textarea rows={3} value={(draft.learning_objectives||[]).join('\n')} onChange={e=>field('learning_objectives',e.target.value.split('\n').map(x=>x.trim()).filter(Boolean))} placeholder="Recognise the sign\nExplain what the driver must do"/></label>
      <div className="image-editor"><div className="section-heading"><div><h3><ImagePlus size={17}/> Lesson image</h3><p className="muted">JPEG, PNG or WebP · maximum 8 MB</p></div></div>
       {(file||savedUrl)?<div className="image-stage"><img src={previewUrl||savedUrl} alt={draft.image_alt_text||'Lesson image preview'} style={{objectFit:draft.image_fit,objectPosition:draft.image_position}}/></div>:<div className="image-empty"><ImagePlus size={30}/><p>Add an image or diagram to illustrate the lesson.</p></div>}
-      <div className="form-actions"><label className="secondary upload-control"><UploadCloud size={16}/>{draft.image_storage_path||file?'Replace image':'Upload image'}<input type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={e=>{const f=e.target.files?.[0];if(!f)return;if(!TYPES.includes(f.type)){setError('Choose a JPEG, PNG or WebP image.');return}if(f.size>MAX){setError('Image must be 8 MB or smaller.');return}setFile(f);setError('')}}/></label><button type="button" className="secondary" onClick={removeImage}><Trash2 size={16}/> Remove image</button></div>
+      <div className="form-actions"><label className="secondary upload-control"><UploadCloud size={16}/>{draft.image_storage_path||file?'Replace image':'Upload image'}<input type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={e=>{const f=e.target.files?.[0];e.target.value='';if(!f)return;if(!TYPES.includes(f.type)){setFile(null);setError('Choose a JPEG, PNG or WebP image.');return}if(f.size>MAX){setFile(null);setError('Image must be 8 MB or smaller.');return}setFile(f);setError('');setNotice('Image selected. Save the lesson to upload and keep the change.')}}/></label><button type="button" className="secondary" onClick={removeImage}><Trash2 size={16}/> Remove image</button></div>
       <label>Image caption<input value={draft.image_caption||''} onChange={e=>field('image_caption',e.target.value)} placeholder="Short caption shown beneath the picture"/></label>
       <label>Image alt text<input value={draft.image_alt_text||''} onChange={e=>field('image_alt_text',e.target.value)} placeholder="Describe what the image shows for accessibility"/></label>
       <label>What this image teaches<textarea rows={3} value={draft.image_explanation||''} onChange={e=>field('image_explanation',e.target.value)} placeholder="Explain the sign, signal or marking and the correct driver response"/></label>
