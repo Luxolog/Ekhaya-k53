@@ -16,7 +16,8 @@ export default function SchoolTestBuilder({client,school}){
     client.from('school_memberships').select('user_id').eq('school_id',school.id).eq('role','learner').eq('status','active').order('created_at',{ascending:false})
    ]);
    if(ve||ce||te||le)throw ve||ce||te||le;
-   setVersions(v||[]);setCategories(c||[]);setTests(t||[]);\n   const learnerIds=(l||[]).map(m=>m.user_id);let profiles=[];if(learnerIds.length){const {data:p,error:pe}=await client.from('profiles').select('id,full_name').in('id',learnerIds);if(pe)throw pe;profiles=p||[];}const profileMap=new Map(profiles.map(p=>[p.id,p.full_name]));setLearners((l||[]).map(m=>({...m,full_name:profileMap.get(m.user_id)||null})));
+   setVersions(v||[]);setCategories(c||[]);setTests(t||[]);
+   const learnerIds=(l||[]).map(m=>m.user_id);let profiles=[];if(learnerIds.length){const {data:p,error:pe}=await client.from('profiles').select('id,full_name').in('id',learnerIds);if(pe)throw pe;profiles=p||[];}const profileMap=new Map(profiles.map(p=>[p.id,p.full_name]));setLearners((l||[]).map(m=>({...m,full_name:profileMap.get(m.user_id)||null})));
    if(!versionId&&v?.length)setVersionId(v.find(x=>x.status==='published')?.id||v[0].id);
    if(!categoryId&&c?.length)setCategoryId(c[0].id);
   }catch(e){setError(e.message||'Could not load school test builder.')}
