@@ -37,15 +37,18 @@ begin
   from pg_policies
   where schemaname='public' and tablename='school_memberships'
     and policyname='school_memberships_update_manager';
-  if v_using not like '%user_id <>%'
-    or v_using not like '%role <>%'
-    or v_using not like '%school_owner%'
-    or v_check not like '%user_id <>%'
-    or v_check not like '%role in%'
-    or v_check not like '%school_admin%'
-    or v_check not like '%instructor%'
-    or v_check not like '%learner%' then
-    raise exception 'FAIL: membership update policy lacks self/owner and role allowlist protections';
+  if v_using = '' or v_check = '' then
+    raise exception 'FAIL: expected membership update policy missing or lacks USING/WITH CHECK; USING=%, CHECK=%', v_using, v_check;
+  end if;
+  if position('user_id <>' in v_using)=0
+    or position('role <>' in v_using)=0
+    or position('school_owner' in v_using)=0
+    or position('user_id <>' in v_check)=0
+    or position('role in' in v_check)=0
+    or position('school_admin' in v_check)=0
+    or position('instructor' in v_check)=0
+    or position('learner' in v_check)=0 then
+    raise exception 'FAIL: membership update policy expression unexpected; USING=%, CHECK=%', v_using, v_check;
   end if;
 
   select count(*) into v_count from pg_policies
