@@ -480,3 +480,26 @@ This document is the canonical Milestone-by-Milestone Execution Master Plan for 
 - The migration list operation and GitHub branch inspection were read-only. No migration, SQL write, Auth/configuration change, data change, merge or deployment was performed. M0 remains BLOCKED; first-school live pilot is not approved.
 
 | 2026-12-19 | Fresh read-only repository/live migration ledger comparison | BLOCKED — reconciliation plan needed | Pending documentation commit | Supabase migration ledger: 17 entries; branch migration files: 45; 31 branch-only, 2 live-only, 1 same-version name mismatch | Ledger status alone is not effect-level parity. No live changes or deployment. |
+
+
+## 2026-12-20 M0 read-only effect audit — first reconciliation blockers identified
+
+Connected live Supabase catalog inspected read-only for relevant tables, columns, constraints, table grants, RLS policies, functions and triggers. Compared key branch migration SQL against the live catalog.
+
+### Findings
+- Live schema has `schools`, `school_memberships`, school-scoped `questions.school_id` and `test_templates.school_id`, and school-aware `test_sessions.school_id`. The recorded live school-scope migration has therefore created at least these core objects.
+- **Live catalog does not contain `public.school_test_learner_assignments`**, while branch migrations `20261219190000_k53_school_individual_test_assignments.sql` and `20261219191000_k53_school_content_individual_assignment_rls.sql` require it. This blocks the current learner-specific assignment flow on live DB until reconciled.
+- Live catalog inspection surfaced authenticated grants including `TRUNCATE`, `TRIGGER`, and `REFERENCES` on school/content tables (and some anon grants), while migration scripts focus on RLS policy boundaries. These table privileges need an explicit least-privilege review; RLS does not substitute for appropriate table grants.
+- The original live-only bootstrap migration `20261215175029_restrict_platform_owner_bootstrap` is still not present in repository history/path. Its intended security behavior must be reconstructed from trusted history or live function/policy state before any replacement is proposed.
+- The live schema currently exposes the existing school role/status functions and policies, but this catalog snapshot alone does not validate their complete function bodies or end-to-end role behavior.
+
+### Safe next sequence
+1. Recover and review bootstrap migration semantics.
+2. Generate an object-level diff for every missing branch migration, including SQL function bodies, RLS policy predicates, table/sequence/function grants and indexes.
+3. Draft a reconciliation migration bundle and disposable-DB replay/acceptance test; do not mark live ledger versions applied by hand or blindly replay DDL.
+4. Validate in disposable PostgreSQL and obtain explicit approval before any live migration or security grant change.
+5. After approved live reconciliation, run real owner/student invite, assignment, learner session, score/result, email and cross-tenant isolation tests.
+
+Read-only catalog queries only. No live DDL, data, Auth settings, migration ledger, deployment or merge changed.
+
+| 2026-12-20 | Live catalog effect audit and reconciliation blockers | BLOCKED — remediation bundle/test needed | Pending documentation commit | Found live school assignment table absent; broad grants require least-privilege review; bootstrap migration source unrecovered | No live changes; approval required for any production DDL/security changes. |
