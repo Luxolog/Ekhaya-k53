@@ -86,5 +86,8 @@ psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/k53_m1_runtime_accepta
 echo "Running synthetic M2 invitation runtime acceptance checks..."
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/k53_m2_invitation_runtime.sql
 
-echo "PASS: migration replay, tenant isolation, database contracts, and synthetic M1/M2 runtime checks."
-echo "LIMIT: synthetic Supabase auth/storage stubs; missing live-only migration omitted; not production parity."
+echo "Running first school owner -> invited student -> assigned test -> scored result acceptance..."
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/k53_first_school_first_student_test_acceptance.sql
+
+echo "PASS: migration replay, tenant isolation, database contracts, M1/M2 runtime checks, and first-school/student/test acceptance."
+echo "LIMIT: synthetic Supabase auth/storage stubs; missing live-only migration omitted; not production parity. No live login/email/provider test."
