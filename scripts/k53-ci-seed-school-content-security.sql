@@ -36,6 +36,11 @@ insert into private.question_answer_keys(question_id,option_id,is_correct) value
  ('40000000-0000-4000-8000-000000000001','50000000-0000-4000-8000-000000000001',true),
  ('40000000-0000-4000-8000-000000000001','50000000-0000-4000-8000-000000000002',false)
 on conflict(question_id,option_id) do nothing;
+insert into auth.users(id,email,raw_user_meta_data) values
+ ('11000000-0000-4000-8000-000000000006','security-school-b-owner@example.invalid','{"full_name":"School B Owner"}'),
+ ('11000000-0000-4000-8000-000000000007','security-school-b-instructor@example.invalid','{"full_name":"School B Instructor"}'),
+ ('11000000-0000-4000-8000-000000000008','security-school-b-learner@example.invalid','{"full_name":"School B Learner"}'),
+ ('11000000-0000-4000-8000-000000000009','security-unassigned-learner@example.invalid','{"full_name":"Unassigned Learner"}') on conflict(id) do nothing;
 insert into public.schools(id,name,slug,status,owner_user_id) values
  ('70000000-0000-4000-8000-000000000002','Synthetic School B','k53-security-fixture-b','active','11000000-0000-4000-8000-000000000006') on conflict(id) do nothing;
 insert into public.test_templates(id,school_id,content_version_id,category_id,code,title,duration_minutes,pass_mark_percent,status,created_by)
@@ -47,11 +52,6 @@ insert into public.test_sessions(id,learner_user_id,school_id,test_template_id,c
 values ('80000000-0000-4000-8000-000000000001','11000000-0000-4000-8000-000000000004','70000000-0000-4000-8000-000000000001','60000000-0000-4000-8000-000000000001','30000000-0000-4000-8000-000000000001','issued',now()+interval '1 hour')
 on conflict(id) do nothing;
 -- Second tenant and a learner not assigned to the School A instructor.
-insert into auth.users(id,email,raw_user_meta_data) values
- ('11000000-0000-4000-8000-000000000006','security-school-b-owner@example.invalid','{"full_name":"School B Owner"}'),
- ('11000000-0000-4000-8000-000000000007','security-school-b-instructor@example.invalid','{"full_name":"School B Instructor"}'),
- ('11000000-0000-4000-8000-000000000008','security-school-b-learner@example.invalid','{"full_name":"School B Learner"}'),
- ('11000000-0000-4000-8000-000000000009','security-unassigned-learner@example.invalid','{"full_name":"Unassigned Learner"}') on conflict(id) do nothing;
 insert into public.schools(id,name,slug,status,owner_user_id) values
  ('70000000-0000-4000-8000-000000000002','Synthetic School B','k53-security-fixture-b','active','11000000-0000-4000-8000-000000000006') on conflict(id) do nothing;
 insert into public.school_memberships(school_id,user_id,role,status) values
