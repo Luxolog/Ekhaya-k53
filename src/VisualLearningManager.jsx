@@ -28,7 +28,7 @@ export default function VisualLearningManager({client}){
     const path='central/'+slug+'/'+crypto.randomUUID()+'.'+ext;
     const {error:uploadError}=await client.storage.from(BUCKET).upload(path,file,{contentType:file.type,upsert:false});
     if(uploadError)throw uploadError;
-    imagePath=path;
+    imagePath=path;uploadedPath=path;
    }
    const payload={school_id:null,title:draft.title.trim(),slug,category_id:null,summary:draft.summary.trim(),lesson_body:draft.lesson_body,learning_objectives:draft.learning_objectives,image_storage_path:imagePath,image_alt_text:draft.image_alt_text.trim(),image_caption:draft.image_caption.trim(),image_explanation:draft.image_explanation.trim(),image_fit:draft.image_fit,image_position:draft.image_position,status:publish?'published':'draft',published_at:publish?new Date().toISOString():draft.published_at||null};
    let result;
@@ -36,7 +36,7 @@ export default function VisualLearningManager({client}){
    else result=await client.from('k53_learning_materials').insert({...payload,created_by:(await client.auth.getUser()).data.user.id}).select().single();
    if(result.error)throw result.error;
    setDraft({...result.data,learning_objectives:result.data.learning_objectives||[]});setSelected(result.data.id);setFile(null);setPendingDeletePath(null);setNotice(publish?'Lesson published to learners.':'Draft saved successfully.');\n   const obsoletePath=pendingDeletePath||(file&&oldImagePath&&imagePath!==oldImagePath?oldImagePath:null);\n   if(obsoletePath){const {error:cleanupError}=await client.storage.from(BUCKET).remove([obsoletePath]);if(cleanupError)setNotice('Lesson saved, but the old image could not be deleted from storage: '+cleanupError.message)}\n   await load();
-  }catch(e){setError(e.message||'Could not save learning material.')}
+  }catch(e){if(uploadedPath){const {error:cleanupError}=await client.storage.from(BUCKET).remove([uploadedPath]);if(cleanupError)setNotice('Save failed and the new uploaded image could not be cleaned up: '+cleanupError.message)}setError(e.message||'Could not save learning material.')}
   finally{setBusy(false)}
  }
  async function removeImage(){
