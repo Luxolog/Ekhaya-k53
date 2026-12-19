@@ -521,3 +521,15 @@ A further read-only query captured live policy predicates and the full definitio
 **Reconciliation implication:** This is not just a missing assignment table. Live policy predicates are materially behind the branch's tighter tenant/content/learner restrictions. Do not treat a table-creation-only patch as a safe fix. The full migration bundle must include reviewed function/policy changes and exact privilege review, then be replayed and tested in disposable PostgreSQL before any separate explicit live approval.
 
 The catalog query was read-only. No live database, auth, content, migration ledger, merge or deployment was changed.
+
+
+## 2026-12-20 — bootstrap recovery and privilege audit continuation
+
+Follow-up read-only checks were performed against the connected live Supabase project and repository history:
+
+- Searched the repository branches and commit history for the live-only migration `20261215175029_restrict_platform_owner_bootstrap` and bootstrap-related commit messages. No source file or matching commit was recovered from the connected repository.
+- Read the current live definitions of `private.is_platform_admin()` and `private.can_manage_school(uuid)`. Both are SECURITY DEFINER functions with empty search_path, and their captured ACLs allow postgres and authenticated execution. `is_platform_admin()` checks platform_user_roles for platform_owner/content_admin/support_admin. `can_manage_school()` checks school ownership or school_owner/school_admin role.
+- The current live `k53_admin_set_school_status(uuid,text)` body is available from the prior catalog query; it checks platform admin, validates allowed statuses, updates the school and records an audit event.
+- A read-only `information_schema.role_table_grants` audit confirms numerous unwanted anon/authenticated table privileges in the live schema, including TRUNCATE, TRIGGER, REFERENCES; some school/content tables also have direct INSERT/UPDATE/DELETE/SELECT grants. This is a privilege baseline issue to explicitly remediate and regression-test, not a RLS-only concern.
+
+**Still unresolved:** the original bootstrap migration semantics and intended object list are unavailable in this repository/history. Live catalog evidence is not enough to safely reconstruct it. No replacement migration is being guessed or applied. A complete live-safe reconciliation must be prepared from an authoritative migration artifact or verified desired-state specification, then tested against disposable Supabase-compatible PostgreSQL and separately approved for live application.
