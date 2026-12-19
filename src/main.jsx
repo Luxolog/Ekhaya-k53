@@ -109,15 +109,42 @@ function EmptyState({ icon: Icon=CircleHelp, title, body }) {
   return <div className="empty-state"><div className="empty-icon"><Icon size={22}/></div><h3>{title}</h3><p>{body}</p></div>;
 }
 
-function Overview({ stats, email }) {
+function Overview({ stats, email, client }) {
+  const [schools,setSchools]=useState([]);
+  const [loadingSchools,setLoadingSchools]=useState(true);
+  const [schoolError,setSchoolError]=useState('');
+  useEffect(()=>{
+    let active=true;
+    (async()=>{
+      try{
+        const [{data:schoolRows,error:schoolsError},{data:memberRows,error:membersError}]=await Promise.all([
+          client.from('schools').select('id,name,slug,status,created_at').order('created_at',{ascending:false}),
+          client.from('school_memberships').select('school_id,role,status').eq('role','learner')
+        ]);
+        if(schoolsError||membersError)throw schoolsError||membersError;
+        const counts=new Map();
+        (memberRows||[]).filter(m=>m.status==='active').forEach(m=>counts.set(m.school_id,(counts.get(m.school_id)||0)+1));
+        if(active)setSchools((schoolRows||[]).map(s=>({...s,learner_count:counts.get(s.id)||0})));
+      }catch(e){if(active)setSchoolError(e?.message||'School overview could not be loaded.')}
+      finally{if(active)setLoadingSchools(false)}
+    })();
+    return()=>{active=false};
+  },[client]);
+  const totalSchoolLearners=schools.reduce((sum,s)=>sum+s.learner_count,0);
   return <div className="page-content">
-    <div className="welcome-row"><div><p className="eyebrow">PLATFORM OVERVIEW</p><h1>Good to see you.</h1><p className="muted">Your Ekhaya K53 workspace is ready for its next build milestone.</p></div><div className="user-pill"><span className="avatar">{(email||'E').slice(0,1).toUpperCase()}</span><span>{email}</span></div></div>
+    <div className="welcome-row"><div><p className="eyebrow">PLATFORM OVERVIEW</p><h1>Good to see you.</h1><p className="muted">Your Ekhaya K53 platform overview: schools, learner enrolment and central learning content.</p></div><div className="user-pill"><span className="avatar">{(email||'E').slice(0,1).toUpperCase()}</span><span>{email}</span></div></div>
     <div className="stats-grid">
       <Stat label="Driving schools" value={stats.schools} note="Registered on platform" icon={School}/>
-      <Stat label="Learner accounts" value={stats.learners} note="Profiles created" icon={GraduationCap}/>
+      <Stat label="Learner accounts" value={stats.learners} note="Platform profiles created" icon={GraduationCap}/>
+      <Stat label="Active school learners" value={totalSchoolLearners} note="Enrolled across listed schools" icon={Users}/>
       <Stat label="Questions" value={stats.questions} note="In the central question bank" icon={CircleHelp}/>
       <Stat label="Content versions" value={stats.versions} note="Drafts and published releases" icon={BookOpen}/>
     </div>
+    <section className="surface table-surface">
+      <div className="section-heading"><div><p className="eyebrow">SCHOOL ENROLMENT</p><h2>Schools at a glance</h2><p className="muted">Platform-wide school directory and active learner counts. Individual learner records and results remain inside each school's workspace.</p></div><span className="tag">{schools.length} schools</span></div>
+      {schoolError&&<div className="notice error">{schoolError}</div>}
+      {loadingSchools?<p className="muted">Loading school overview…</p>:schools.length===0?<EmptyState icon={Building2} title="No schools registered yet" body="New school workspaces will appear here after registration."/>:<div className="table-wrap"><table><thead><tr><th>Driving school</th><th>Workspace</th><th>Active learners</th><th>Status</th><th>Registered</th></tr></thead><tbody>{schools.map(s=><tr key={s.id}><td><b>{s.name}</b></td><td className="mono">{s.slug}</td><td><b>{s.learner_count}</b></td><td><span className={'tag '+(s.status==='active'?'green':'')}>{s.status}</span></td><td>{new Date(s.created_at).toLocaleDateString()}</td></tr>)}</tbody></table></div>}
+    </section>
     <div className="content-grid">
       <section className="surface wide"><div className="section-heading"><div><p className="eyebrow">BUILD STATUS</p><h2>Platform foundation</h2></div><span className="tag green">Database connected</span></div>
         {['Authentication and learner profiles','Driving school tenancy and memberships','Central question bank and content versioning','Private answer-key storage','Learner test history and entitlement records'].map((v,i)=><div className="check-row" key={v}><CheckCircle2 size={18}/><span>{v}</span><small>Foundation ready</small></div>)}
@@ -259,7 +286,7 @@ function App() {
    {mobileOpen&&<button className="scrim" onClick={()=>setMobileOpen(false)} aria-label="Close menu"/>}
    <main className="main-area"><header className="topbar"><button className="mobile-menu" onClick={()=>setMobileOpen(true)}><Menu size={20}/></button><div className="breadcrumbs">Ekhaya K53 <ChevronRight size={14}/><b>{current.label}</b></div><div className="topbar-right"><span className="live-indicator">● Connected</span><button className="icon-button" title="Settings"><Settings size={18}/></button></div></header>
     {inviteNotice&&<div className="notice success">{inviteNotice}</div>}{error&&<div className="notice error global-error">{error}</div>}
-    {section==='overview'&&<Overview stats={stats} email={session.user.email}/>}
+    {section==='overview'&&<Overview stats={stats} email={session.user.email} client={supabase}/>}
     {section==='schools'&&<Schools client={supabase}/>}
     {section==='content'&&<ContentManager client={supabase}/>}
     {section==='study'&&<VisualLearningManager client={supabase}/>}
