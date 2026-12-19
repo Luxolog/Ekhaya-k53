@@ -14,7 +14,7 @@ export default function VisualLearningManager({client}){
  useEffect(()=>{load()},[]);
  useEffect(()=>{if(file){const u=URL.createObjectURL(file);setPreviewUrl(u);return()=>URL.revokeObjectURL(u)}setPreviewUrl('')},[file]);
  function edit(row){setDraft({...row,learning_objectives:row.learning_objectives||[]});setSelected(row.id);setFile(null);setPreview(false);setError('');setNotice('')}
- function newLesson(){setDraft(empty());setSelected('new');setFile(null);setPreview(false);setError('');setNotice('')}
+ function newLesson(){setDraft(empty());setSelected('new');setFile(null);setPendingDeletePath(null);setPreview(false);setError('');setNotice('')}
  function field(k,v){setDraft(d=>({...d,[k]:v}))}
  function slugify(v){return v.toLowerCase().trim().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')}
  async function save(publish=false){
@@ -22,7 +22,7 @@ export default function VisualLearningManager({client}){
   try{
    if(!draft.title.trim())throw new Error('Enter a lesson title.');
    const slug=slugify(draft.slug||draft.title);if(!slug)throw new Error('Add a valid lesson title or slug.');
-   let imagePath=draft.image_storage_path;
+   let imagePath=draft.image_storage_path;\n   const oldImagePath=draft.image_storage_path;
    if(file){
     const ext=file.type==='image/jpeg'?'jpg':file.type.split('/')[1];
     const path='central/'+slug+'/'+crypto.randomUUID()+'.'+ext;
@@ -43,10 +43,10 @@ export default function VisualLearningManager({client}){
   if(!draft.image_storage_path&&!file){setFile(null);return}
   if(!window.confirm('Remove the image from this lesson? The lesson text will be kept.'))return;
   if(draft.image_storage_path){const {error}=await client.storage.from(BUCKET).remove([draft.image_storage_path]);if(error){setError('Image could not be removed from storage: '+error.message);return}}
-  field('image_storage_path',null);field('image_alt_text','');field('image_caption','');field('image_explanation','');setFile(null);setNotice('Image removed from this draft. Save to persist the change.');
+  field('image_storage_path',null);field('image_alt_text','');field('image_caption','');field('image_explanation','');setFile(null);setSavedUrl('');setNotice('Image removed from this draft. Save to persist the change; the stored image will be deleted only after the lesson record saves.');
  }
  async function imageUrl(path){if(!path)return '';const {data,error}=await client.storage.from(BUCKET).createSignedUrl(path,3600);if(error){setError(error.message);return ''}return data.signedUrl}
- const [savedUrl,setSavedUrl]=useState('');
+ const [savedUrl,setSavedUrl]=useState('');\n const [pendingDeletePath,setPendingDeletePath]=useState(null);
  useEffect(()=>{let alive=true;(async()=>{const u=await imageUrl(draft.image_storage_path);if(alive)setSavedUrl(u)})();return()=>{alive=false}},[draft.image_storage_path]);
  return <div className="page-content">
   <div className="page-title"><div><p className="eyebrow">EKHAYA CENTRAL CONTENT</p><h1>Visual study materials</h1><p className="muted">Create visual lessons with images, explanations and learner-friendly study notes. Ekhaya manages and publishes the official central library.</p></div><button className="primary" onClick={newLesson}><Plus size={17}/> New lesson</button></div>
