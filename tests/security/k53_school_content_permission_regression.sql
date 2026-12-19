@@ -189,6 +189,7 @@ begin
   perform set_config('request.jwt.claim.sub','11000000-0000-4000-8000-000000000003',true);
   perform set_config('request.jwt.claim.role','authenticated',true);
   perform set_config('request.jwt.claims',jsonb_build_object('sub','11000000-0000-4000-8000-000000000003','role','authenticated')::text,true);
+  raise notice 'Instructor visible test sessions: %', (select coalesce(jsonb_agg(jsonb_build_object('id',id,'learner',learner_user_id,'school',school_id)), '[]'::jsonb) from public.test_sessions);
   if (select count(*) from public.test_sessions) <> 1
      or exists(select 1 from public.test_sessions where id in ('80000000-0000-4000-8000-000000000002','80000000-0000-4000-8000-000000000003')) then
     raise exception 'SECURITY FAIL: School A instructor sees unassigned learner or School B session';
