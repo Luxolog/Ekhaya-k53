@@ -8,6 +8,7 @@ import {
 import { isSupabaseConfigured, supabase } from './supabase';
 import './styles.css';
 import LearnerPortal from './LearnerPortal';
+import PublicPractice from './PublicPractice';
 import ContentManager from './ContentManager';
 import TestTemplateManager from './TestTemplateManager';
 import SchoolBranding from './SchoolBranding';
@@ -267,4 +268,5 @@ function App() {
  </div>;
 }
 
-createRoot(document.getElementById('root')).render(<React.StrictMode><App/></React.StrictMode>);
+const page = window.location.pathname === '/practice' ? <PublicPractice/> : <App/>;
+createRoot(document.getElementById('root')).render(<React.StrictMode>{page}</React.StrictMode>);

@@ -1,9 +1,9 @@
 name: K53 CI
 on:
   push:
-    branches: [main, foundation/supabase-central-k53, recovery/safe-restore-multischool-app-20261219]
+    branches: [main, foundation/supabase-central-k53, recovery/safe-restore-multischool-app-20261219, build/public-student-k53-tests-20261219]
   pull_request:
-    branches: [main]
+    branches: [main, recovery/safe-restore-multischool-app-20261219]
 permissions:
   contents: read
 jobs:
@@ -17,6 +17,21 @@ jobs:
       - run: npm install
       - run: npm test
       - run: npm run build
+
+  public-practice-e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install
+      - name: Install Playwright for public student acceptance
+        run: npm install --no-save --package-lock=false playwright
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Verify public practice test flow at mobile viewport
+        run: node scripts/k53-public-practice-browser-e2e.mjs
 
   edge-functions:
     runs-on: ubuntu-latest
