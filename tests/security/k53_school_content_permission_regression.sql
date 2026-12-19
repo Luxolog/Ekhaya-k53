@@ -190,6 +190,7 @@ begin
   perform set_config('request.jwt.claim.role','authenticated',true);
   perform set_config('request.jwt.claims',jsonb_build_object('sub','11000000-0000-4000-8000-000000000003','role','authenticated')::text,true);
   raise notice 'Instructor auth.uid(): %', auth.uid();
+  raise notice 'Instructor sessions visible: assigned %, unassigned %, School B %', (select count(*) from public.test_sessions where id='80000000-0000-4000-8000-000000000001'), (select count(*) from public.test_sessions where id='80000000-0000-4000-8000-000000000002'), (select count(*) from public.test_sessions where id='80000000-0000-4000-8000-000000000003');
   raise notice 'Instructor assignment rows visible: %', (select count(*) from public.school_instructor_learners where instructor_user_id='11000000-0000-4000-8000-000000000003' and learner_user_id='11000000-0000-4000-8000-000000000004');
   raise notice 'Instructor assignment exists without RLS check (diagnostic via fixture): %', (select count(*) from public.school_instructor_learners where school_id='70000000-0000-4000-8000-000000000001');
   raise notice 'Instructor visible test sessions: %', (select coalesce(jsonb_agg(jsonb_build_object('id',id,'learner',learner_user_id,'school',school_id)), '[]'::jsonb) from public.test_sessions);
