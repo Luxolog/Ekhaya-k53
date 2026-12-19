@@ -131,14 +131,14 @@ grant execute on function public.k53_school_publish_test(uuid,uuid) to authentic
 -- rather than trusting a client-supplied school_id.
 create or replace function private.k53_set_session_school_from_template()
 returns trigger language plpgsql security definer set search_path=''
-as $
+as $$
 declare v_school_id uuid;
 begin
  select school_id into v_school_id from public.test_templates where id=new.test_template_id and status='published';
  if not found then raise exception 'Published test template not found'; end if;
  new.school_id:=v_school_id;
  return new;
-end; $;
+end; $$;
 drop trigger if exists k53_session_school_from_template on public.test_sessions;
 create trigger k53_session_school_from_template
 before insert on public.test_sessions
