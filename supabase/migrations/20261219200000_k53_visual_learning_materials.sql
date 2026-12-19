@@ -80,7 +80,18 @@ on conflict (id) do update set public=false,file_size_limit=8388608,allowed_mime
 
 drop policy if exists k53_learning_media_admin_read on storage.objects;
 create policy k53_learning_media_admin_read on storage.objects
-for select to authenticated using (bucket_id='k53-learning-materials' and private.is_platform_admin());
+for select to authenticated using (
+  bucket_id='k53-learning-materials'
+  and (
+    private.is_platform_admin()
+    or exists (
+      select 1 from public.k53_learning_materials lesson
+      where lesson.school_id is null
+        and lesson.status='published'
+        and lesson.image_storage_path=storage.objects.name
+    )
+  )
+);
 
 drop policy if exists k53_learning_media_admin_insert on storage.objects;
 create policy k53_learning_media_admin_insert on storage.objects
