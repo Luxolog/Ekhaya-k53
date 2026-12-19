@@ -503,3 +503,21 @@ Connected live Supabase catalog inspected read-only for relevant tables, columns
 Read-only catalog queries only. No live DDL, data, Auth settings, migration ledger, deployment or merge changed.
 
 | 2026-12-20 | Live catalog effect audit and reconciliation blockers | BLOCKED — remediation bundle/test needed | Pending documentation commit | Found live school assignment table absent; broad grants require least-privilege review; bootstrap migration source unrecovered | No live changes; approval required for any production DDL/security changes. |
+
+
+## 2026-12-20 M0 follow-up — live policy/function effect comparison
+
+A further read-only query captured live policy predicates and the full definition of the school-status SECURITY DEFINER RPC. This confirms additional concrete differences from the pilot branch's proposed school/learner assignment hardening:
+
+- Live `content_versions_read_published_or_admin` still exposes every published version without the branch's school-content marker/assignment predicate.
+- Live `questions_read_published_or_admin` still permits approved questions from published content versions without the branch's explicit shared-content-only predicate, and school questions are manager-scoped; the individual-assignment exception is absent.
+- Live `test_templates_read_published_or_admin` still permits all published templates, including school-scoped templates, without learner assignment gating.
+- Live `test_template_questions_read_published_or_admin` exposes questions linked to any published template, without checking school or learner assignment.
+- Live `question_options_read_published_or_admin` and `question_media_read_published_or_admin` permit access through approved/published questions, but their captured predicates do not contain the branch's school-manager or learner-assignment conditions.
+- Live `school_memberships_update_manager` uses manager/platform-admin `USING` and `WITH CHECK` predicates without the branch's explicit self-role-change and owner-role protections. Existing instructor membership SELECT remains school-wide through `private.has_school_role(... instructor ...)`.
+- Live `test_sessions` and `test_submissions` SELECT policies allow school owner/admin/instructor access at school scope; the branch's instructor-to-assigned-learner limitation is not reflected in these live predicates.
+- Live `public.k53_admin_set_school_status(uuid,text)` is SECURITY DEFINER with an empty search_path and checks authenticated platform-admin status, validates status values, updates the school and writes an audit event. The observed ACL lists postgres and authenticated execution. This function's current body is known from the catalog, but it does not recover the missing bootstrap migration source or establish whether that bootstrap's protections are represented elsewhere.
+
+**Reconciliation implication:** This is not just a missing assignment table. Live policy predicates are materially behind the branch's tighter tenant/content/learner restrictions. Do not treat a table-creation-only patch as a safe fix. The full migration bundle must include reviewed function/policy changes and exact privilege review, then be replayed and tested in disposable PostgreSQL before any separate explicit live approval.
+
+The catalog query was read-only. No live database, auth, content, migration ledger, merge or deployment was changed.
