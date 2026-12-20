@@ -67,3 +67,15 @@ File: `supabase/migrations/20261219191000_k53_school_content_individual_assignme
 ## Production gate
 
 Do not run these files against live Supabase or include them in a production reconciliation bundle yet. First recover/verify the live-only migration effects and same-version migration name discrepancy, capture exact live helper/RPC/policy definitions, replay the candidate SQL on a disposable copy of the live schema, and pass the allowed/denied cases above. Production migration, merge, and deployment remain separately approval-gated.
+
+## Follow-up: exact live helper/RPC body inspection
+
+A read-only catalog query against live project `uokpkonbobxsmhfkdxug` on 2026-12-20 returned:
+
+- `private.can_manage_school(uuid)` is SECURITY DEFINER with empty search_path. It returns true for the school owner in `schools.owner_user_id` or for `private.has_school_role(school_id, ['school_owner','school_admin'])`.
+- `private.is_platform_admin()` is SECURITY DEFINER with empty search_path. It checks `platform_user_roles` for `platform_owner`, `content_admin`, or `support_admin`.
+- Live `public.k53_start_test_session(uuid)` is SECURITY DEFINER with empty search_path. It checks auth, published template and content version, at least one approved question in the same content version, locks/creates the learner entitlement row, enforces free/premium/premium-plus allowance rules, and inserts an in-progress session with a deadline derived from template duration.
+
+**Important review refinement:** candidate migration A replaces this live RPC body. The candidate SQL appears to retain the listed entitlement/content/session checks, but this is a source-to-source review only; verify behavior on disposable replay with concurrency and exception rollback tests before production. The live helper bodies are now recovered, but the two live-only migration effects and version-name mismatch remain unresolved, so this does not clear the production gate.
+
+No live data, DDL, grants, migration ledger, or settings were changed by this catalog query.
