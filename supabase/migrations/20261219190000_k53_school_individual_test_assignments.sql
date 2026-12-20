@@ -1,10 +1,11 @@
 -- Enforce learner assignment even when callers invoke the existing generic start RPC directly.
+-- Migration syntax fix: use a complete dollar-quoted PL/pgSQL body.
 -- School-owned tests must not be startable by an unassigned learner through the legacy entry point.
 create or replace function public.k53_start_test_session(p_test_template_id uuid)
 returns uuid
 language plpgsql security definer set search_path=''
 as $
-declare
+ declare
  v_user_id uuid:=auth.uid();
  v_template public.test_templates%rowtype;
  v_entitlement public.learner_entitlements%rowtype;
