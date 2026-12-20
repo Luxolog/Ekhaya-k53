@@ -51,8 +51,8 @@ insert into private.question_answer_keys(question_id,option_id,is_correct)
 values
  ('86000000-0000-4000-8000-000000000001','87000000-0000-4000-8000-000000000001',true),
  ('86000000-0000-4000-8000-000000000001','87000000-0000-4000-8000-000000000002',false);
-insert into public.test_templates(id,content_version_id,category_id,code,title,description,duration_minutes,pass_mark_percent,status,created_by)
-values ('88000000-0000-4000-8000-000000000001','85000000-0000-4000-8000-000000000001',
+insert into public.test_templates(id,school_id,content_version_id,category_id,code,title,description,duration_minutes,pass_mark_percent,status,created_by)
+values ('88000000-0000-4000-8000-000000000001','82000000-0000-4000-8000-000000000001','85000000-0000-4000-8000-000000000001',
  '84000000-0000-4000-8000-000000000001','PILOT-FIRST-TEST','First Pilot Practice Test',
  'Synthetic acceptance fixture, not official K53 content.',5,80,'published',
  '81000000-0000-4000-8000-000000000001');
