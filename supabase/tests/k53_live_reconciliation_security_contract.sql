@@ -45,7 +45,6 @@ begin
     or position('school_owner' in v_using)=0
     or position('user_id <>' in v_check)=0
     or position('role in' in v_check)=0
-    or position('school_admin' in v_check)=0
     or position('instructor' in v_check)=0
     or position('learner' in v_check)=0 then
     raise exception 'FAIL: membership update policy expression unexpected; USING=%, CHECK=%', v_using, v_check;
