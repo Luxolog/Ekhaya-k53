@@ -19,7 +19,8 @@ for select to authenticated using (
  private.is_platform_admin()
  or (school_id is not null and private.can_manage_school(school_id))
  or (school_id is null and status='approved' and exists(select 1 from public.content_versions v
-   where v.id=questions.content_version_id and v.status='published'))
+   where v.id=questions.content_version_id and v.status='published'
+     and coalesce(v.notes,'') not like 'School-scoped practice content; school_id=%'))
  or exists(select 1 from public.school_test_learner_assignments a
    join public.test_template_questions tq on tq.test_template_id=a.test_template_id
    where a.learner_user_id=(select auth.uid()) and tq.question_id=questions.id)
@@ -40,7 +41,8 @@ create policy question_options_read_published_or_admin on public.question_option
 for select to authenticated using (
  private.is_platform_admin()
  or exists(select 1 from public.questions q join public.content_versions v on v.id=q.content_version_id
-   where q.id=question_options.question_id and q.status='approved' and v.status='published' and q.school_id is null)
+   where q.id=question_options.question_id and q.status='approved' and v.status='published' and q.school_id is null
+     and coalesce(v.notes,'') not like 'School-scoped practice content; school_id=%')
  or exists(select 1 from public.questions q where q.id=question_options.question_id and q.school_id is not null
    and private.can_manage_school(q.school_id))
  or exists(select 1 from public.school_test_learner_assignments a
@@ -53,7 +55,8 @@ create policy question_media_read_published_or_admin on public.question_media
 for select to authenticated using (
  private.is_platform_admin()
  or exists(select 1 from public.questions q join public.content_versions v on v.id=q.content_version_id
-   where q.id=question_media.question_id and q.status='approved' and v.status='published' and q.school_id is null)
+   where q.id=question_media.question_id and q.status='approved' and v.status='published' and q.school_id is null
+     and coalesce(v.notes,'') not like 'School-scoped practice content; school_id=%')
  or exists(select 1 from public.questions q where q.id=question_media.question_id and q.school_id is not null
    and private.can_manage_school(q.school_id))
  or exists(select 1 from public.school_test_learner_assignments a
