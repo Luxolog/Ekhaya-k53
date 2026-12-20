@@ -62,6 +62,28 @@ insert into public.school_test_templates(school_id,test_template_id,assigned_by)
 values ('82000000-0000-4000-8000-000000000001','88000000-0000-4000-8000-000000000001',
  '81000000-0000-4000-8000-000000000001');
 
+-- Before assignment, the student must not start the school test through the
+-- legacy generic RPC (the alternate entry point must enforce the same boundary).
+select set_config('request.jwt.claim.sub','81000000-0000-4000-8000-000000000002',true);
+do $unassigned_denial$
+declare v_denied boolean:=false;
+begin
+ begin
+   perform public.k53_start_test_session('88000000-0000-4000-8000-000000000001');
+ exception when others then
+   if sqlerrm not ilike '%has not been assigned to you%' then raise; end if;
+   v_denied:=true;
+ end;
+ if not v_denied then
+   raise exception 'FAIL: unassigned learner started school test through generic RPC';
+ end if;
+ if exists(select 1 from public.test_sessions
+   where learner_user_id=auth.uid() and test_template_id='88000000-0000-4000-8000-000000000001') then
+   raise exception 'FAIL: denied generic start created a school test session';
+ end if;
+end;
+$unassigned_denial$;
+
 -- Owner assigns the published test to the accepted student.
 select set_config('request.jwt.claim.sub','81000000-0000-4000-8000-000000000001',true);
 select public.k53_school_assign_test_to_learner(
