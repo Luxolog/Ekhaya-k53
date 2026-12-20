@@ -50,3 +50,22 @@ These files are **candidate migrations, not yet approved production SQL**. Do no
 ## Why no live execution in this commit
 
 The connected Supabase action previously denied live SQL inspection/execution permissions, and no authenticated database migration runner is available in this session. This commit is repository-side planning only; it does not alter Supabase production.
+
+
+## Connected Supabase read-only verification (2026-12-20 follow-up)
+
+The Supabase connector is now able to list the target project and inspect live schema metadata. Target confirmed: `uokpkonbobxsmhfkdxug` (`ekhaya-k53-platform`), active/healthy, under the Ekhaya Central Platform account.
+
+- Live migration ledger is 17 entries. It includes both live-only migration names noted above; the source files for those exact versions are absent from the feature branch and default branch paths checked. Do not fabricate their effects or remove their ledger entries.
+- Live schema confirms `schools` and `school_memberships`, with `test_templates.school_id` present and foreign-keyed to `schools.id`.
+- Live schema does **not** expose `public.school_test_templates` or `public.school_test_learner_assignments`.
+- Live schema confirms `test_sessions.school_id`, `test_sessions.learner_user_id`, `test_templates.status`, and the school/member role/status constraints needed for an assignment gate.
+- Existing live SELECT policies are still broad for published content/templates: published templates are visible generally; published content/questions/options/media use published-content rules, without individual learner assignment checks.
+- The candidate assignment migration was adjusted in branch commit `84210924dbc2bfdca8cf507595d30e5247a66e8a` to check `test_templates.school_id` directly rather than depend on the absent `school_test_templates` table. This is a repository change only, not a live migration.
+- A read-only connector query returned policy metadata and table catalog; no production DDL/data was changed.
+
+## Remaining blockers before production SQL
+1. Recover exact SQL/source or independently verify effects for the live-only owner-bootstrap and school-content/status migrations. Their ledger names alone are not enough.
+2. Review the assignment migration and assignment-aware RLS migration against live helper function definitions and app RPC expectations. In particular, verify `private.can_manage_school`, `private.is_platform_admin`, and the existing `k53_start_test_session` body/argument contract.
+3. Run the full migration and tenant-boundary tests against a disposable Postgres replay, then create a forward-only production patch from the actual live state.
+4. Production change remains approval-gated; no live migration was run by this follow-up.
