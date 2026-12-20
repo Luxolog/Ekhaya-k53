@@ -40,10 +40,9 @@ with check (
       and sm.role='learner' and sm.status='active'
   )
   and exists (
-    select 1 from public.school_test_templates st
-    join public.test_templates tt on tt.id=st.test_template_id
-    where st.school_id=school_test_learner_assignments.school_id
-      and st.test_template_id=school_test_learner_assignments.test_template_id
+    select 1 from public.test_templates tt
+    where tt.school_id=school_test_learner_assignments.school_id
+      and tt.id=school_test_learner_assignments.test_template_id
       and tt.status='published'
   )
 );
@@ -72,9 +71,8 @@ begin
       and sm.role='learner' and sm.status='active'
   ) then raise exception 'Choose an active learner from this school'; end if;
   if not exists (
-    select 1 from public.school_test_templates st
-    join public.test_templates tt on tt.id=st.test_template_id
-    where st.school_id=p_school_id and st.test_template_id=p_test_template_id
+    select 1 from public.test_templates tt
+    where tt.school_id=p_school_id and tt.id=p_test_template_id
       and tt.status='published'
   ) then raise exception 'Published test is not assigned to this school'; end if;
   insert into public.school_test_learner_assignments
