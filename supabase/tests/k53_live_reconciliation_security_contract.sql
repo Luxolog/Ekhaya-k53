@@ -58,6 +58,27 @@ begin
     and permissive='RESTRICTIVE';
   if v_count<>1 then raise exception 'FAIL: restrictive instructor-to-learner session guard missing'; end if;
 
+  -- Shared question/option/media policies must exclude school-scoped content
+  -- versions even when the question row itself has school_id NULL.
+  select coalesce(qual,'') into v_expr from pg_policies
+  where schemaname='public' and tablename='questions'
+    and policyname='questions_read_published_or_admin';
+  if v_expr not like '%School-scoped practice content; school_id=%' then
+    raise exception 'FAIL: shared question SELECT policy does not exclude school-scoped content versions';
+  end if;
+  select coalesce(qual,'') into v_expr from pg_policies
+  where schemaname='public' and tablename='question_options'
+    and policyname='question_options_read_published_or_admin';
+  if v_expr not like '%School-scoped practice content; school_id=%' then
+    raise exception 'FAIL: shared option SELECT policy does not exclude school-scoped content versions';
+  end if;
+  select coalesce(qual,'') into v_expr from pg_policies
+  where schemaname='public' and tablename='question_media'
+    and policyname='question_media_read_published_or_admin';
+  if v_expr not like '%School-scoped practice content; school_id=%' then
+    raise exception 'FAIL: shared media SELECT policy does not exclude school-scoped content versions';
+  end if;
+
   if to_regprocedure('public.k53_school_assign_test_to_learner(uuid,uuid,uuid)') is null
     or to_regprocedure('public.k53_start_school_test_session(uuid,uuid)') is null then
     raise exception 'FAIL: school learner assignment/session RPCs missing';
