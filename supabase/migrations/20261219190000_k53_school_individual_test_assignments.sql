@@ -4,7 +4,7 @@
 create or replace function public.k53_start_test_session(p_test_template_id uuid)
 returns uuid
 language plpgsql security definer set search_path=''
-as $
+as $$
  declare
  v_user_id uuid:=auth.uid();
  v_template public.test_templates%rowtype;
