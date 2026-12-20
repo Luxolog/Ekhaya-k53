@@ -35,7 +35,7 @@ begin
  returning id into v_session_id;
  return v_session_id;
 end;
-$;
+$$;
 revoke all on function public.k53_start_test_session(uuid) from public,anon;
 grant execute on function public.k53_start_test_session(uuid) to authenticated;
 
