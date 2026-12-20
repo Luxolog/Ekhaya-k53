@@ -27,7 +27,9 @@ begin
   if v_expr not like '%can_manage_school%'
     or v_expr not like '%assigned_by%'
     or v_expr not like '%school_memberships%'
-    or v_expr not like '%school_test_templates%'
+    or v_expr not like '%test_templates%'
+    or v_expr not like '%school_id%'
+    or v_expr not like '%status%'
     or v_expr not like '%published%' then
     raise exception 'FAIL: assignment insert policy lacks manager, actor, active learner and published school test checks';
   end if;
