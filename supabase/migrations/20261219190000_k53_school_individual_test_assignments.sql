@@ -77,7 +77,19 @@ for select to authenticated
 using (
   private.is_platform_admin()
   or private.can_manage_school(school_id)
-  or learner_user_id=(select auth.uid())
+  or (
+    learner_user_id=(select auth.uid())
+    and exists (
+      select 1 from public.schools s
+      where s.id=school_test_learner_assignments.school_id and s.status='active'
+    )
+    and exists (
+      select 1 from public.school_memberships sm
+      where sm.school_id=school_test_learner_assignments.school_id
+        and sm.user_id=(select auth.uid())
+        and sm.role='learner' and sm.status='active'
+    )
+  )
 );
 
 drop policy if exists school_test_learner_assignments_insert_manager on public.school_test_learner_assignments;
