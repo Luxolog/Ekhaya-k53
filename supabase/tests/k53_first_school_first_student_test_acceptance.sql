@@ -70,8 +70,8 @@ insert into public.schools(id,name,slug,status,owner_user_id,branding)
 values ('82000000-0000-4000-8000-000000000002','Other Pilot School','other-pilot-school','active',
  '81000000-0000-4000-8000-000000000003','{}'::jsonb);
 insert into public.school_memberships(school_id,user_id,role,status)
-values ('82000000-0000-4000-8000-000000000002','81000000-0000-4000-8000-000000000003','school_owner','active'),
-       ('82000000-0000-4000-8000-000000000002','81000000-0000-4000-8000-000000000004','learner','active');
+values ('82000000-0000-4000-8000-000000000002','81000000-0000-4000-8000-000000000004','learner','active');
+-- School creation provisions the owner membership automatically.
 insert into public.content_categories(id,code,name)
 values ('84000000-0000-4000-8000-000000000002','PILOT-OTHER','Other Synthetic Category');
 insert into public.content_versions(id,version_code,title,status,published_at,notes)
