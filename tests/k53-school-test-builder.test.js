@@ -70,3 +70,25 @@ test("publishing assigns selected learners before publishing the school test", a
   assert.ok(assignment >= 0 && publish > assignment, "learner assignments must be written before publish RPC");
   assert.ok(builder.includes("Assign all selected learners before publishing"));
 });
+
+
+test("each school can configure its own palette, logo, favicon and feedback preference", async () => {
+  const branding = await read("src/SchoolBranding.jsx");
+  assert.ok(branding.includes("primary_color"));
+  assert.ok(branding.includes("secondary_color"));
+  assert.ok(branding.includes("accent_color"));
+  assert.ok(branding.includes("logo_url"));
+  assert.ok(branding.includes("favicon_url"));
+  assert.ok(branding.includes("answer_feedback_mode"));
+  assert.ok(branding.includes("value=\"immediate\""));
+  assert.ok(branding.includes("value=\"end\""));
+  assert.ok(branding.includes("schools').update({branding:{...branding,school_name:school.name}"));
+  assert.ok(branding.includes("uploadLogo(e.target.files?.[0],'favicon')"));
+});
+
+test("school favicon URL is applied to the browser tab when domain branding loads", async () => {
+  const app = await read("src/main.jsx");
+  assert.ok(app.includes("schoolBranding?.favicon_url"));
+  assert.ok(app.includes("document.querySelector('link[rel~=\"icon\"]')"));
+  assert.ok(app.includes("link.href=schoolBranding.favicon_url"));
+});
