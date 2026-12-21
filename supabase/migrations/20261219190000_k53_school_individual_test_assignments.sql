@@ -10,11 +10,13 @@ as $$
  v_template public.test_templates%rowtype;
  v_entitlement public.learner_entitlements%rowtype;
  v_session_id uuid;
+ v_is_school_test boolean:=false;
 begin
  if v_user_id is null then raise exception 'Authentication required' using errcode='28000'; end if;
  select * into v_template from public.test_templates where id=p_test_template_id and status='published';
  if not found then raise exception 'Test is unavailable'; end if;
  if v_template.school_id is not null then
+   v_is_school_test:=true;
    if not exists(select 1 from public.schools s where s.id=v_template.school_id and s.status='active') then
      raise exception 'This driving school workspace is not active';
    end if;
@@ -30,6 +32,10 @@ begin
  end if;
  if not exists(select 1 from public.content_versions v where v.id=v_template.content_version_id and v.status='published') then raise exception 'Test content is not published'; end if;
  if not exists(select 1 from public.test_template_questions tq join public.questions q on q.id=tq.question_id where tq.test_template_id=v_template.id and q.status='approved' and q.content_version_id=v_template.content_version_id) then raise exception 'Test does not contain approved questions'; end if;
+ if v_is_school_test and not exists(select 1 from public.school_test_learner_assignments a
+   where a.school_id=v_template.school_id and a.test_template_id=v_template.id and a.learner_user_id=v_user_id) then
+   raise exception 'This practice test has not been assigned to you';
+ end if;
  select * into v_entitlement from public.learner_entitlements where user_id=v_user_id for update;
  if not found then insert into public.learner_entitlements(user_id) values(v_user_id) returning * into v_entitlement; end if;
  if v_entitlement.plan_code='free' then
