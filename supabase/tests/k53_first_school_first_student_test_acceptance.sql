@@ -90,6 +90,36 @@ select public.k53_school_assign_test_to_learner(
  '82000000-0000-4000-8000-000000000001','88000000-0000-4000-8000-000000000001',
  '81000000-0000-4000-8000-000000000002');
 
+-- Retained assignments must not bypass a suspended school or inactive learner membership.
+-- Exercise both public start RPCs and assert denial leaves no session behind.
+select set_config('request.jwt.claim.sub','81000000-0000-4000-8000-000000000002',true);
+update public.schools set status='suspended' where id='82000000-0000-4000-8000-000000000001';
+do $suspended_school_denial$
+declare v_denied integer:=0;
+begin
+ begin perform public.k53_start_test_session('88000000-0000-4000-8000-000000000001');
+ exception when others then if sqlerrm not ilike '%workspace is not active%' then raise; end if; v_denied:=v_denied+1; end;
+ begin perform public.k53_start_school_test_session('82000000-0000-4000-8000-000000000001','88000000-0000-4000-8000-000000000001');
+ exception when others then if sqlerrm not ilike '%workspace is not active%' then raise; end if; v_denied:=v_denied+1; end;
+ if v_denied<>2 then raise exception 'FAIL: suspended school did not block both start RPCs'; end if;
+ if exists(select 1 from public.test_sessions where learner_user_id=auth.uid() and test_template_id='88000000-0000-4000-8000-000000000001') then raise exception 'FAIL: suspended school created a test session'; end if;
+end;
+$suspended_school_denial$;
+update public.schools set status='active' where id='82000000-0000-4000-8000-000000000001';
+update public.school_memberships set status='inactive' where school_id='82000000-0000-4000-8000-000000000001' and user_id='81000000-0000-4000-8000-000000000002' and role='learner';
+do $inactive_membership_denial$
+declare v_denied integer:=0;
+begin
+ begin perform public.k53_start_test_session('88000000-0000-4000-8000-000000000001');
+ exception when others then if sqlerrm not ilike '%active learner membership%' then raise; end if; v_denied:=v_denied+1; end;
+ begin perform public.k53_start_school_test_session('82000000-0000-4000-8000-000000000001','88000000-0000-4000-8000-000000000001');
+ exception when others then if sqlerrm not ilike '%active learner membership%' then raise; end if; v_denied:=v_denied+1; end;
+ if v_denied<>2 then raise exception 'FAIL: inactive membership did not block both start RPCs'; end if;
+ if exists(select 1 from public.test_sessions where learner_user_id=auth.uid() and test_template_id='88000000-0000-4000-8000-000000000001') then raise exception 'FAIL: inactive membership created a test session'; end if;
+end;
+$inactive_membership_denial$;
+update public.school_memberships set status='active' where school_id='82000000-0000-4000-8000-000000000001' and user_id='81000000-0000-4000-8000-000000000002' and role='learner';
+
 -- Student logs in, opens the assigned school test, submits and receives a server score.
 select set_config('request.jwt.claim.sub','81000000-0000-4000-8000-000000000002',true);
 do $journey$
