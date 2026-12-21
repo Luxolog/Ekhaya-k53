@@ -84,6 +84,10 @@ with check (
   (private.can_manage_school(school_id) or private.is_platform_admin())
   and assigned_by=(select auth.uid())
   and exists (
+    select 1 from public.schools s
+    where s.id=school_test_learner_assignments.school_id and s.status='active'
+  )
+  and exists (
     select 1 from public.school_memberships sm
     where sm.school_id=school_test_learner_assignments.school_id
       and sm.user_id=school_test_learner_assignments.learner_user_id
