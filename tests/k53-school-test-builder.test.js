@@ -61,3 +61,12 @@ test("individual learner assignment picker displays the fetched profile name", a
   assert.ok(builder.includes("m.full_name||\"Learner account\""));
   assert.ok(!builder.includes("m.profiles?.full_name"));
 });
+
+
+test("publishing assigns selected learners before publishing the school test", async () => {
+  const builder = await read("src/SchoolTestBuilder.jsx");
+  const assignment = builder.indexOf("k53_school_assign_test_to_learner");
+  const publish = builder.indexOf("k53_school_publish_test");
+  assert.ok(assignment >= 0 && publish > assignment, "learner assignments must be written before publish RPC");
+  assert.ok(builder.includes("Assign all selected learners before publishing"));
+});
