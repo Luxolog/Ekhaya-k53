@@ -21,7 +21,8 @@ export default function LearnerPortal({ client, user, onSignOut, branding, membe
   const [submitting,setSubmitting]=useState(false);
   const [savingAnswer,setSavingAnswer]=useState(false);
   const [result,setResult]=useState(null);
-  const [review,setReview]=useState([]);\n  const [answerFeedback,setAnswerFeedback]=useState(null);
+  const [review,setReview]=useState([]);
+  const [answerFeedback,setAnswerFeedback]=useState(null);
   const [currentQuestionIndex,setCurrentQuestionIndex]=useState(0);
   const [profileEditing,setProfileEditing]=useState(false);
   const [profileName,setProfileName]=useState('');
