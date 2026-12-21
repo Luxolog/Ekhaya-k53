@@ -90,6 +90,29 @@ select public.k53_school_assign_test_to_learner(
  '82000000-0000-4000-8000-000000000001','88000000-0000-4000-8000-000000000001',
  '81000000-0000-4000-8000-000000000002');
 
+-- Revoking the learner's assignment must immediately block both start paths.
+select set_config('request.jwt.claim.sub','81000000-0000-4000-8000-000000000001',true);
+delete from public.school_test_learner_assignments
+where school_id='82000000-0000-4000-8000-000000000001'
+  and test_template_id='88000000-0000-4000-8000-000000000001'
+  and learner_user_id='81000000-0000-4000-8000-000000000002';
+select set_config('request.jwt.claim.sub','81000000-0000-4000-8000-000000000002',true);
+do $revoked_assignment_denial$
+declare v_denied integer:=0;
+begin
+ begin perform public.k53_start_test_session('88000000-0000-4000-8000-000000000001');
+ exception when others then if sqlerrm not ilike '%has not been assigned to you%' then raise; end if; v_denied:=v_denied+1; end;
+ begin perform public.k53_start_school_test_session('82000000-0000-4000-8000-000000000001','88000000-0000-4000-8000-000000000001');
+ exception when others then if sqlerrm not ilike '%has not been assigned to you%' then raise; end if; v_denied:=v_denied+1; end;
+ if v_denied<>2 then raise exception 'FAIL: revoked assignment did not block both start RPCs'; end if;
+ if exists(select 1 from public.test_sessions where learner_user_id=auth.uid() and test_template_id='88000000-0000-4000-8000-000000000001') then raise exception 'FAIL: revoked assignment created a test session'; end if;
+end;
+$revoked_assignment_denial$;
+select set_config('request.jwt.claim.sub','81000000-0000-4000-8000-000000000001',true);
+select public.k53_school_assign_test_to_learner(
+ '82000000-0000-4000-8000-000000000001','88000000-0000-4000-8000-000000000001',
+ '81000000-0000-4000-8000-000000000002');
+
 -- Retained assignments must not bypass a suspended school or inactive learner membership.
 -- Exercise both public start RPCs and assert denial leaves no session behind.
 select set_config('request.jwt.claim.sub','81000000-0000-4000-8000-000000000002',true);
