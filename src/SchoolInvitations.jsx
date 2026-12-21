@@ -26,14 +26,13 @@ export default function SchoolInvitations({client,school}){
   catch(e){setError(e?.message||'Invitation could not be revoked. Please refresh and try again.')}
  }
  async function reissue(row){
-  if(!window.confirm('Revoke the old link and issue a fresh invitation to '+row.email+'? The old link will stop working.'))return;
+  if(!window.confirm('Renew the secure invitation link for '+row.email+'? The previous link will stop working immediately.'))return;
   setBusy(true);setError('');setMessage('');setLatest('');
   try{
-   const {data,error}=await client.functions.invoke('k53-school-invitations',{body:{action:'revoke',invitation_id:row.id}});
+   const {data,error}=await client.functions.invoke('k53-school-invitations',{body:{action:'reissue',invitation_id:row.id}});
    if(error||data?.error)throw new Error(data?.error||error.message);
-   await issue(row.email,row.role);
-   setMessage('Old invitation revoked; a new secure link is ready to copy and share.');
-  }catch(e){setError(e?.message||'Could not replace this invitation. Refresh and check its status before trying again.')}
+   setLatest(data.invite_url||'');setMessage(data.message||'Invitation link renewed.');await load();
+  }catch(e){setError(e?.message||'Could not renew this invitation. The existing link remains unchanged if renewal failed.')}
   finally{setBusy(false)}
  }
  async function copy(value){try{await navigator.clipboard.writeText(value);setMessage('Invitation link copied.')}catch{setError('Copy was blocked by the browser. Select and copy the link manually.')}}
