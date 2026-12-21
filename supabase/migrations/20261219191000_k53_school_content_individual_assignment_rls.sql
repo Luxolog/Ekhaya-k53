@@ -37,7 +37,10 @@ for select to authenticated using (
  or (school_id is null and status='published')
  or (school_id is not null and private.can_manage_school(school_id))
  or exists(select 1 from public.school_test_learner_assignments a
-   where a.test_template_id=test_templates.id and a.learner_user_id=(select auth.uid()))
+   where a.test_template_id=test_templates.id and a.learner_user_id=(select auth.uid())
+     and exists(select 1 from public.schools s where s.id=a.school_id and s.status='active')
+     and exists(select 1 from public.school_memberships sm where sm.school_id=a.school_id
+       and sm.user_id=a.learner_user_id and sm.role='learner' and sm.status='active'))
 );
 
 drop policy if exists question_options_read_published_or_admin on public.question_options;
