@@ -80,11 +80,15 @@ Deno.serve(async(req:Request)=>{
   if(!school||school.status!=="active")return reply(req,{error:"School workspace must be active before invitations can be reissued"},409);
   const origin=(req.headers.get("Origin")||"").replace(/\/$/,"");
   if(!/^https:\/\//i.test(origin)&&!/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin))return reply(req,{error:"Invitation links must use the current secure application origin"},400);
+  // Read the current token hash with service credentials, then compare-and-swap it.
+  // Concurrent reissues cannot both succeed and return links that invalidate each other.
+  const {data:current,error:readError}=await admin.from("school_invitations").select("token_hash,status").eq("id",id).maybeSingle();
+  if(readError||!current)return reply(req,{error:"Invitation could not be safely loaded. Please retry."},500);
+  if(current.status!=="pending"||!current.token_hash)return reply(req,{error:"Invitation is no longer pending. Refresh the list and retry."},409);
   const token=hex(crypto.getRandomValues(new Uint8Array(32))),tokenHash=await digest(token),expiresAt=new Date(Date.now()+7*24*60*60*1000).toISOString();
-  // Rotate the token on the same row. A failed conditional update leaves the old link intact.
-  const {data:rotated,error:rotateError}=await admin.from("school_invitations").update({token_hash:tokenHash,expires_at:expiresAt,created_by:actor.id}).eq("id",id).eq("status","pending").select("id,email,role,expires_at").maybeSingle();
+  const {data:rotated,error:rotateError}=await admin.from("school_invitations").update({token_hash:tokenHash,expires_at:expiresAt,created_by:actor.id}).eq("id",id).eq("status","pending").eq("token_hash",current.token_hash).select("id,email,role,expires_at").maybeSingle();
   if(rotateError)return reply(req,{error:"Invitation link could not be rotated. Existing invitation remains unchanged; retry."},500);
-  if(!rotated)return reply(req,{error:"Invitation is no longer pending. Refresh the list and retry."},409);
+  if(!rotated)return reply(req,{error:"Another reissue or acceptance changed this invitation. Refresh the list and retry."},409);
   const inviteUrl=origin+"/?invite="+encodeURIComponent(token);
   let delivery="link_only",message="Invitation link renewed. Share the secure link manually; email delivery is not configured.";
   const resendKey=Deno.env.get("RESEND_API_KEY"),fromEmail=Deno.env.get("K53_PLATFORM_FROM_EMAIL")||"Ekhaya Technologies <support@ekhayatech.co.za>";
