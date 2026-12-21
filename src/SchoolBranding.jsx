@@ -41,7 +41,7 @@ export default function SchoolBranding({client,school,onSaved,onBack}){
  }
  async function uploadLogo(file,asset='logo'){
   if(!file)return;
-  if(!['image/png','image/jpeg','image/webp','image/svg+xml'].includes(file.type)){setError('Upload a PNG, JPG, WebP or SVG logo.');return}
+  if(!['image/png','image/jpeg','image/webp','image/svg+xml','image/x-icon','image/vnd.microsoft.icon'].includes(file.type)){setError('Upload a PNG, JPG, WebP, SVG or ICO image.');return}
   if(file.size>2*1024*1024){setError('Logo must be 2 MB or smaller.');return}
   setLogoBusy(true);setError('');setMessage('');
   const ext=file.name.split('.').pop().toLowerCase();
