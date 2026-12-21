@@ -1,13 +1,27 @@
 -- Tighten published school content visibility to individual learner assignments.
 begin;
 
+create or replace function private.k53_content_version_has_school_links(p_version_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $
+  select exists(select 1 from public.test_templates tt where tt.school_id is not null and tt.content_version_id=p_version_id)
+    or exists(select 1 from public.questions q join public.test_template_questions tq on tq.question_id=q.id
+      join public.test_templates tt on tt.id=tq.test_template_id
+      where q.content_version_id=p_version_id and tt.school_id is not null);
+$;
+revoke all on function private.k53_content_version_has_school_links(uuid) from public, anon;
+grant execute on function private.k53_content_version_has_school_links(uuid) to authenticated;
+
 drop policy if exists content_versions_read_published_or_admin on public.content_versions;
 create policy content_versions_read_published_or_admin on public.content_versions
 for select to authenticated using (
  private.is_platform_admin()
  or (status='published' and coalesce(notes,'') not like 'School-scoped practice content; school_id=%'
-   and not exists(select 1 from public.test_templates tt where tt.school_id is not null and tt.content_version_id=content_versions.id)
-   and not exists(select 1 from public.questions q join public.test_template_questions tq on tq.question_id=q.id join public.test_templates tt on tt.id=tq.test_template_id where q.content_version_id=content_versions.id and tt.school_id is not null))
+   and not private.k53_content_version_has_school_links(content_versions.id))
  or exists(select 1 from public.schools s where notes='School-scoped practice content; school_id='||s.id::text
    and private.can_manage_school(s.id))
  or exists(select 1 from public.school_test_learner_assignments a
@@ -68,7 +82,7 @@ for select to authenticated using (
  or exists(select 1 from public.questions q join public.content_versions v on v.id=q.content_version_id
    where q.id=question_media.question_id and q.status='approved' and v.status='published' and q.school_id is null
      and coalesce(v.notes,'') not like 'School-scoped practice content; school_id=%'
-     and not exists(select 1 from public.test_templates tt where tt.school_id is not null and tt.content_version_id=v.id))
+     and not private.k53_content_version_has_school_links(v.id))
  or exists(select 1 from public.questions q where q.id=question_media.question_id and q.school_id is not null
    and private.can_manage_school(q.school_id))
  or exists(select 1 from public.school_test_learner_assignments a
