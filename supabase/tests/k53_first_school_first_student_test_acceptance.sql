@@ -117,6 +117,17 @@ select public.k53_school_assign_test_to_learner(
 -- Exercise both public start RPCs and assert denial leaves no session behind.
 select set_config('request.jwt.claim.sub','81000000-0000-4000-8000-000000000002',true);
 update public.schools set status='suspended' where id='82000000-0000-4000-8000-000000000001';
+set local role authenticated;
+do $suspended_assignment_read$
+declare v_visible integer;
+begin
+ select count(*) into v_visible from public.school_test_learner_assignments
+ where school_id='82000000-0000-4000-8000-000000000001'
+   and test_template_id='88000000-0000-4000-8000-000000000001';
+ if v_visible<>0 then raise exception 'FAIL: learner can read assignment while school is suspended'; end if;
+end;
+$suspended_assignment_read$;
+reset role;
 do $suspended_school_denial$
 declare v_denied integer:=0;
 begin
@@ -130,6 +141,17 @@ end;
 $suspended_school_denial$;
 update public.schools set status='active' where id='82000000-0000-4000-8000-000000000001';
 update public.school_memberships set status='inactive' where school_id='82000000-0000-4000-8000-000000000001' and user_id='81000000-0000-4000-8000-000000000002' and role='learner';
+set local role authenticated;
+do $inactive_assignment_read$
+declare v_visible integer;
+begin
+ select count(*) into v_visible from public.school_test_learner_assignments
+ where school_id='82000000-0000-4000-8000-000000000001'
+   and test_template_id='88000000-0000-4000-8000-000000000001';
+ if v_visible<>0 then raise exception 'FAIL: inactive learner can read retained assignment'; end if;
+end;
+$inactive_assignment_read$;
+reset role;
 do $inactive_membership_denial$
 declare v_denied integer:=0;
 begin
