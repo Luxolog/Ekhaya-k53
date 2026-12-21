@@ -12,7 +12,7 @@ test("test start RPCs enforce school and learner assignment before creating a se
   assert.ok(school, "school test start RPC must exist");
   assert.match(generic, /security definer set search_path=''/i, "generic RPC must use fixed empty search_path");
   assert.match(school, /security definer set search_path=''/i, "school RPC must use fixed empty search_path");
-  assert.ok(generic.indexOf("school_test_learner_assignments") < generic.indexOf("learner_entitlements"), "assignment denial must happen before entitlement access or session creation");
+  assert.ok(generic.indexOf("if not exists(select 1 from public.school_test_learner_assignments") < generic.indexOf("select * into v_entitlement from public.learner_entitlements"), "assignment denial must happen before entitlement access or session creation");
   assert.match(generic, /revoke all on function public\.k53_start_test_session\(uuid\) from public,anon/i);
   assert.match(generic, /grant execute on function public\.k53_start_test_session\(uuid\) to authenticated/i);
   assert.match(school, /test_templates[\s\S]*school_id=p_school_id/i, "school RPC must bind requested school to test's owning school");
