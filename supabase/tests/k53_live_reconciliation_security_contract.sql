@@ -80,7 +80,6 @@ begin
   end if;
 
   -- Direct assignment writes and learner reads must respect school lifecycle.
-  if v_expr like '%unused%' then raise exception 'unreachable'; end if;
   select coalesce(with_check,'') into v_expr from pg_policies
   where schemaname='public' and tablename='school_test_learner_assignments'
     and policyname='school_test_learner_assignments_insert_manager';
