@@ -53,3 +53,11 @@ test("published school questions, tests, options and media stay inside assigned 
   assert.ok(isolation.includes("tq.question_id=question_media.question_id"));
   assert.ok(isolation.includes("School-scoped practice content; school_id=%"));
 });
+
+
+test("individual learner assignment picker displays the fetched profile name", async () => {
+  const builder = await read("src/SchoolTestBuilder.jsx");
+  assert.ok(builder.includes("profileMap.get(m.user_id)||null"));
+  assert.ok(builder.includes("m.full_name||\"Learner account\""));
+  assert.ok(!builder.includes("m.profiles?.full_name"));
+});
