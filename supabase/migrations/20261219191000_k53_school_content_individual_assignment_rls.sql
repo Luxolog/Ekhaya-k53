@@ -5,7 +5,9 @@ drop policy if exists content_versions_read_published_or_admin on public.content
 create policy content_versions_read_published_or_admin on public.content_versions
 for select to authenticated using (
  private.is_platform_admin()
- or (status='published' and coalesce(notes,'') not like 'School-scoped practice content; school_id=%')
+ or (status='published' and coalesce(notes,'') not like 'School-scoped practice content; school_id=%'
+   and not exists(select 1 from public.test_templates tt where tt.school_id is not null and tt.content_version_id=content_versions.id)
+   and not exists(select 1 from public.questions q join public.test_template_questions tq on tq.question_id=q.id join public.test_templates tt on tt.id=tq.test_template_id where q.content_version_id=content_versions.id and tt.school_id is not null))
  or exists(select 1 from public.schools s where notes='School-scoped practice content; school_id='||s.id::text
    and private.can_manage_school(s.id))
  or exists(select 1 from public.school_test_learner_assignments a
