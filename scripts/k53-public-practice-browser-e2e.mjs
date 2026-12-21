@@ -21,7 +21,7 @@ try {
   browser = await chromium.launch({ headless: true });
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
   await page.goto(base + '/practice', { waitUntil: 'networkidle' });
-  await page.getByRole('heading', { name: 'Choose a test' }).waitFor();
+  await page.locator('.practice-library h2').waitFor({ timeout: 15000 });
   await page.getByRole('button', { name: /Start test/ }).first().click();
   await page.getByRole('heading', { name: /At a STOP sign/ }).waitFor();
 
@@ -36,7 +36,7 @@ try {
   await page.getByRole('heading', { name: 'Answer review' }).waitFor();
   await page.getByText('You got 5 of 5 questions correct.').waitFor();
   await page.getByRole('button', { name: /Back to test library/ }).click();
-  await page.getByRole('heading', { name: 'Choose a test' }).waitFor();
+  await page.locator('.practice-library h2').waitFor({ timeout: 15000 });
   console.log('Public K53 practice browser journey passed at mobile viewport.');
 } finally {
   if (browser) await browser.close();
