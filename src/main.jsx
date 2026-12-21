@@ -208,6 +208,13 @@ function App() {
    supabase.rpc('k53_get_school_branding_by_domain',{p_domain:host}).then(({data})=>{if(data?.[0])setSchoolBranding(data[0])}).catch(()=>{});
  },[]);
  useEffect(()=>{
+   const favicon=schoolBranding?.favicon_url;
+   if(!favicon)return;
+   let link=document.querySelector('link[rel~="icon"]');
+   if(!link){link=document.createElement('link');link.rel='icon';document.head.appendChild(link)}
+   link.href=favicon;
+ },[schoolBranding]);
+ useEffect(()=>{
    if(!supabase){setLoading(false);return}
    supabase.auth.getSession().then(({data})=>{setSession(data.session);setLoading(false)});
    const {data:{subscription}}=supabase.auth.onAuthStateChange((event,next)=>{if(event==='PASSWORD_RECOVERY')setRecovery(true);setSession(next);setLoading(false)});
