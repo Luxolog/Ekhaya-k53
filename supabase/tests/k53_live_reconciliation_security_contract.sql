@@ -79,6 +79,31 @@ begin
     raise exception 'FAIL: shared media SELECT policy does not exclude school-scoped content versions';
   end if;
 
+  -- Direct assignment writes and learner reads must respect school lifecycle.
+  if v_expr like '%unused%' then raise exception 'unreachable'; end if;
+  select coalesce(with_check,'') into v_expr from pg_policies
+  where schemaname='public' and tablename='school_test_learner_assignments'
+    and policyname='school_test_learner_assignments_insert_manager';
+  if v_expr not like '%schools%' or v_expr not like '%status%'
+    or v_expr not like '%active%' then
+    raise exception 'FAIL: direct assignment INSERT policy does not require active school';
+  end if;
+
+  select pg_get_functiondef('public.k53_start_test_session(uuid)'::regprocedure) into v_expr;
+  if v_expr not like '%public.schools%' or v_expr not like '%status%'
+    or v_expr not like '%school_memberships%' or v_expr not like '%role=''learner''%'
+    or v_expr not like '%status=''active''%' then
+    raise exception 'FAIL: generic test start RPC lacks active school and learner membership checks';
+  end if;
+
+  select coalesce(qual,'') into v_expr from pg_policies
+  where schemaname='public' and tablename='test_templates'
+    and policyname='test_templates_read_published_or_admin';
+  if v_expr not like '%school_memberships%' or v_expr not like '%schools%'
+    or v_expr not like '%status=''active''%' then
+    raise exception 'FAIL: learner assignment content policy lacks active school/membership revalidation';
+  end if;
+
   if to_regprocedure('public.k53_school_assign_test_to_learner(uuid,uuid,uuid)') is null
     or to_regprocedure('public.k53_start_school_test_session(uuid,uuid)') is null then
     raise exception 'FAIL: school learner assignment/session RPCs missing';
