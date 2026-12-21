@@ -39,8 +39,8 @@ begin
  elsif v_entitlement.plan_code='premium_plus' then
    if v_entitlement.entitlement_status not in ('active','grace_period') or v_entitlement.billing_period_end is null or v_entitlement.billing_period_end<=now() then raise exception 'Premium Plus subscription is not active.'; end if;
  else raise exception 'No valid test entitlement is available'; end if;
- insert into public.test_sessions(learner_user_id,test_template_id,content_version_id,status,started_at,expires_at)
- values(v_user_id,v_template.id,v_template.content_version_id,'in_progress',now(),now()+make_interval(mins=>v_template.duration_minutes))
+ insert into public.test_sessions(learner_user_id,test_template_id,content_version_id,school_id,status,started_at,expires_at)
+ values(v_user_id,v_template.id,v_template.content_version_id,v_template.school_id,'in_progress',now(),now()+make_interval(mins=>v_template.duration_minutes))
  returning id into v_session_id;
  return v_session_id;
 end;
