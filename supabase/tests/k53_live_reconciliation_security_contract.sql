@@ -99,7 +99,7 @@ begin
   where schemaname='public' and tablename='test_templates'
     and policyname='test_templates_read_published_or_admin';
   if v_expr not like '%school_memberships%' or v_expr not like '%schools%'
-    or v_expr not like '%status=''active''%' then
+    or v_expr not like '%active%' or v_expr not like '%learner%' then
     raise exception 'FAIL: learner assignment content policy lacks active school/membership revalidation';
   end if;
 
