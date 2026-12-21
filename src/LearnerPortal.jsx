@@ -145,7 +145,7 @@ export default function LearnerPortal({ client, user, onSignOut, branding, membe
       return;
     }
     const restored=Object.fromEntries(drafts.map(row=>[row.question_id,row.option_id]));
-    setSessionId(data);setActiveTest({...test,expires_at:session.expires_at});setAnswers(restored);setCurrentQuestionIndex(0);setBusy(false);
+    setSessionId(data);setAnswerFeedback(null);setActiveTest({...test,expires_at:session.expires_at});setAnswers(restored);setCurrentQuestionIndex(0);setBusy(false);
   }
   async function submitTest() {
     if(!sessionId||submitting)return;
