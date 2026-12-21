@@ -90,6 +90,33 @@ select public.k53_school_assign_test_to_learner(
  '82000000-0000-4000-8000-000000000001','88000000-0000-4000-8000-000000000001',
  '81000000-0000-4000-8000-000000000002');
 
+-- Authenticated school owners must not mutate assignment rows directly;
+-- assignment lifecycle is restricted to the validated security-definer RPC.
+select set_config('request.jwt.claim.sub','81000000-0000-4000-8000-000000000001',true);
+set local role authenticated;
+do $direct_assignment_delete_denial$
+declare v_denied boolean:=false;
+begin
+ begin
+   delete from public.school_test_learner_assignments
+   where school_id='82000000-0000-4000-8000-000000000001'
+     and test_template_id='88000000-0000-4000-8000-000000000001'
+     and learner_user_id='81000000-0000-4000-8000-000000000002';
+ exception when insufficient_privilege then v_denied:=true;
+ end;
+ if not v_denied then
+   raise exception 'FAIL: authenticated owner directly deleted assignment outside RPC';
+ end if;
+ if not exists(select 1 from public.school_test_learner_assignments
+   where school_id='82000000-0000-4000-8000-000000000001'
+     and test_template_id='88000000-0000-4000-8000-000000000001'
+     and learner_user_id='81000000-0000-4000-8000-000000000002') then
+   raise exception 'FAIL: denied direct delete nevertheless removed assignment';
+ end if;
+end;
+$direct_assignment_delete_denial$;
+reset role;
+
 -- Revoking the learner's assignment must immediately block both start paths.
 select set_config('request.jwt.claim.sub','81000000-0000-4000-8000-000000000001',true);
 delete from public.school_test_learner_assignments
