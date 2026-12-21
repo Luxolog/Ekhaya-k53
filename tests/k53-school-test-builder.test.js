@@ -92,3 +92,32 @@ test("school favicon URL is applied to the browser tab when domain branding load
   assert.ok(app.includes("document.querySelector('link[rel~=\"icon\"]')"));
   assert.ok(app.includes("link.href=schoolBranding.favicon_url"));
 });
+
+
+test("immediate answer feedback is shown only for schools configured for it and clears on question navigation", async () => {
+  const learner = await read("src/LearnerPortal.jsx");
+  assert.ok(learner.includes("branding?.answer_feedback_mode==='immediate'"));
+  assert.ok(learner.includes("k53_get_immediate_answer_feedback"));
+  assert.ok(learner.includes("answerFeedback.is_correct?'success':'error'"));
+  assert.ok(learner.includes("answerFeedback.selected_option||'Not available'"));
+  assert.ok(learner.includes("answerFeedback.correct_option||'Not available'"));
+  assert.ok(learner.includes("answerFeedback.explanation"));
+  assert.ok(learner.includes("setAnswerFeedback(null);setCurrentQuestionIndex"));
+  assert.ok(!learner.includes("answerFeedback.correct_option_text"));
+});
+
+test("immediate feedback RPC requires authenticated owner, active unexpired session, school immediate mode and test question", async () => {
+  const migration = await read("supabase/migrations/20261221140000_k53_school_immediate_answer_feedback.sql");
+  assert.ok(migration.includes("auth.uid() is null"));
+  assert.ok(migration.includes("learner_user_id=auth.uid()"));
+  assert.ok(migration.includes("v_session.status<>'in_progress'"));
+  assert.ok(migration.includes("v_session.expires_at<=now()"));
+  assert.ok(migration.includes("answer_feedback_mode"));
+  assert.ok(migration.includes("not found then raise exception 'Save an answer"));
+  assert.ok(migration.includes("tq.test_template_id=v_session.test_template_id"));
+  assert.ok(migration.includes("q.status='approved'"));
+  assert.ok(migration.includes("q.content_version_id=v_session.content_version_id"));
+  assert.ok(migration.includes("private.question_answer_keys"));
+  assert.ok(migration.includes("revoke all on function public.k53_get_immediate_answer_feedback"));
+  assert.ok(migration.includes("to authenticated"));
+});
