@@ -65,7 +65,8 @@ for select to authenticated using (
  private.is_platform_admin()
  or exists(select 1 from public.questions q join public.content_versions v on v.id=q.content_version_id
    where q.id=question_media.question_id and q.status='approved' and v.status='published' and q.school_id is null
-     and coalesce(v.notes,'') not like 'School-scoped practice content; school_id=%')
+     and coalesce(v.notes,'') not like 'School-scoped practice content; school_id=%'
+     and not exists(select 1 from public.test_templates tt where tt.school_id is not null and tt.content_version_id=v.id))
  or exists(select 1 from public.questions q where q.id=question_media.question_id and q.school_id is not null
    and private.can_manage_school(q.school_id))
  or exists(select 1 from public.school_test_learner_assignments a
