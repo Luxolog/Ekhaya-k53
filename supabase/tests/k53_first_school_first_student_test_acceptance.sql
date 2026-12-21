@@ -104,13 +104,14 @@ select public.k53_school_assign_test_to_learner('82000000-0000-4000-8000-0000000
 select set_config('request.jwt.claim.sub','81000000-0000-4000-8000-000000000004',true);
 set local role authenticated;
 do $cross_school_isolation$
-declare v_tests integer; v_versions integer; v_questions integer; v_denied boolean:=false;
+declare v_tests integer; v_versions integer; v_questions integer; v_options integer; v_denied boolean:=false;
 begin
  select count(*) into v_tests from public.test_templates where id='88000000-0000-4000-8000-000000000001';
  select count(*) into v_versions from public.content_versions where id='85000000-0000-4000-8000-000000000001';
  select count(*) into v_questions from public.questions where id='86000000-0000-4000-8000-000000000001';
- if v_tests<>0 or v_versions<>0 or v_questions<>0 then
-   raise exception 'FAIL: Other school learner can read first school test/content (%,%,%)',v_tests,v_versions,v_questions;
+ select count(*) into v_options from public.question_options where question_id='86000000-0000-4000-8000-000000000001';
+ if v_tests<>0 or v_versions<>0 or v_questions<>0 or v_options<>0 then
+   raise exception 'FAIL: Other school learner can read first school test/content/options (%,%,%,%)',v_tests,v_versions,v_questions,v_options;
  end if;
  begin perform public.k53_start_test_session('88000000-0000-4000-8000-000000000001');
  exception when others then if sqlerrm not ilike '%active learner membership%' and sqlerrm not ilike '%has not been assigned to you%' then raise; end if; v_denied:=true; end;
