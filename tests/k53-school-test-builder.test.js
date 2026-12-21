@@ -90,7 +90,7 @@ test("school favicon URL is applied to the browser tab when domain branding load
   const app = await read("src/main.jsx");
   assert.ok(app.includes("schoolBranding?.favicon_url"));
   assert.ok(app.includes("document.querySelector('link[rel~=\"icon\"]')"));
-  assert.ok(app.includes("link.href=schoolBranding.favicon_url"));
+  assert.ok(app.includes("link.href=favicon"));
 });
 
 
