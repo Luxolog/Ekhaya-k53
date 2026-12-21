@@ -10,7 +10,9 @@ for select to authenticated using (
    and private.can_manage_school(s.id))
  or exists(select 1 from public.school_test_learner_assignments a
    join public.test_templates tt on tt.id=a.test_template_id
-   where a.learner_user_id=(select auth.uid()) and tt.content_version_id=content_versions.id and tt.status='published')
+   where a.learner_user_id=(select auth.uid()) and exists(select 1 from public.schools s where s.id=a.school_id and s.status='active')
+   and exists(select 1 from public.school_memberships sm where sm.school_id=a.school_id
+     and sm.user_id=a.learner_user_id and sm.role='learner' and sm.status='active') and tt.content_version_id=content_versions.id and tt.status='published')
 );
 
 drop policy if exists questions_read_published_or_admin on public.questions;
@@ -23,7 +25,9 @@ for select to authenticated using (
      and coalesce(v.notes,'') not like 'School-scoped practice content; school_id=%'))
  or exists(select 1 from public.school_test_learner_assignments a
    join public.test_template_questions tq on tq.test_template_id=a.test_template_id
-   where a.learner_user_id=(select auth.uid()) and tq.question_id=questions.id)
+   where a.learner_user_id=(select auth.uid()) and exists(select 1 from public.schools s where s.id=a.school_id and s.status='active')
+   and exists(select 1 from public.school_memberships sm where sm.school_id=a.school_id
+     and sm.user_id=a.learner_user_id and sm.role='learner' and sm.status='active') and tq.question_id=questions.id)
 );
 
 drop policy if exists test_templates_read_published_or_admin on public.test_templates;
@@ -47,7 +51,9 @@ for select to authenticated using (
    and private.can_manage_school(q.school_id))
  or exists(select 1 from public.school_test_learner_assignments a
    join public.test_template_questions tq on tq.test_template_id=a.test_template_id
-   where a.learner_user_id=(select auth.uid()) and tq.question_id=question_options.question_id)
+   where a.learner_user_id=(select auth.uid()) and exists(select 1 from public.schools s where s.id=a.school_id and s.status='active')
+   and exists(select 1 from public.school_memberships sm where sm.school_id=a.school_id
+     and sm.user_id=a.learner_user_id and sm.role='learner' and sm.status='active') and tq.question_id=question_options.question_id)
 );
 
 drop policy if exists question_media_read_published_or_admin on public.question_media;
@@ -61,6 +67,8 @@ for select to authenticated using (
    and private.can_manage_school(q.school_id))
  or exists(select 1 from public.school_test_learner_assignments a
    join public.test_template_questions tq on tq.test_template_id=a.test_template_id
-   where a.learner_user_id=(select auth.uid()) and tq.question_id=question_media.question_id)
+   where a.learner_user_id=(select auth.uid()) and exists(select 1 from public.schools s where s.id=a.school_id and s.status='active')
+   and exists(select 1 from public.school_memberships sm where sm.school_id=a.school_id
+     and sm.user_id=a.learner_user_id and sm.role='learner' and sm.status='active') and tq.question_id=question_media.question_id)
 );
 commit;
