@@ -95,6 +95,8 @@ insert into public.test_template_questions(test_template_id,question_id,display_
 values ('88000000-0000-4000-8000-000000000002','86000000-0000-4000-8000-000000000002',1);
 insert into public.school_test_templates(school_id,test_template_id,assigned_by)
 values ('82000000-0000-4000-8000-000000000002','88000000-0000-4000-8000-000000000002','81000000-0000-4000-8000-000000000003');
+-- The assignment RPC authorizes the caller as School B's owner; do not inherit School A's JWT.
+select set_config('request.jwt.claim.sub','81000000-0000-4000-8000-000000000003',true);
 select public.k53_school_assign_test_to_learner('82000000-0000-4000-8000-000000000002',
  '88000000-0000-4000-8000-000000000002','81000000-0000-4000-8000-000000000004');
 
