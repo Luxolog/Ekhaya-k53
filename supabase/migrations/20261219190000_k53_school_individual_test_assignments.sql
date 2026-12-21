@@ -66,7 +66,10 @@ create index if not exists school_test_learner_assignments_learner_idx
 alter table public.school_test_learner_assignments enable row level security;
 -- Supabase table privileges permit access attempts; row-level policies above/below
 -- remain the tenant boundary for each authenticated operation.
-grant select, insert, delete on public.school_test_learner_assignments to authenticated;
+-- Learners and managers may read their scoped assignments; managers may create
+-- or revoke assignments only through the security-definer RPCs below.
+grant select on public.school_test_learner_assignments to authenticated;
+revoke insert, delete, update, truncate, references, trigger on public.school_test_learner_assignments from authenticated;
 
 drop policy if exists school_test_learner_assignments_select on public.school_test_learner_assignments;
 create policy school_test_learner_assignments_select on public.school_test_learner_assignments
