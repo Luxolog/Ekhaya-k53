@@ -152,12 +152,16 @@ begin
   if not exists(select 1 from public.school_memberships sm where sm.school_id=p_school_id
     and sm.user_id=v_user_id and sm.role='learner' and sm.status='active')
     then raise exception 'You do not have an active learner membership for this driving school'; end if;
+  if not exists(select 1 from public.test_templates tt
+    where tt.id=p_test_template_id and tt.school_id=p_school_id and tt.status='published')
+    then raise exception 'Test does not belong to this active school'; end if;
   if not exists(select 1 from public.school_test_learner_assignments a
     where a.school_id=p_school_id and a.test_template_id=p_test_template_id
       and a.learner_user_id=v_user_id)
     then raise exception 'This practice test has not been assigned to you'; end if;
+  -- Generic start is the authoritative atomic path; it stamps the owning school
+  -- directly into the session and performs entitlement checks only once.
   v_session_id:=public.k53_start_test_session(p_test_template_id);
-  update public.test_sessions set school_id=p_school_id where id=v_session_id and learner_user_id=v_user_id;
   return v_session_id;
 end;
 $$;
