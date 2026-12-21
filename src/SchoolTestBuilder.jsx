@@ -43,10 +43,11 @@ export default function SchoolTestBuilder({client,school}){
  async function publish(id){
   setBusy(true);setError('');setNotice('');
   try{
-   const {error:pe}=await client.rpc('k53_school_publish_test',{p_school_id:school.id,p_test_template_id:id});if(pe)throw pe;
    const {data:user,error:ue}=await client.auth.getUser();if(ue||!user?.user)throw ue||new Error('Could not verify current account.');
+   // Assign all selected learners before publishing, so a failed assignment never leaves a published test with a misleading partial-success message.
    const {error:ae}=await client.from('school_test_templates').insert({school_id:school.id,test_template_id:id,assigned_by:user.user.id});if(ae&&ae.code!=='23505')throw ae;
    for(const learnerId of selectedLearners){const {error:la}=await client.rpc('k53_school_assign_test_to_learner',{p_school_id:school.id,p_test_template_id:id,p_learner_user_id:learnerId});if(la)throw la;}
+   const {error:pe}=await client.rpc('k53_school_publish_test',{p_school_id:school.id,p_test_template_id:id});if(pe)throw pe;
    setNotice('Test published and assigned to the selected learners.');setSelectedLearners([]);await load();
   }catch(e){setError(e.message||'Test could not be published and assigned.')}
   finally{setBusy(false)}
