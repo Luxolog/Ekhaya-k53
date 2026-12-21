@@ -7,12 +7,12 @@ language sql
 stable
 security definer
 set search_path = ''
-as $
+as $$
   select exists(select 1 from public.test_templates tt where tt.school_id is not null and tt.content_version_id=p_version_id)
     or exists(select 1 from public.questions q join public.test_template_questions tq on tq.question_id=q.id
       join public.test_templates tt on tt.id=tq.test_template_id
       where q.content_version_id=p_version_id and tt.school_id is not null);
-$;
+$$;
 revoke all on function private.k53_content_version_has_school_links(uuid) from public, anon;
 grant execute on function private.k53_content_version_has_school_links(uuid) to authenticated;
 
