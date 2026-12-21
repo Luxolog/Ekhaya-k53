@@ -62,6 +62,91 @@ insert into public.school_test_templates(school_id,test_template_id,assigned_by)
 values ('82000000-0000-4000-8000-000000000001','88000000-0000-4000-8000-000000000001',
  '81000000-0000-4000-8000-000000000001');
 
+-- Create a second school with separate content and a learner in that tenant.
+insert into auth.users(id,email,email_confirmed_at,raw_user_meta_data)
+values ('81000000-0000-4000-8000-000000000003','other-owner@example.invalid',now(),'{"full_name":"Other School Owner"}'::jsonb),
+       ('81000000-0000-4000-8000-000000000004','other-student@example.invalid',now(),'{"full_name":"Other School Student"}'::jsonb);
+insert into public.schools(id,name,slug,status,owner_user_id,branding)
+values ('82000000-0000-4000-8000-000000000002','Other Pilot School','other-pilot-school','active',
+ '81000000-0000-4000-8000-000000000003','{}'::jsonb);
+insert into public.school_memberships(school_id,user_id,role,status)
+values ('82000000-0000-4000-8000-000000000002','81000000-0000-4000-8000-000000000003','school_owner','active'),
+       ('82000000-0000-4000-8000-000000000002','81000000-0000-4000-8000-000000000004','learner','active');
+insert into public.content_categories(id,code,name)
+values ('84000000-0000-4000-8000-000000000002','PILOT-OTHER','Other Synthetic Category');
+insert into public.content_versions(id,version_code,title,status,published_at,notes)
+values ('85000000-0000-4000-8000-000000000002','PILOT-OTHER-V1','Other School Private Content','published',now(),
+ 'School-scoped practice content; school_id=82000000-0000-4000-8000-000000000002');
+insert into public.questions(id,school_id,content_version_id,category_id,question_code,prompt,explanation,status,created_by)
+values ('86000000-0000-4000-8000-000000000002','82000000-0000-4000-8000-000000000002','85000000-0000-4000-8000-000000000002',
+ '84000000-0000-4000-8000-000000000002','PILOT-OTHER-Q1','Other school private question.','Private explanation.','approved',
+ '81000000-0000-4000-8000-000000000003');
+insert into public.question_options(id,question_id,option_key,option_text,display_order)
+values ('87000000-0000-4000-8000-000000000003','86000000-0000-4000-8000-000000000002','A','Other correct answer',1),
+       ('87000000-0000-4000-8000-000000000004','86000000-0000-4000-8000-000000000002','B','Other incorrect answer',2);
+insert into private.question_answer_keys(question_id,option_id,is_correct)
+values ('86000000-0000-4000-8000-000000000002','87000000-0000-4000-8000-000000000003',true),
+       ('86000000-0000-4000-8000-000000000002','87000000-0000-4000-8000-000000000004',false);
+insert into public.test_templates(id,school_id,content_version_id,category_id,code,title,description,duration_minutes,pass_mark_percent,status,created_by)
+values ('88000000-0000-4000-8000-000000000002','82000000-0000-4000-8000-000000000002','85000000-0000-4000-8000-000000000002',
+ '84000000-0000-4000-8000-000000000002','PILOT-OTHER-TEST','Other School Private Test','Isolated fixture.',5,80,'published',
+ '81000000-0000-4000-8000-000000000003');
+insert into public.test_template_questions(test_template_id,question_id,display_order)
+values ('88000000-0000-4000-8000-000000000002','86000000-0000-4000-8000-000000000002',1);
+insert into public.school_test_templates(school_id,test_template_id,assigned_by)
+values ('82000000-0000-4000-8000-000000000002','88000000-0000-4000-8000-000000000002','81000000-0000-4000-8000-000000000003');
+select public.k53_school_assign_test_to_learner('82000000-0000-4000-8000-000000000002',
+ '88000000-0000-4000-8000-000000000002','81000000-0000-4000-8000-000000000004');
+
+-- Tenant B's learner must not read or start Tenant A's assigned test/content.
+select set_config('request.jwt.claim.sub','81000000-0000-4000-8000-000000000004',true);
+set local role authenticated;
+do $cross_school_isolation$
+declare v_tests integer; v_versions integer; v_questions integer; v_denied boolean:=false;
+begin
+ select count(*) into v_tests from public.test_templates where id='88000000-0000-4000-8000-000000000001';
+ select count(*) into v_versions from public.content_versions where id='85000000-0000-4000-8000-000000000001';
+ select count(*) into v_questions from public.questions where id='86000000-0000-4000-8000-000000000001';
+ if v_tests<>0 or v_versions<>0 or v_questions<>0 then
+   raise exception 'FAIL: Other school learner can read first school test/content (%,%,%)',v_tests,v_versions,v_questions;
+ end if;
+ begin perform public.k53_start_test_session('88000000-0000-4000-8000-000000000001');
+ exception when others then if sqlerrm not ilike '%active learner membership%' and sqlerrm not ilike '%has not been assigned to you%' then raise; end if; v_denied:=true; end;
+ if not v_denied then raise exception 'FAIL: Other school learner started first school test'; end if;
+end;
+$cross_school_isolation$;
+reset role;
+
+-- Public shared practice tests remain visible to authenticated learners without school assignment.
+insert into public.content_versions(id,version_code,title,status,published_at,notes)
+values ('85000000-0000-4000-8000-000000000003','PILOT-PUBLIC-V1','Shared Public Practice Content','published',now(),'Public shared test fixture');
+insert into public.questions(id,content_version_id,category_id,question_code,prompt,explanation,status,created_by)
+values ('86000000-0000-4000-8000-000000000003','85000000-0000-4000-8000-000000000003','84000000-0000-4000-8000-000000000001',
+ 'PILOT-PUBLIC-Q1','Shared public practice question.','Public explanation.','approved','81000000-0000-4000-8000-000000000001');
+insert into public.question_options(id,question_id,option_key,option_text,display_order)
+values ('87000000-0000-4000-8000-000000000005','86000000-0000-4000-8000-000000000003','A','Public correct answer',1),
+       ('87000000-0000-4000-8000-000000000006','86000000-0000-4000-8000-000000000003','B','Public incorrect answer',2);
+insert into private.question_answer_keys(question_id,option_id,is_correct)
+values ('86000000-0000-4000-8000-000000000003','87000000-0000-4000-8000-000000000005',true),
+       ('86000000-0000-4000-8000-000000000003','87000000-0000-4000-8000-000000000006',false);
+insert into public.test_templates(id,school_id,content_version_id,category_id,code,title,description,duration_minutes,pass_mark_percent,status,created_by)
+values ('88000000-0000-4000-8000-000000000003',null,'85000000-0000-4000-8000-000000000003','84000000-0000-4000-8000-000000000001',
+ 'PILOT-PUBLIC-TEST','Shared Public Practice Test','Public regression fixture.',5,80,'published','81000000-0000-4000-8000-000000000001');
+insert into public.test_template_questions(test_template_id,question_id,display_order)
+values ('88000000-0000-4000-8000-000000000003','86000000-0000-4000-8000-000000000003',1);
+select set_config('request.jwt.claim.sub','81000000-0000-4000-8000-000000000004',true);
+set local role authenticated;
+do $public_test_visibility$
+begin
+ if not exists(select 1 from public.test_templates where id='88000000-0000-4000-8000-000000000003')
+   or not exists(select 1 from public.questions where id='86000000-0000-4000-8000-000000000003')
+   or not exists(select 1 from public.question_options where id='87000000-0000-4000-8000-000000000005') then
+   raise exception 'FAIL: shared public practice test content hidden from authenticated learner';
+ end if;
+end;
+$public_test_visibility$;
+reset role;
+
 -- Before assignment, the student must not start the school test through the
 -- legacy generic RPC (the alternate entry point must enforce the same boundary).
 select set_config('request.jwt.claim.sub','81000000-0000-4000-8000-000000000002',true);
