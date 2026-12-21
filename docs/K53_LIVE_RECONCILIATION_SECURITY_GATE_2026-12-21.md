@@ -17,6 +17,10 @@ Scope: review and remediation plan only; no live Supabase changes.
 - Live migration ledger contains two live-only versions, including `20261215175029_restrict_platform_owner_bootstrap`, whose original source has not been recovered.
 - A same-version policy migration name differs between live and repo; ledger alignment alone cannot establish object parity.
 
+## Follow-up read-only live catalog check (2026-12-21)
+
+A second verbose catalog inspection confirms that the live schema currently has school ownership fields on `schools`, `test_templates`, `questions`, and `test_sessions`, plus the `school_memberships` table and its role/status constraints. It still does not expose `public.school_test_learner_assignments`, which the candidate assignment-aware RPCs and policies reference. The catalog shows three school rows and three membership rows; this is schema/catalog evidence only, not a functional tenant-isolation test. No live SQL was executed beyond catalog inspection.
+
 ## Rules for reconciliation
 
 1. Do not blindly replay branch-only migrations against live.
