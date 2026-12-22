@@ -206,7 +206,7 @@ try {
   await page.getByLabel("Password").fill("Synthetic-Password-123!");
   await page.getByRole("button", { name: /Sign in/ }).click();
 
-  await page.getByText("Coki Driving School", { exact: true }).waitFor();
+  await page.getByRole("heading", { name: "Ready to practise?" }).waitFor({ timeout: 30000 });
   // The concurrency probe may have created the learner's in-progress session
   // before login. Refresh restores that session directly into the player; on a
   // clean run the learner instead lands in the practice library.
