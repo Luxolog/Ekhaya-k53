@@ -117,8 +117,13 @@ try {
   page.on("pageerror", error => console.log("BROWSER PAGE ERROR", error.message));
   page.on("requestfailed", request => console.log("BROWSER REQUEST FAILED", request.url(), request.failure()?.errorText));
   page.on("response", async response => {
-    if (/\/rest\/v1\/(school_memberships|schools|profiles|learner_entitlements|school_test_templates|test_templates)/.test(response.url())) {
-      try { console.log("BROWSER REST", response.status(), response.url(), (await response.text()).slice(0, 1200)); } catch {}
+    const isRest = response.url().includes("/rest/v1/");
+    const isTracked = /\/rest\/v1\/(school_memberships|schools|profiles|learner_entitlements|school_test_templates|test_templates)/.test(response.url());
+    if (isRest && (isTracked || response.status() >= 400)) {
+      try {
+        const body = (await response.text()).slice(0, 2400);
+        console.log("BROWSER REST", response.status(), response.url(), body);
+      } catch {}
     }
   });
   let startCalls = 0;
