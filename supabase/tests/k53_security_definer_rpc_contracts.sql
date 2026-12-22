@@ -8,6 +8,7 @@ declare
   v_signature text;
   v_definition text;
   v_oid oid;
+  v_public_execute boolean;
   v_admin_functions text[] := array[
     'k53_admin_create_question',
     'k53_admin_create_test_template',
@@ -33,9 +34,16 @@ begin
     if v_definition not ilike '%auth.uid()%' or v_definition not ilike '%private.is_platform_admin()%' then
       raise exception 'FAIL: admin RPC % lacks explicit authenticated platform-admin authorization',v_name;
     end if;
-    if has_function_privilege('anon',v_oid,'EXECUTE')
-      or has_function_privilege('public',v_oid,'EXECUTE') then
-      raise exception 'FAIL: admin RPC % is executable by anon/public',v_name;
+    if has_function_privilege('anon',v_oid,'EXECUTE') then
+      raise exception 'FAIL: admin RPC % is executable by anon',v_name;
+    end if;
+    select exists (
+      select 1 from pg_proc p,
+        lateral aclexplode(coalesce(p.proacl, acldefault('f',p.proowner))) a
+      where p.oid=v_oid and a.grantee=0 and a.privilege_type='EXECUTE'
+    ) into v_public_execute;
+    if v_public_execute then
+      raise exception 'FAIL: admin RPC % is executable by PUBLIC',v_name;
     end if;
     if not has_function_privilege('authenticated',v_oid,'EXECUTE') then
       raise exception 'FAIL: authenticated platform admin cannot invoke expected admin RPC %',v_name;
@@ -51,9 +59,16 @@ begin
     or v_definition not ilike '%status=''submitted''%' then
     raise exception 'FAIL: completed test review RPC lacks learner ownership and submitted-session checks';
   end if;
-  if has_function_privilege('anon',v_oid,'EXECUTE')
-    or has_function_privilege('public',v_oid,'EXECUTE') then
-    raise exception 'FAIL: completed test review RPC is executable by anon/public';
+  if has_function_privilege('anon',v_oid,'EXECUTE') then
+    raise exception 'FAIL: completed test review RPC is executable by anon';
+  end if;
+  select exists (
+    select 1 from pg_proc p,
+      lateral aclexplode(coalesce(p.proacl, acldefault('f',p.proowner))) a
+    where p.oid=v_oid and a.grantee=0 and a.privilege_type='EXECUTE'
+  ) into v_public_execute;
+  if v_public_execute then
+    raise exception 'FAIL: completed test review RPC is executable by PUBLIC';
   end if;
 
   select p.oid, pg_get_functiondef(p.oid) into v_oid,v_definition
@@ -65,9 +80,16 @@ begin
     or v_definition not ilike '%for update%' then
     raise exception 'FAIL: submit RPC lacks authenticated learner ownership/locking checks';
   end if;
-  if has_function_privilege('anon',v_oid,'EXECUTE')
-    or has_function_privilege('public',v_oid,'EXECUTE') then
-    raise exception 'FAIL: submit RPC is executable by anon/public';
+  if has_function_privilege('anon',v_oid,'EXECUTE') then
+    raise exception 'FAIL: submit RPC is executable by anon';
+  end if;
+  select exists (
+    select 1 from pg_proc p,
+      lateral aclexplode(coalesce(p.proacl, acldefault('f',p.proowner))) a
+    where p.oid=v_oid and a.grantee=0 and a.privilege_type='EXECUTE'
+  ) into v_public_execute;
+  if v_public_execute then
+    raise exception 'FAIL: submit RPC is executable by PUBLIC';
   end if;
 
   raise notice 'PASS: exposed SECURITY DEFINER admin, review and submit RPC authorization contracts';
