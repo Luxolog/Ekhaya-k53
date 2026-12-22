@@ -90,6 +90,54 @@ select public.k53_school_assign_test_to_learner(
  '82000000-0000-4000-8000-000000000001','88000000-0000-4000-8000-000000000001',
  '81000000-0000-4000-8000-000000000002');
 
+-- Lifecycle regression: retained assignment must not authorize start/read after suspension.
+update public.schools set status='suspended'
+where id='82000000-0000-4000-8000-000000000001';
+set local role authenticated;
+do $suspended_denial$
+declare v_denied boolean:=false; v_visible integer;
+begin
+ begin
+   perform public.k53_start_test_session('88000000-0000-4000-8000-000000000001');
+ exception when others then
+   if sqlerrm not ilike '%workspace is not active%' then raise; end if;
+   v_denied:=true;
+ end;
+ if not v_denied then raise exception 'FAIL: generic RPC allowed test start for suspended school'; end if;
+ select count(*) into v_visible from public.test_templates
+ where id='88000000-0000-4000-8000-000000000001';
+ if v_visible<>0 then raise exception 'FAIL: assigned learner can read suspended school test'; end if;
+end;
+$suspended_denial$;
+reset role;
+update public.schools set status='active'
+where id='82000000-0000-4000-8000-000000000001';
+
+-- Lifecycle regression: inactive learner membership also blocks generic RPC and content read.
+update public.school_memberships set status='inactive'
+where school_id='82000000-0000-4000-8000-000000000001'
+  and user_id='81000000-0000-4000-8000-000000000002' and role='learner';
+set local role authenticated;
+do $inactive_member_denial$
+declare v_denied boolean:=false; v_visible integer;
+begin
+ begin
+   perform public.k53_start_test_session('88000000-0000-4000-8000-000000000001');
+ exception when others then
+   if sqlerrm not ilike '%active learner membership%' then raise; end if;
+   v_denied:=true;
+ end;
+ if not v_denied then raise exception 'FAIL: generic RPC allowed test start after learner membership deactivation'; end if;
+ select count(*) into v_visible from public.test_templates
+ where id='88000000-0000-4000-8000-000000000001';
+ if v_visible<>0 then raise exception 'FAIL: learner can read assigned school test after membership deactivation'; end if;
+end;
+$inactive_member_denial$;
+reset role;
+update public.school_memberships set status='active'
+where school_id='82000000-0000-4000-8000-000000000001'
+  and user_id='81000000-0000-4000-8000-000000000002' and role='learner';
+
 -- Student logs in, opens the assigned school test, submits and receives a server score.
 select set_config('request.jwt.claim.sub','81000000-0000-4000-8000-000000000002',true);
 do $journey$
