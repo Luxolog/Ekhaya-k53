@@ -676,9 +676,10 @@ test("K53 PDF question import save path reports thrown failures and always relea
 
 test("learner school workspace still resolves memberships when platform-role lookup fails closed", async () => {
  const app=await read("src/main.jsx");
- assert.ok(app.includes("if(role.error){setError(role.error.message);setAdmin(false)}"));
- assert.ok(app.includes("if(!(role.data||[]).some(r=>['platform_owner','content_admin','support_admin'].includes(r.role)))"));
- assert.ok(!app.includes("if(!role.error && !(role.data||[]).some(r=>['platform_owner','content_admin','support_admin'].includes(r.role)))"));
+ assert.ok(app.includes("const isPlatformAdmin=!role.error&&(role.data||[]).some(r=>['platform_owner','content_admin','support_admin'].includes(r.role))"));
+ assert.ok(app.includes("if(role.error)setError('Could not verify platform role: '+role.error.message)"));
+ assert.ok(app.includes("if(!isPlatformAdmin){"));
+ assert.ok(app.includes("setWorkspaceResolved(true)"));
 });
 
 
