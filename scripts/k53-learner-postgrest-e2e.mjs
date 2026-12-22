@@ -206,10 +206,15 @@ try {
   await page.getByLabel("Password").fill("Synthetic-Password-123!");
   await page.getByRole("button", { name: /Sign in/ }).click();
 
-  await page.getByRole("heading", { name: "Ready to practise?" }).waitFor({ timeout: 30000 });
-  // The concurrency probe may have created the learner's in-progress session
-  // before login. Refresh restores that session directly into the player; on a
-  // clean run the learner instead lands in the practice library.
+  // The concurrency probe created an active session before browser login, so a
+  // learner can correctly be restored straight into the player without ever
+  // rendering the practice-library heading. Wait for either valid landing state.
+  const libraryHeading = page.getByRole("heading", { name: "Ready to practise?" });
+  const restoredPlayer = page.getByText("QUESTION 1 / 1");
+  await Promise.race([
+    libraryHeading.waitFor({ timeout: 30000 }),
+    restoredPlayer.waitFor({ timeout: 30000 })
+  ]);
   const restoredPlayer = page.getByText("QUESTION 1 / 1");
   const startOrResume = page.locator(".test-card button.primary.full");
   // The portal initially renders its library shell before refresh() resolves.
