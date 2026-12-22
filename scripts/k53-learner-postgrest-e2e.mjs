@@ -38,12 +38,16 @@ const payload = base64url({
 const signingInput = header + "." + payload;
 const signature = createHmac("sha256", jwtSecret).update(signingInput).digest("base64url");
 const accessToken = signingInput + "." + signature;
+const anonPayload = base64url({ aud: "anon", role: "anon", iat: now, exp: now + 3600, iss: "k53-disposable-ci" });
+const anonSigningInput = header + "." + anonPayload;
+const anonSignature = createHmac("sha256", jwtSecret).update(anonSigningInput).digest("base64url");
+const anonKey = anonSigningInput + "." + anonSignature;
 
 // Probe the real REST/RLS path before opening the browser so CI output identifies
 // JWT, policy or embedded school-relationship failures directly.
 const membershipProbe = await fetch(
   postgrestUrl + "/school_memberships?select=id,school_id,role,status,schools(id,name,slug,status,branding)&user_id=eq." + learnerId + "&status=eq.active",
-  { headers: { apikey: "e2e-only-publishable-key", authorization: "Bearer " + accessToken, "accept-profile": "public" } }
+  { headers: { apikey: anonKey, authorization: "Bearer " + accessToken, "accept-profile": "public" } }
 );
 const membershipProbeText = await membershipProbe.text();
 console.log("PostgREST learner membership probe:", membershipProbe.status, membershipProbeText);
@@ -57,7 +61,7 @@ assert.equal(membershipProbeRows[0].schools?.name, "Coki Driving School", "learn
 const concurrentStart = () => fetch(postgrestUrl + "/rpc/k53_start_or_resume_school_test_session", {
   method: "POST",
   headers: {
-    apikey: "e2e-only-publishable-key",
+    apikey: anonKey,
     authorization: "Bearer " + accessToken,
     "content-type": "application/json",
     "accept-profile": "public",
@@ -93,7 +97,7 @@ const server = spawn(process.execPath, ["node_modules/vite/bin/vite.js", "--host
   env: {
     ...process.env,
     VITE_SUPABASE_URL: postgrestUrl,
-    VITE_SUPABASE_PUBLISHABLE_KEY: "e2e-only-publishable-key"
+    VITE_SUPABASE_PUBLISHABLE_KEY: anonKey
   },
   stdio: "inherit"
 });
@@ -286,6 +290,15 @@ try {
   await browser.close();
 } catch (error) {
   console.error(error);
+  if (page) {
+    try {
+      console.error("BROWSER FAILURE DIAGNOSTICS", JSON.stringify({ url: page.url(), title: await page.title(), bodyText: (await page.locator("body").innerText()).slice(0, 6000) }));
+      const screenshotPath = path.join(process.env.RUNNER_TEMP || "/tmp", "k53-learner-postgrest-e2e-failure.png");
+      await mkdir(path.dirname(screenshotPath), { recursive: true });
+      await page.screenshot({ path: screenshotPath, fullPage: true });
+      console.error("Failure screenshot: " + screenshotPath);
+    } catch (diagnosticError) { console.error("Unable to capture browser diagnostics:", diagnosticError.message); }
+  }
   if (browser) {
     if (page) await page.unrouteAll({ behavior: "ignoreErrors" }).catch(() => {});
     await browser.close();
