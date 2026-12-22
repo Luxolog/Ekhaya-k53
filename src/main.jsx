@@ -241,6 +241,7 @@ function App() {
        supabase.from('school_memberships').select('id,school_id,role,status,schools(id,name,slug,status,branding)').eq('user_id',session.user.id).eq('status','active').in('role',['school_owner','school_admin','instructor','learner']).order('created_at',{ascending:true})
      ]);
      if(!active)return;
+     console.log('K53 workspace access resolution', { userId: session.user.id, platformRoles: role.data, platformRoleError: role.error?.message, memberships: membership.data, membershipError: membership.error?.message });
      if(role.error){setError(role.error.message);setAdmin(false)} else setAdmin((role.data||[]).some(r=>['platform_owner','content_admin','support_admin'].includes(r.role)));
      setStats({schools:schools.count||0,learners:profiles.count||0,questions:questions.count||0,versions:versions.count||0});
      if(!(role.data||[]).some(r=>['platform_owner','content_admin','support_admin'].includes(r.role))){const choices=(membership.data||[]).filter(m=>m.schools).map(m=>({...m.schools,my_role:m.role}));setSchoolChoices(choices);setSchoolAccess(current=>choices.find(c=>c.id===current?.id)||choices[0]||null);}
