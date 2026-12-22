@@ -92,5 +92,8 @@ psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/k53_live_reconciliatio
 echo "Running first school owner -> invited student -> assigned test -> scored result acceptance..."
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/k53_first_school_first_student_test_acceptance.sql
 
+echo "Running SECURITY DEFINER RPC authorization regression contracts..."
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/k53_security_definer_rpc_contracts.sql
+
 echo "PASS: migration replay, tenant isolation, database contracts, M1/M2 runtime checks, and first-school/student/test acceptance."
 echo "LIMIT: synthetic Supabase auth/storage stubs; missing live-only migration omitted; not production parity. No live login/email/provider test."
