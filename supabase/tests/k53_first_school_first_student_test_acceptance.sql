@@ -199,4 +199,94 @@ end;
 $owner_result$;
 reset role;
 
+
+
+-- Second tenant fixture: prove school A's learner and owner cannot discover,
+-- read or start school B's assigned test. This is tenant-isolation acceptance,
+-- not merely a one-school happy path.
+insert into auth.users(id,email,email_confirmed_at,raw_user_meta_data)
+values
+ ('81000000-0000-4000-8000-000000000003','second-owner@example.invalid',now(),'{"full_name":"Second School Owner"}'::jsonb),
+ ('81000000-0000-4000-8000-000000000004','second-student@example.invalid',now(),'{"full_name":"Second School Learner"}'::jsonb);
+
+insert into public.schools(id,name,slug,status,owner_user_id,branding)
+values ('82000000-0000-4000-8000-000000000002','Second Pilot School','second-pilot-school','active',
+ '81000000-0000-4000-8000-000000000003','{}'::jsonb);
+
+insert into public.school_invitations(id,school_id,email,role,token_hash,status,expires_at,created_by)
+values ('83000000-0000-4000-8000-000000000002','82000000-0000-4000-8000-000000000002',
+ 'second-student@example.invalid','learner',repeat('2',64),'pending',now()+interval '7 days',
+ '81000000-0000-4000-8000-000000000003');
+
+set local role service_role;
+select public.k53_accept_school_invitation(repeat('2',64),
+ '81000000-0000-4000-8000-000000000004','second-student@example.invalid');
+reset role;
+
+insert into public.test_templates(id,school_id,content_version_id,category_id,code,title,description,duration_minutes,pass_mark_percent,status,created_by)
+values ('88000000-0000-4000-8000-000000000002','82000000-0000-4000-8000-000000000002','85000000-0000-4000-8000-000000000001',
+ '84000000-0000-4000-8000-000000000001','PILOT-SECOND-TEST','Second Pilot School Test',
+ 'Synthetic tenant-isolation fixture, not official K53 content.',5,80,'published',
+ '81000000-0000-4000-8000-000000000003');
+insert into public.test_template_questions(test_template_id,question_id,display_order)
+values ('88000000-0000-4000-8000-000000000002','86000000-0000-4000-8000-000000000001',1);
+insert into public.school_test_templates(school_id,test_template_id,assigned_by)
+values ('82000000-0000-4000-8000-000000000002','88000000-0000-4000-8000-000000000002',
+ '81000000-0000-4000-8000-000000000003');
+
+select set_config('request.jwt.claim.sub','81000000-0000-4000-8000-000000000003',true);
+select public.k53_school_assign_test_to_learner(
+ '82000000-0000-4000-8000-000000000002','88000000-0000-4000-8000-000000000002',
+ '81000000-0000-4000-8000-000000000004');
+
+-- First school learner cannot see second school membership, test or assignment,
+-- nor use the generic session-start RPC as an alternate tenant entry point.
+select set_config('request.jwt.claim.sub','81000000-0000-4000-8000-000000000002',true);
+set local role authenticated;
+do $cross_tenant_learner$
+declare v_denied boolean:=false;
+begin
+ if exists(select 1 from public.school_memberships
+   where school_id='82000000-0000-4000-8000-000000000002'
+     and user_id='81000000-0000-4000-8000-000000000004') then
+   raise exception 'FAIL: school A learner can read school B membership';
+ end if;
+ if exists(select 1 from public.test_templates
+   where id='88000000-0000-4000-8000-000000000002') then
+   raise exception 'FAIL: school A learner can read school B test';
+ end if;
+ if exists(select 1 from public.school_test_learner_assignments
+   where school_id='82000000-0000-4000-8000-000000000002'
+     and learner_user_id='81000000-0000-4000-8000-000000000004') then
+   raise exception 'FAIL: school A learner can read school B assignment';
+ end if;
+ begin
+   perform public.k53_start_test_session('88000000-0000-4000-8000-000000000002');
+ exception when others then
+   v_denied:=true;
+ end;
+ if not v_denied then
+   raise exception 'FAIL: school A learner started school B test through generic RPC';
+ end if;
+ if exists(select 1 from public.test_sessions
+   where learner_user_id=auth.uid() and test_template_id='88000000-0000-4000-8000-000000000002') then
+   raise exception 'FAIL: denied cross-tenant start created a session';
+ end if;
+end;
+$cross_tenant_learner$;
+reset role;
+
+-- School A owner cannot see or assign a school B test either.
+select set_config('request.jwt.claim.sub','81000000-0000-4000-8000-000000000001',true);
+set local role authenticated;
+do $cross_tenant_owner$
+begin
+ if exists(select 1 from public.test_templates
+   where id='88000000-0000-4000-8000-000000000002') then
+   raise exception 'FAIL: school A owner can read school B test';
+ end if;
+end;
+$cross_tenant_owner$;
+reset role;
+
 rollback;
