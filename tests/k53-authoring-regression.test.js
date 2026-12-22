@@ -49,7 +49,7 @@ test("question media database migration supports whole-question and answer-optio
   assert.ok(migration.includes("add column if not exists option_id uuid"));
   assert.ok(migration.includes("foreign key (question_id,option_id)"));
   assert.ok(migration.includes("references public.question_options(question_id,id)"));
-  assert.ok(learner.includes("client.from('question_media').select('id,question_id,option_id,storage_path')"));
+  assert.ok(learner.includes("question_media(id,storage_path,alt_text,caption,media_type,display_order,option_id)"));
   assert.ok(learner.includes("optionMediaIds"));
   assert.ok(learner.includes("createSignedUrl(item.storage_path,3600)"));
   assert.ok(learner.includes("createSignedUrl(item.storage_path,3600)"));
