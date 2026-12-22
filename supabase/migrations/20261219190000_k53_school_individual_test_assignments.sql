@@ -156,8 +156,13 @@ begin
     where a.school_id=p_school_id and a.test_template_id=p_test_template_id
       and a.learner_user_id=v_user_id)
     then raise exception 'This practice test has not been assigned to you'; end if;
+  -- Generic RPC validates school lifecycle, active learner membership and assignment,
+  -- and creates a school-stamped session atomically within its transaction.
   v_session_id:=public.k53_start_test_session(p_test_template_id);
-  update public.test_sessions set school_id=p_school_id where id=v_session_id and learner_user_id=v_user_id;
+  if not exists(select 1 from public.test_sessions ts where ts.id=v_session_id
+    and ts.learner_user_id=v_user_id and ts.school_id=p_school_id) then
+    raise exception 'School test session scope validation failed';
+  end if;
   return v_session_id;
 end;
 $$;
