@@ -103,6 +103,15 @@ begin
     raise exception 'FAIL: learner assignment content policy lacks active school/membership revalidation';
   end if;
 
+  -- Session creation must rely on the generic RPC's lifecycle/membership checks;
+  -- the school wrapper must not create a session then patch tenant scope afterward.
+  select pg_get_functiondef('public.k53_start_school_test_session(uuid,uuid)'::regprocedure) into v_expr;
+  if v_expr not like '%k53_start_test_session%'
+    or v_expr not like '%test_sessions%school_id%'
+    or v_expr not like '%scope validation failed%' then
+    raise exception 'FAIL: school start wrapper must validate the generic RPC session scope';
+  end if;
+
   if to_regprocedure('public.k53_school_assign_test_to_learner(uuid,uuid,uuid)') is null
     or to_regprocedure('public.k53_start_school_test_session(uuid,uuid)') is null then
     raise exception 'FAIL: school learner assignment/session RPCs missing';
