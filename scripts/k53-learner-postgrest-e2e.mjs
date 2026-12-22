@@ -38,7 +38,9 @@ const payload = base64url({
 const signingInput = header + "." + payload;
 const signature = createHmac("sha256", jwtSecret).update(signingInput).digest("base64url");
 const accessToken = signingInput + "." + signature;
-// PostgREST is configured with PGRST_JWT_AUD=authenticated, so even the anon-role\n// API key must carry that audience. Role remains anon to preserve public/RLS behavior.\nconst anonPayload = base64url({ aud: "authenticated", role: "anon", iat: now, exp: now + 3600, iss: "k53-disposable-ci" });
+// PostgREST is configured with PGRST_JWT_AUD=authenticated, so even the anon-role
+// API key must carry that audience. Role remains anon to preserve public/RLS behavior.
+const anonPayload = base64url({ aud: "authenticated", role: "anon", iat: now, exp: now + 3600, iss: "k53-disposable-ci" });
 const anonSigningInput = header + "." + anonPayload;
 const anonSignature = createHmac("sha256", jwtSecret).update(anonSigningInput).digest("base64url");
 const anonKey = anonSigningInput + "." + anonSignature;
