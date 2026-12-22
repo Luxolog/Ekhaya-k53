@@ -119,8 +119,6 @@ where id='88000000-0000-4000-8000-000000000001' \\gset
 \\echo FAIL: assigned learner can read suspended school test
 \\quit 3
 \\endif
-end;
-$suspended_denial$;
 reset role;
 update public.schools set status='active'
 where id='82000000-0000-4000-8000-000000000001';
