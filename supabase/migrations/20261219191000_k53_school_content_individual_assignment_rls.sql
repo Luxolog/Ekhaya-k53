@@ -83,7 +83,7 @@ commit;
 -- every permissive SELECT policy must also satisfy these conditions.
 drop policy if exists school_template_lifecycle_assignment_guard on public.test_templates;
 create policy school_template_lifecycle_assignment_guard on public.test_templates
-for select to authenticated as restrictive using (
+as restrictive for select to authenticated using (
  school_id is null
  or private.is_platform_admin()
  or private.can_manage_school(school_id)
