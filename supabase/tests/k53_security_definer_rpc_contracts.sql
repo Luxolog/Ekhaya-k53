@@ -1,0 +1,77 @@
+-- SECURITY DEFINER RPC access guard regression contract.
+-- Runs only against disposable PostgreSQL after migration replay; never live Supabase.
+begin;
+
+do $contract$
+declare
+  v_name text;
+  v_signature text;
+  v_definition text;
+  v_oid oid;
+  v_admin_functions text[] := array[
+    'k53_admin_create_question',
+    'k53_admin_create_test_template',
+    'k53_admin_find_question_duplicates',
+    'k53_admin_get_question_answer_key',
+    'k53_admin_publish_content_version',
+    'k53_admin_publish_test_template',
+    'k53_admin_record_question_import',
+    'k53_admin_review_question',
+    'k53_admin_set_school_status',
+    'k53_admin_update_question'
+  ];
+begin
+  foreach v_name in array v_admin_functions loop
+    select p.oid, pg_get_function_identity_arguments(p.oid), pg_get_functiondef(p.oid)
+      into v_oid, v_signature, v_definition
+    from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+    where n.nspname='public' and p.proname=v_name and p.prosecdef;
+
+    if v_oid is null then
+      raise exception 'FAIL: expected SECURITY DEFINER admin RPC % missing',v_name;
+    end if;
+    if v_definition not ilike '%auth.uid()%' or v_definition not ilike '%private.is_platform_admin()%' then
+      raise exception 'FAIL: admin RPC % lacks explicit authenticated platform-admin authorization',v_name;
+    end if;
+    if has_function_privilege('anon',v_oid,'EXECUTE')
+      or has_function_privilege('public',v_oid,'EXECUTE') then
+      raise exception 'FAIL: admin RPC % is executable by anon/public',v_name;
+    end if;
+    if not has_function_privilege('authenticated',v_oid,'EXECUTE') then
+      raise exception 'FAIL: authenticated platform admin cannot invoke expected admin RPC %',v_name;
+    end if;
+  end loop;
+
+  select p.oid, pg_get_functiondef(p.oid) into v_oid,v_definition
+  from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+  where n.nspname='public' and p.proname='k53_get_test_review'
+    and pg_get_function_identity_arguments(p.oid)='p_session_id uuid' and p.prosecdef;
+  if v_oid is null or v_definition not ilike '%auth.uid()%'
+    or v_definition not ilike '%learner_user_id%'
+    or v_definition not ilike '%status=''submitted''%' then
+    raise exception 'FAIL: completed test review RPC lacks learner ownership and submitted-session checks';
+  end if;
+  if has_function_privilege('anon',v_oid,'EXECUTE')
+    or has_function_privilege('public',v_oid,'EXECUTE') then
+    raise exception 'FAIL: completed test review RPC is executable by anon/public';
+  end if;
+
+  select p.oid, pg_get_functiondef(p.oid) into v_oid,v_definition
+  from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+  where n.nspname='public' and p.proname='k53_submit_test'
+    and pg_get_function_identity_arguments(p.oid)='p_session_id uuid, p_answers jsonb' and p.prosecdef;
+  if v_oid is null or v_definition not ilike '%auth.uid()%'
+    or v_definition not ilike '%learner_user_id%'
+    or v_definition not ilike '%for update%' then
+    raise exception 'FAIL: submit RPC lacks authenticated learner ownership/locking checks';
+  end if;
+  if has_function_privilege('anon',v_oid,'EXECUTE')
+    or has_function_privilege('public',v_oid,'EXECUTE') then
+    raise exception 'FAIL: submit RPC is executable by anon/public';
+  end if;
+
+  raise notice 'PASS: exposed SECURITY DEFINER admin, review and submit RPC authorization contracts';
+end;
+$contract$;
+
+rollback;
