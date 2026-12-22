@@ -215,7 +215,6 @@ try {
     libraryHeading.waitFor({ timeout: 30000 }),
     restoredPlayer.waitFor({ timeout: 30000 })
   ]);
-  const restoredPlayer = page.getByText("QUESTION 1 / 1");
   const startOrResume = page.locator(".test-card button.primary.full");
   // The portal initially renders its library shell before refresh() resolves.
   // In this fixture a concurrent server probe has already created an attempt,
