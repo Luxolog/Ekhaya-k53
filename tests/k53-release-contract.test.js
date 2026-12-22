@@ -508,7 +508,7 @@ test("M3 platform administration is role-gated and school activation uses protec
  
 test("M2 learner portal loads and renders learner-owned assessment history", async () => {
   const portal = await read("src/LearnerPortal.jsx");
-  assert.ok(portal.includes("client.from('test_submissions').select('id,test_template_id,total_questions,correct_answers,score_percent,passed,completed_at,test_templates(title)').eq('learner_user_id',user.id)"));
+  assert.ok(portal.includes("client.from('test_submissions').select('id,test_template_id,total_questions,correct_answers,score_percent,passed,completed_at,test_sessions(test_template_id,test_templates(title))').eq('learner_user_id',user.id)"));
   assert.ok(portal.includes("setHistory(h.data||[])"));
   assert.ok(portal.includes("Test history"));
   assert.ok(portal.includes("history.map(item=>"));
