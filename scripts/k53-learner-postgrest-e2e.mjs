@@ -221,10 +221,10 @@ try {
   // learner can correctly be restored straight into the player without ever
   // rendering the practice-library heading. Wait for either valid landing state.
   const libraryHeading = page.getByRole("heading", { name: "Ready to practise?" });
-  const restoredPlayer = page.getByText("QUESTION 1 / 1");
+  const restoredQuestionPlayer = page.getByText("QUESTION 1 / 1");
   await Promise.race([
     libraryHeading.waitFor({ timeout: 30000 }),
-    restoredPlayer.waitFor({ timeout: 30000 })
+    restoredQuestionPlayer.waitFor({ timeout: 30000 })
   ]);
   const startOrResume = page.locator(".test-card button.primary.full");
   // The portal initially renders its library shell before refresh() resolves.
@@ -232,7 +232,7 @@ try {
   // so refresh may restore the player and unmount the library during that
   // transient render. Wait for a stable actionable state, not the shell heading.
   await Promise.race([
-    restoredPlayer.waitFor({ timeout: 30000 }),
+    restoredQuestionPlayer.waitFor({ timeout: 30000 }),
     startOrResume.first().waitFor({ state: "visible", timeout: 30000 })
   ]);
   if (await startOrResume.first().isVisible().catch(() => false)) {
@@ -242,9 +242,9 @@ try {
     console.log("Practice library start-button diagnostic:", { startButtonCount, cardText: await page.locator(".test-card").allTextContents() });
     assert.equal(startButtonCount, 1, "the synthetic published practice test must render one start button");
     await startOrResume.first().click();
-    await restoredPlayer.waitFor({ timeout: 20000 });
+    await restoredQuestionPlayer.waitFor({ timeout: 20000 });
   } else {
-    await restoredPlayer.waitFor({ timeout: 20000 });
+    await restoredQuestionPlayer.waitFor({ timeout: 20000 });
   }
   assert.equal(await page.getByText("Correct answer", { exact: true }).count(), 0,
     "answer review must not appear before submission");
