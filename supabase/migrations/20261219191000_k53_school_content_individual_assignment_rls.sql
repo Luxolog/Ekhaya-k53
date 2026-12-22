@@ -75,3 +75,22 @@ for select to authenticated using (
      and sm.user_id=a.learner_user_id and sm.role='learner' and sm.status='active') and tq.question_id=question_media.question_id)
 );
 commit;
+
+
+-- RLS policies are permissive by default and combine with OR. Existing published
+-- read policies therefore can still expose school-owned rows despite the
+-- assignment-aware policy above. Add restrictive tenant/lifecycle guards so
+-- every permissive SELECT policy must also satisfy these conditions.
+drop policy if exists school_template_lifecycle_assignment_guard on public.test_templates;
+create policy school_template_lifecycle_assignment_guard on public.test_templates
+for select to authenticated as restrictive using (
+ school_id is null
+ or private.is_platform_admin()
+ or private.can_manage_school(school_id)
+ or exists(select 1 from public.schools s
+   join public.school_test_learner_assignments a on a.school_id=s.id
+   join public.school_memberships sm on sm.school_id=s.id
+   where s.id=test_templates.school_id and s.status='active'
+     and a.test_template_id=test_templates.id and a.learner_user_id=(select auth.uid())
+     and sm.user_id=(select auth.uid()) and sm.role='learner' and sm.status='active')
+);
