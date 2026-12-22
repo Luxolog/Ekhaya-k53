@@ -112,13 +112,13 @@ $suspended_denial$;
 -- accidentally bypass RLS under the migration runner's privileged role.
 select count(*)=0 as suspended_test_hidden
 from public.test_templates
-where id='88000000-0000-4000-8000-000000000001' \\gset
-\\if :suspended_test_hidden
-\\echo PASS: suspended school test is hidden from assigned learner
-\\else
-\\echo FAIL: assigned learner can read suspended school test
-\\quit 3
-\\endif
+where id='88000000-0000-4000-8000-000000000001' \gset
+\if :suspended_test_hidden
+\echo PASS: suspended school test is hidden from assigned learner
+\else
+\echo FAIL: assigned learner can read suspended school test
+\quit 3
+\endif
 reset role;
 update public.schools set status='active'
 where id='82000000-0000-4000-8000-000000000001';
