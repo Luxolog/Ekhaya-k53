@@ -233,19 +233,35 @@ function App() {
    let active=true;
    setWorkspaceResolved(false);
    (async()=>{
-     const [role,schools,profiles,questions,versions,membership]=await Promise.all([
+     // Resolve only identity and tenant membership first. Platform-wide exact-count
+     // queries can be expensive on a large question bank and must never block a learner.
+     const [role,membership]=await Promise.all([
        supabase.from('platform_user_roles').select('role').eq('user_id',session.user.id),
-       supabase.from('schools').select('id',{count:'exact',head:true}),
-       supabase.from('profiles').select('id',{count:'exact',head:true}),
-       supabase.from('questions').select('id',{count:'exact',head:true}),
-       supabase.from('content_versions').select('id',{count:'exact',head:true}),
        supabase.from('school_memberships').select('id,school_id,role,status,schools(id,name,slug,status,branding)').eq('user_id',session.user.id).eq('status','active').in('role',['school_owner','school_admin','instructor','learner']).order('created_at',{ascending:true})
      ]);
      if(!active)return;
      console.log('K53 workspace access resolution', { userId: session.user.id, platformRoles: role.data, platformRoleError: role.error?.message, memberships: membership.data, membershipError: membership.error?.message });
-     if(role.error){setError(role.error.message);setAdmin(false)} else setAdmin((role.data||[]).some(r=>['platform_owner','content_admin','support_admin'].includes(r.role)));
+     const isPlatformAdmin=!role.error&&(role.data||[]).some(r=>['platform_owner','content_admin','support_admin'].includes(r.role));
+     setAdmin(isPlatformAdmin);
+     if(role.error)setError('Could not verify platform role: '+role.error.message);
+     if(!isPlatformAdmin){
+       const choices=(membership.data||[]).filter(m=>m.schools).map(m=>({...m.schools,my_role:m.role}));
+       setSchoolChoices(choices);
+       setSchoolAccess(current=>choices.find(c=>c.id===current?.id)||choices[0]||null);
+       // Learners and school members do not need platform-wide statistics.
+       setWorkspaceResolved(true);
+       return;
+     }
+     const [schools,profiles,questions,versions]=await Promise.all([
+       supabase.from('schools').select('id',{count:'exact',head:true}),
+       supabase.from('profiles').select('id',{count:'exact',head:true}),
+       supabase.from('questions').select('id',{count:'exact',head:true}),
+       supabase.from('content_versions').select('id',{count:'exact',head:true})
+     ]);
+     if(!active)return;
+     const statsError=schools.error||profiles.error||questions.error||versions.error;
+     if(statsError)setError('Could not load platform overview counts: '+statsError.message);
      setStats({schools:schools.count||0,learners:profiles.count||0,questions:questions.count||0,versions:versions.count||0});
-     if(!(role.data||[]).some(r=>['platform_owner','content_admin','support_admin'].includes(r.role))){const choices=(membership.data||[]).filter(m=>m.schools).map(m=>({...m.schools,my_role:m.role}));setSchoolChoices(choices);setSchoolAccess(current=>choices.find(c=>c.id===current?.id)||choices[0]||null);}
      setWorkspaceResolved(true);
    })().catch(e=>{if(active){setError(e.message||'Unable to resolve workspace access.');setWorkspaceResolved(true);}});
    return ()=>{active=false};
