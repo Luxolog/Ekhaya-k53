@@ -74,6 +74,9 @@ psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/k53-ci-seed-school-content-se
 echo "Running published school-content tenant isolation RLS checks..."
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/security/k53_school_published_content_tenant_isolation.sql
 
+echo "Running school lifecycle and assigned learner revocation checks..."
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/security/k53_school_lifecycle_assignment_guard.sql
+
 echo "Running school-role content mutation permission regression checks..."
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/security/k53_school_content_permission_regression.sql
 
@@ -95,5 +98,5 @@ psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/k53_first_school_first
 echo "Running SECURITY DEFINER RPC authorization regression contracts..."
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/k53_security_definer_rpc_contracts.sql
 
-echo "PASS: migration replay, tenant isolation, database contracts, M1/M2 runtime checks, and first-school/student/test acceptance."
+echo "PASS: migration replay, tenant isolation, lifecycle revocation, database contracts, M1/M2 runtime checks, and first-school/student/test acceptance."
 echo "LIMIT: synthetic Supabase auth/storage stubs; missing live-only migration omitted; not production parity. No live login/email/provider test."
