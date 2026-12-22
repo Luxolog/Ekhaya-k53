@@ -297,7 +297,7 @@ test("question illustrations can be attached to individual answer options", asyn
   assert.ok(admin.includes("option_id:mediaOptionId||null"));
   assert.ok(admin.includes("Attach image to<select"));
   assert.ok(learner.includes("option-illustrations"));
-  assert.ok(learner.includes("client.from('question_media').select('id,question_id,option_id,storage_path')"));
+  assert.ok(learner.includes("question_media(id,storage_path,alt_text,caption,media_type,display_order,option_id)"));
   assert.ok(learner.includes("optionMediaIds"));
   assert.ok(learner.includes("createSignedUrl(item.storage_path,3600)"));
 });
