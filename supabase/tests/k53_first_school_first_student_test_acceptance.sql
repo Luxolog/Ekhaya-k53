@@ -104,9 +104,21 @@ begin
    v_denied:=true;
  end;
  if not v_denied then raise exception 'FAIL: generic RPC allowed test start for suspended school'; end if;
- select count(*) into v_visible from public.test_templates
- where id='88000000-0000-4000-8000-000000000001';
- if v_visible<>0 then raise exception 'FAIL: assigned learner can read suspended school test'; end if;
+end;
+$suspended_denial$;
+
+-- Check the SELECT policy in a direct psql query while the effective role is
+-- authenticated. A DO block runs with its block execution context and can
+-- accidentally bypass RLS under the migration runner's privileged role.
+select count(*)=0 as suspended_test_hidden
+from public.test_templates
+where id='88000000-0000-4000-8000-000000000001' \\gset
+\\if :suspended_test_hidden
+\\echo PASS: suspended school test is hidden from assigned learner
+\\else
+\\echo FAIL: assigned learner can read suspended school test
+\\quit 3
+\\endif
 end;
 $suspended_denial$;
 reset role;
