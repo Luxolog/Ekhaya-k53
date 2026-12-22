@@ -37,7 +37,7 @@ end $$;
 reset role;
 update public.schools set status='active'
 where id='70000000-0000-4000-8000-000000000001';
-update public.school_memberships set status='inactive'
+update public.school_memberships set status='removed'
 where school_id='70000000-0000-4000-8000-000000000001'
   and user_id='11000000-0000-4000-8000-000000000004' and role='learner';
 
