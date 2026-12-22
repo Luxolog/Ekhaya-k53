@@ -249,6 +249,14 @@ try {
       await respondJson(route, [testTemplate]);
       return;
     }
+    if (table === "questions") {
+      await respondJson(route, [{ id: questionId, prompt: "Which option is the synthetic correct answer?", explanation: "This explanation is shown after the test has been submitted.", question_options: [{ id: optionAId, option_key: "A", option_text: "Correct synthetic answer" }, { id: optionBId, option_key: "B", option_text: "Incorrect synthetic answer" }], question_media: [] }]);
+      return;
+    }
+    if (table === "question_media") {
+      await respondJson(route, []);
+      return;
+    }
     if (table === "test_sessions") {
       if (url.searchParams.has("id")) {
         await respondJson(route, { id: sessionId, expires_at: expiresAt });
