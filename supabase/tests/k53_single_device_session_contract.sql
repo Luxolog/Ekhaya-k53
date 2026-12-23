@@ -31,6 +31,23 @@ begin
  end if;
 end $$;
 
+-- SECURITY DEFINER test RPCs bypass RLS, so verify they reject a stale lease first.
+do $
+begin
+  begin
+    perform public.k53_start_test_session('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa');
+    raise exception 'FAIL: stale device reached privileged test-start RPC';
+  exception when sqlstate '28000' then
+    if sqlerrm not like '%device session is no longer authorized%' then raise; end if;
+  end;
+  begin
+    perform public.k53_submit_test('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','[]'::jsonb);
+    raise exception 'FAIL: stale device reached privileged test-submit RPC';
+  exception when sqlstate '28000' then
+    if sqlerrm not like '%device session is no longer authorized%' then raise; end if;
+  end;
+end $;
+
 -- Protected learner and tenant tables must all have restrictive session guards.
 do $$
 declare t text;
