@@ -37,10 +37,11 @@ reset role;
 
 insert into public.content_categories(id,code,name)
 values ('84000000-0000-4000-8000-000000000001','PILOT-SYNTH','Pilot Synthetic Category');
-insert into public.content_versions(id,version_code,title,status,published_at)
-values ('85000000-0000-4000-8000-000000000001','PILOT-SYNTH-V1','Pilot Synthetic Content','published',now());
-insert into public.questions(id,content_version_id,category_id,question_code,prompt,explanation,status,created_by)
-values ('86000000-0000-4000-8000-000000000001','85000000-0000-4000-8000-000000000001',
+insert into public.content_versions(id,version_code,title,status,published_at,school_id,notes)
+values ('85000000-0000-4000-8000-000000000001','PILOT-SYNTH-V1','Pilot Synthetic Content','published',now(),
+ '82000000-0000-4000-8000-000000000001','School-scoped practice content; school_id=82000000-0000-4000-8000-000000000001');
+insert into public.questions(id,school_id,content_version_id,category_id,question_code,prompt,explanation,status,created_by)
+values ('86000000-0000-4000-8000-000000000001','82000000-0000-4000-8000-000000000001','85000000-0000-4000-8000-000000000001',
  '84000000-0000-4000-8000-000000000001','PILOT-SYNTH-Q1','Synthetic pilot question only.','Synthetic pilot explanation.','approved',
  '81000000-0000-4000-8000-000000000001');
 insert into public.question_options(id,question_id,option_key,option_text,display_order)
@@ -234,13 +235,29 @@ select public.k53_accept_school_invitation(repeat('2',64),
  '81000000-0000-4000-8000-000000000004','second-student@example.invalid');
 reset role;
 
+insert into public.content_versions(id,version_code,title,status,published_at,school_id,notes)
+values ('85000000-0000-4000-8000-000000000002','PILOT-SYNTH-V2','Second School Synthetic Content','published',now(),
+ '82000000-0000-4000-8000-000000000002','School-scoped practice content; school_id=82000000-0000-4000-8000-000000000002');
+insert into public.questions(id,school_id,content_version_id,category_id,question_code,prompt,explanation,status,created_by)
+values ('86000000-0000-4000-8000-000000000002','82000000-0000-4000-8000-000000000002','85000000-0000-4000-8000-000000000002',
+ '84000000-0000-4000-8000-000000000001','PILOT-SYNTH-Q2','Second school synthetic question only.','Synthetic explanation.','approved',
+ '81000000-0000-4000-8000-000000000003');
+insert into public.question_options(id,question_id,option_key,option_text,display_order)
+values
+ ('87000000-0000-4000-8000-000000000003','86000000-0000-4000-8000-000000000002','A','Second school correct answer',1),
+ ('87000000-0000-4000-8000-000000000004','86000000-0000-4000-8000-000000000002','B','Second school incorrect answer',2);
+insert into private.question_answer_keys(question_id,option_id,is_correct)
+values
+ ('86000000-0000-4000-8000-000000000002','87000000-0000-4000-8000-000000000003',true),
+ ('86000000-0000-4000-8000-000000000002','87000000-0000-4000-8000-000000000004',false);
+
 insert into public.test_templates(id,school_id,content_version_id,category_id,code,title,description,duration_minutes,pass_mark_percent,status,created_by)
-values ('88000000-0000-4000-8000-000000000002','82000000-0000-4000-8000-000000000002','85000000-0000-4000-8000-000000000001',
+values ('88000000-0000-4000-8000-000000000002','82000000-0000-4000-8000-000000000002','85000000-0000-4000-8000-000000000002',
  '84000000-0000-4000-8000-000000000001','PILOT-SECOND-TEST','Second Pilot School Test',
  'Synthetic tenant-isolation fixture, not official K53 content.',5,80,'published',
  '81000000-0000-4000-8000-000000000003');
 insert into public.test_template_questions(test_template_id,question_id,display_order)
-values ('88000000-0000-4000-8000-000000000002','86000000-0000-4000-8000-000000000001',1);
+values ('88000000-0000-4000-8000-000000000002','86000000-0000-4000-8000-000000000002',1);
 insert into public.school_test_templates(school_id,test_template_id,assigned_by)
 values ('82000000-0000-4000-8000-000000000002','88000000-0000-4000-8000-000000000002',
  '81000000-0000-4000-8000-000000000003');
