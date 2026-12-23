@@ -97,6 +97,9 @@ select public.k53_school_assign_test_to_learner(
 -- Lifecycle regression: retained assignment must not authorize start/read after suspension.
 update public.schools set status='suspended'
 where id='82000000-0000-4000-8000-000000000001';
+-- Restore the learner JWT identity after the owner performed assignment;
+-- the registered device session belongs to this learner, not the owner.
+select set_config('request.jwt.claim.sub','81000000-0000-4000-8000-000000000002',true);
 set local role authenticated;
 do $suspended_denial$
 declare v_denied boolean:=false; v_visible integer;
