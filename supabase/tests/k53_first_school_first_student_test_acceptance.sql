@@ -150,6 +150,10 @@ where school_id='82000000-0000-4000-8000-000000000001'
 
 -- Student logs in, opens the assigned school test, submits and receives a server score.
 select set_config('request.jwt.claim.sub','81000000-0000-4000-8000-000000000002',true);
+select set_config('request.headers','{"x-k53-device-session":"33333333-3333-4333-8333-333333333333"}',true);
+set local role authenticated;
+select public.k53_register_device_session('33333333-3333-4333-8333-333333333333');
+reset role;
 do $journey$
 declare
  v_session uuid;
