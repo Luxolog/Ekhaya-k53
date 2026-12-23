@@ -297,7 +297,7 @@ test("question illustrations can be attached to individual answer options", asyn
   assert.ok(admin.includes("option_id:mediaOptionId||null"));
   assert.ok(admin.includes("Attach image to<select"));
   assert.ok(learner.includes("option-illustrations"));
-  assert.ok(learner.includes("question_media(id,storage_path,alt_text,caption,media_type,display_order,option_id)"));
+  assert.ok(learner.includes("question_media(id,storage_path,alt_text,caption,media_type,display_order,option_id,display_width,display_height)"));
   assert.ok(learner.includes("optionMediaResult"));
   assert.ok(learner.includes(".in('option_id',optionIds)"));
   assert.ok(learner.includes("createSignedUrl(item.storage_path,3600)"));
@@ -307,7 +307,7 @@ test("learner assessments show one question at a time with image media and expli
   const learner = await read("src/LearnerPortal.jsx");
   assert.ok(learner.includes("currentQuestionIndex"));
   assert.ok(learner.includes("Question {currentQuestionIndex+1} of"));
-  assert.ok(learner.includes("question_media(id,storage_path,alt_text,caption,media_type,display_order,option_id)"));
+  assert.ok(learner.includes("question_media(id,storage_path,alt_text,caption,media_type,display_order,option_id,display_width,display_height)"));
   assert.ok(learner.includes("createSignedUrl(item.storage_path,3600)"));
   assert.ok(learner.includes("className=\"question-illustrations\""));
   assert.ok(learner.includes(">Next question"));
