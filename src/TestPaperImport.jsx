@@ -1,4 +1,5 @@
-import React, { useState } from 'react';\nimport mammoth from 'mammoth';
+import React, { useState } from 'react';
+import mammoth from 'mammoth';
 import { ImagePlus, UploadCloud, X } from 'lucide-react';
 
 export default function TestPaperImport({ client, categories, versions, onImported, onClose }) {
@@ -11,7 +12,8 @@ export default function TestPaperImport({ client, categories, versions, onImport
   const [busy, setBusy] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
-  const [message, setMessage] = useState('');\n  const [sourceText, setSourceText] = useState('');
+  const [message, setMessage] = useState('');
+  const [sourceText, setSourceText] = useState('');
 
   async function extract(selected) {
     setFile(selected || null); setRows([]); setImportBatchCode(''); setError(''); setMessage('');
