@@ -65,4 +65,8 @@ insert into public.school_instructor_learners(school_id,instructor_user_id,learn
 insert into public.test_sessions(id,learner_user_id,school_id,test_template_id,content_version_id,status,expires_at) values
  ('80000000-0000-4000-8000-000000000002','11000000-0000-4000-8000-000000000009','70000000-0000-4000-8000-000000000001','60000000-0000-4000-8000-000000000001','30000000-0000-4000-8000-000000000001','issued',now()+interval '1 hour'),
  ('80000000-0000-4000-8000-000000000003','11000000-0000-4000-8000-000000000008','70000000-0000-4000-8000-000000000002','60000000-0000-4000-8000-000000000002','30000000-0000-4000-8000-000000000001','issued',now()+interval '1 hour') on conflict(id) do nothing;
+insert into private.k53_device_sessions(user_id,device_token_hash,created_at,last_seen_at,expires_at)
+select id,md5('ci-only-device-token-00000000000000000000000000000000'),now(),now(),now()+interval '1 day'
+from auth.users on conflict(user_id) do update set device_token_hash=excluded.device_token_hash,
+  created_at=excluded.created_at,last_seen_at=excluded.last_seen_at,expires_at=excluded.expires_at;
 commit;
