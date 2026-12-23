@@ -54,9 +54,9 @@ begin
   from pg_proc p join pg_namespace n on n.oid=p.pronamespace
   where n.nspname='public' and p.proname='k53_get_test_review'
     and pg_get_function_identity_arguments(p.oid)='p_session_id uuid' and p.prosecdef;
-  if v_oid is null or v_definition not ilike '%auth.uid()%'
-    or v_definition not ilike '%learner_user_id%'
-    or v_definition not ilike '%submitted%' then
+  if v_oid is null or position('auth.uid' in lower(v_definition))=0
+    or position('learner_user_id' in lower(v_definition))=0
+    or position('submitted' in lower(v_definition))=0 then
     raise exception 'FAIL: completed test review RPC lacks learner ownership and submitted-session checks';
   end if;
   if has_function_privilege('anon',v_oid,'EXECUTE') then
