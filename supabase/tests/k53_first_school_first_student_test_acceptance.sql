@@ -199,10 +199,15 @@ select set_config('request.jwt.claim.sub','81000000-0000-4000-8000-000000000001'
 set local role authenticated;
 select set_config('request.jwt.claim.sub','81000000-0000-4000-8000-000000000001',true);
 set local role authenticated;
-select 1 / case when count(*)=1 then 1 else 0 end as owner_can_view_result
+select count(*)=1 as owner_can_view_result
 from public.test_submissions
-where learner_user_id='81000000-0000-4000-8000-000000000002';
+where learner_user_id='81000000-0000-4000-8000-000000000002' \gset
+\if :owner_can_view_result
 \echo PASS: school owner can view the first student result
+\else
+\echo FAIL: school owner cannot view the first student result
+\quit 3
+\endif
 reset role;
 
 
