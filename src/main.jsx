@@ -14,6 +14,7 @@ import TestTemplateManager from './TestTemplateManager';
 import SchoolBranding from './SchoolBranding';
 import SchoolDashboard from './SchoolDashboard';
 import InstructorWorkspace from './InstructorWorkspace';
+import { registerCurrentDevice, revokeCurrentDevice } from './deviceSession';
 
 const sections = [
   { id: 'overview', label: 'Overview', icon: LayoutDashboard },
@@ -201,7 +202,7 @@ function SchoolRegistration({ client, user }) {
 }
 
 function App() {
- const [session,setSession]=useState(null),[loading,setLoading]=useState(true),[schoolBranding,setSchoolBranding]=useState(null),[section,setSection]=useState('overview'),[stats,setStats]=useState({schools:0,learners:0,questions:0,versions:0}),[admin,setAdmin]=useState(false),[schoolAccess,setSchoolAccess]=useState(null),[workspaceResolved,setWorkspaceResolved]=useState(false),[schoolChoices,setSchoolChoices]=useState([]),[mobileOpen,setMobileOpen]=useState(false),[recovery,setRecovery]=useState(false),[error,setError]=useState(''),[inviteNotice,setInviteNotice]=useState('');
+ const [session,setSession]=useState(null),[loading,setLoading]=useState(true),[deviceReady,setDeviceReady]=useState(false),[schoolBranding,setSchoolBranding]=useState(null),[section,setSection]=useState('overview'),[stats,setStats]=useState({schools:0,learners:0,questions:0,versions:0}),[admin,setAdmin]=useState(false),[schoolAccess,setSchoolAccess]=useState(null),[workspaceResolved,setWorkspaceResolved]=useState(false),[schoolChoices,setSchoolChoices]=useState([]),[mobileOpen,setMobileOpen]=useState(false),[recovery,setRecovery]=useState(false),[error,setError]=useState(''),[inviteNotice,setInviteNotice]=useState('');
  useEffect(()=>{
    if(!supabase)return;
    const host=window.location.hostname.toLowerCase();
@@ -221,6 +222,18 @@ function App() {
    return ()=>subscription.unsubscribe();
  },[]);
  useEffect(()=>{
+  if(!session){setDeviceReady(false);return;}
+  let active=true;
+  setDeviceReady(false);
+  registerCurrentDevice(supabase).then(()=>{if(active)setDeviceReady(true)}).catch(async err=>{
+    if(!active)return;
+    setError('Secure device access could not be registered: '+(err.message||'Please sign in again.'));
+    await supabase.auth.signOut();
+    if(active){setSession(null);setDeviceReady(false);}
+  });
+  return ()=>{active=false};
+ },[session]);
+ useEffect(()=>{
    if(!session)return;
    const token=new URLSearchParams(window.location.search).get('invite');
    if(!token)return;
@@ -229,7 +242,7 @@ function App() {
    return ()=>{active=false};
  },[session]);
  useEffect(()=>{
-   if(!session){setWorkspaceResolved(false);return;}
+   if(!session || !deviceReady){setWorkspaceResolved(false);return;}
    let active=true;
    setWorkspaceResolved(false);
    (async()=>{
@@ -265,8 +278,8 @@ function App() {
      setWorkspaceResolved(true);
    })().catch(e=>{if(active){setError(e.message||'Unable to resolve workspace access.');setWorkspaceResolved(true);}});
    return ()=>{active=false};
- },[session]);
- async function signOut(){await supabase.auth.signOut()}
+ },[session,deviceReady]);
+ async function signOut(){try{await revokeCurrentDevice(supabase)}finally{await supabase.auth.signOut()}}
  if(!isSupabaseConfigured)return <div className="config-screen"><div className="brand-mark">E</div><h1>Connect your K53 workspace</h1><p>Add the Supabase project URL and publishable key as environment variables to run this app.</p><code>VITE_SUPABASE_URL</code><code>VITE_SUPABASE_PUBLISHABLE_KEY</code></div>;
  if(loading)return <div className="loading-screen"><div className="brand-mark">E</div><p>Loading your secure workspace…</p></div>;
  if(!session)return <>{new URLSearchParams(window.location.search).has('invite')&&<div className="notice">You have a school invitation. Create an account or sign in using the invited email address, then verify that email to accept it.</div>}<AuthScreen branding={schoolBranding}/></>;
