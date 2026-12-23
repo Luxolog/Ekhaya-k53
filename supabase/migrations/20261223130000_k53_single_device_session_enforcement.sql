@@ -67,7 +67,7 @@ revoke all on function public.k53_register_device_session(uuid) from public,anon
 grant execute on function public.k53_register_device_session(uuid) to authenticated;
 
 create or replace function public.k53_renew_device_session()
-returns boolean language plpgsql security definer set search_path='' as $
+returns boolean language plpgsql security definer set search_path='' as $$
 declare v_token text;
 begin
   if auth.uid() is null then return false; end if;
@@ -77,7 +77,7 @@ begin
   update private.k53_device_sessions set last_seen_at=now(),expires_at=now()+interval '30 days'
     where user_id=auth.uid() and device_token_hash=md5(v_token) and expires_at>now();
   return found;
-end; $;
+end; $$;
 revoke all on function public.k53_renew_device_session() from public,anon;
 grant execute on function public.k53_renew_device_session() to authenticated;
 
