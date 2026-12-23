@@ -2,21 +2,22 @@ import React,{useEffect,useState} from 'react';
 import {BookOpen,ClipboardCheck,Clock3,Plus,RefreshCw} from 'lucide-react';
 
 export default function SchoolTestBuilder({client,school}){
- const [versions,setVersions]=useState([]),[categories,setCategories]=useState([]),[questions,setQuestions]=useState([]),[tests,setTests]=useState([]),[learners,setLearners]=useState([]),[selectedLearners,setSelectedLearners]=useState([]);
+ const [versions,setVersions]=useState([]),[categories,setCategories]=useState([]),[questions,setQuestions]=useState([]),[tests,setTests]=useState([]),[learners,setLearners]=useState([]),[selectedLearners,setSelectedLearners]=useState([]),[centralTests,setCentralTests]=useState([]),[centralTestId,setCentralTestId]=useState(''),[centralLearnerId,setCentralLearnerId]=useState('');
  const [versionId,setVersionId]=useState(''),[categoryId,setCategoryId]=useState(''),[selected,setSelected]=useState([]);
  const [code,setCode]=useState('FIRST-TEST'),[title,setTitle]=useState('First school practice test'),[description,setDescription]=useState(''),[duration,setDuration]=useState(30),[passMark,setPassMark]=useState(80);
  const [busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');
  async function load(){
   setError('');
   try{
-   const [{data:v,error:ve},{data:c,error:ce},{data:t,error:te},{data:l,error:le}]=await Promise.all([
+   const [{data:v,error:ve},{data:c,error:ce},{data:t,error:te},{data:l,error:le},{data:ct,error:cte}]=await Promise.all([
     client.from('content_versions').select('id,title,status,version_code,notes').like('notes','School-scoped practice content; school_id='+school.id).order('created_at',{ascending:false}),
     client.from('content_categories').select('id,name').eq('is_active',true).order('name'),
     client.from('test_templates').select('id,code,title,status,duration_minutes,pass_mark_percent,content_versions(title),content_categories(name),test_template_questions(question_id)').eq('school_id',school.id).order('created_at',{ascending:false}),
-    client.from('school_memberships').select('user_id').eq('school_id',school.id).eq('role','learner').eq('status','active').order('created_at',{ascending:false})
+    client.from('school_memberships').select('user_id').eq('school_id',school.id).eq('role','learner').eq('status','active').order('created_at',{ascending:false}),
+    client.from('school_test_templates').select('test_template_id,test_templates(id,code,title,status,duration_minutes,pass_mark_percent)').eq('school_id',school.id)
    ]);
-   if(ve||ce||te||le)throw ve||ce||te||le;
-   setVersions(v||[]);setCategories(c||[]);setTests(t||[]);
+   if(ve||ce||te||le||cte)throw ve||ce||te||le||cte;
+   setVersions(v||[]);setCategories(c||[]);setTests(t||[]);setCentralTests((ct||[]).map(x=>x.test_templates).filter(x=>x&&x.school_id==null&&x.status==='published'));
    const learnerIds=(l||[]).map(m=>m.user_id);let profiles=[];if(learnerIds.length){const {data:p,error:pe}=await client.from('profiles').select('id,full_name').in('id',learnerIds);if(pe)throw pe;profiles=p||[];}const profileMap=new Map(profiles.map(p=>[p.id,p.full_name]));setLearners((l||[]).map(m=>({...m,full_name:profileMap.get(m.user_id)||null})));
    if(!versionId&&v?.length)setVersionId(v.find(x=>x.status==='published')?.id||v[0].id);
    if(!categoryId&&c?.length)setCategoryId(c[0].id);
@@ -39,6 +40,13 @@ export default function SchoolTestBuilder({client,school}){
    setNotice('School test saved as a draft. Publish it to assign it to this school’s learners.');setSelected([]);await load();
   }catch(e){setError(e.message||'Could not create this school test.')}
   finally{setBusy(false)}
+ }
+ async function assignCentralTest(e){
+  e.preventDefault();setBusy(true);setError('');setNotice('');
+  try{if(!centralTestId||!centralLearnerId)throw new Error('Choose a central test and learner.');
+   const {error}=await client.rpc('k53_school_assign_test_to_learner',{p_school_id:school.id,p_test_template_id:centralTestId,p_learner_user_id:centralLearnerId});if(error)throw error;
+   setNotice('Central Ekhaya test assigned to the selected learner.');setCentralLearnerId('');await load();
+  }catch(e){setError(e.message||'Could not assign central test.')}finally{setBusy(false)}
  }
  async function publish(id){
   setBusy(true);setError('');setNotice('');
@@ -64,6 +72,10 @@ export default function SchoolTestBuilder({client,school}){
    <div className="full-width"><div className="section-heading"><b>Select approved school questions</b><span className="tag">{selected.length}/70 selected</span></div><div className="question-picker">{questions.map(q=><label className="question-pick" key={q.id}><input type="checkbox" checked={selected.includes(q.id)} onChange={()=>toggle(q.id)} /><span><b>{q.question_code}</b><small>{q.prompt}</small></span></label>)}{!questions.length&&<p className="muted">No approved questions for this published version and category. Create and approve school questions first.</p>}</div></div>
    <div className="form-actions"><button className="primary" disabled={busy||!versionId||!categoryId||selected.length<1||selected.length>70}>{busy?'Saving…':'Create school test draft'}</button><button type="button" className="secondary" onClick={load}><RefreshCw size={14}/> Refresh</button></div>
   </form>
+  <section className="surface table-surface"><div className="section-heading"><div><p className="eyebrow">EKHAYA CENTRAL TESTS</p><h2>Tests assigned by platform owner</h2><p className="muted">Assign a published central test to learners in this school. Central question bank remains owned and managed by Ekhaya.</p></div><span className="tag">Shared content</span></div>
+   {centralTests.length===0?<p className="muted">No central tests have been assigned to this school yet.</p>:<form className="form-grid" onSubmit={assignCentralTest}><label>Central test<select required value={centralTestId} onChange={e=>setCentralTestId(e.target.value)}><option value="">Choose central test</option>{centralTests.map(t=><option key={t.id} value={t.id}>{t.title} · {t.code}</option>)}</select></label><label>Learner<select required value={centralLearnerId} onChange={e=>setCentralLearnerId(e.target.value)}><option value="">Choose learner</option>{learners.map(m=><option key={m.user_id} value={m.user_id}>{m.full_name||'Learner account'}</option>)}</select></label><div className="form-actions"><button className="primary" disabled={busy||!centralTestId||!centralLearnerId}>{busy?'Assigning…':'Assign central test to learner'}</button></div></form>}
+   {centralTests.length>0&&<div className="table-wrap"><table><thead><tr><th>Test</th><th>Duration</th><th>Pass mark</th><th>Status</th></tr></thead><tbody>{centralTests.map(t=><tr key={t.id}><td>{t.title}</td><td>{t.duration_minutes} min</td><td>{t.pass_mark_percent}%</td><td><span className="tag green">Published by Ekhaya</span></td></tr>)}</tbody></table></div>}
+  </section>
   <div className="section-heading"><h3>Assign tests to individual learners</h3><span className="tag">{selectedLearners.length} selected</span></div><p className="muted">Select active learners before publishing. Published school tests will only be visible to learners individually assigned here.</p><div className="question-picker">{learners.map(m=><label className="question-pick" key={m.user_id}><input type="checkbox" checked={selectedLearners.includes(m.user_id)} onChange={()=>setSelectedLearners(old=>old.includes(m.user_id)?old.filter(x=>x!==m.user_id):[...old,m.user_id])}/><span><b>{m.full_name||"Learner account"}</b><small>{m.user_id.slice(0,8)}…</small></span></label>)}{!learners.length&&<p className="muted">No active learners in this school yet.</p>}</div><div className="section-heading"><h3>School test library</h3><span className="tag">{tests.length} tests</span></div>
   {!tests.length?<p className="muted">No school test created yet.</p>:<div className="table-wrap"><table><thead><tr><th>Test</th><th>Questions</th><th>Time</th><th>Pass mark</th><th>Status</th><th>Action</th></tr></thead><tbody>{tests.map(t=><tr key={t.id}><td><b>{t.title}</b><small>{t.code}</small></td><td>{t.test_template_questions?.length||0}</td><td><span className="table-meta"><Clock3 size={13}/>{t.duration_minutes} min</span></td><td>{t.pass_mark_percent}%</td><td><span className={'tag '+(t.status==='published'?'green':'')}>{t.status}</span></td><td>{t.status==='draft'?<button className="mini-approve" disabled={busy||selectedLearners.length===0} onClick={()=>publish(t.id)}>Publish & assign</button>:<span className="muted">Assigned to school</span>}</td></tr>)}</tbody></table></div>}
   <p className="fine-print"><BookOpen size={14}/> Learners only see published tests assigned to their own school. The server validates school ownership and approved question keys.</p>
