@@ -35,41 +35,45 @@ begin
    select 1 from public.content_versions v
    where v.notes ~ '^School-scoped practice content; school_id=[0-9a-fA-F-]{36}
 
-drop policy if exists content_versions_read_published_or_admin on public.content_versions;
-create policy content_versions_read_published_or_admin on public.content_versions
-for select to authenticated using (
-  private.is_platform_admin()
-  or (status='published' and school_id is null)
-  or exists(select 1 from public.schools s where s.id=content_versions.school_id and private.can_manage_school(s.id))
-  or exists(
-    select 1 from public.school_test_learner_assignments a
-    join public.test_templates tt on tt.id=a.test_template_id
-    join public.schools s on s.id=a.school_id and s.status='active'
-    join public.school_memberships sm on sm.school_id=s.id and sm.user_id=a.learner_user_id
-      and sm.role='learner' and sm.status='active'
-    where a.learner_user_id=(select auth.uid())
-      and a.school_id=content_versions.school_id
-      and tt.content_version_id=content_versions.id and tt.status='published'
-  )
-);
+-- Canonical ownership must agree in both directions, including NULL labels.
+do $consistency$
+begin
+ if exists(
+   select 1 from public.questions q
+   join public.content_versions v on v.id=q.content_version_id
+   where q.school_id is distinct from v.school_id
+ ) then
+   raise exception 'Question/content-version school ownership mismatch (including missing owner); reconcile before migration';
+ end if;
 
-drop policy if exists school_content_versions_lifecycle_assignment_guard on public.content_versions;
-create policy school_content_versions_lifecycle_assignment_guard on public.content_versions
-as restrictive for select to authenticated using (
-  school_id is null
-  or private.is_platform_admin()
-  or exists(select 1 from public.schools s where s.id=content_versions.school_id and private.can_manage_school(s.id))
-  or exists(
-    select 1 from public.school_test_learner_assignments a
-    join public.test_templates tt on tt.id=a.test_template_id
-    join public.schools s on s.id=a.school_id and s.status='active'
-    join public.school_memberships sm on sm.school_id=s.id and sm.user_id=a.learner_user_id
-      and sm.role='learner' and sm.status='active'
-    where a.learner_user_id=(select auth.uid())
-      and a.school_id=content_versions.school_id
-      and tt.content_version_id=content_versions.id and tt.status='published'
-  )
-);
+ if exists(
+   select 1 from public.test_templates tt
+   join public.content_versions v on v.id=tt.content_version_id
+   where tt.school_id is distinct from v.school_id
+ ) then
+   raise exception 'Test-template/content-version school ownership mismatch; reconcile before migration';
+ end if;
+
+ if exists(
+   select 1 from public.school_test_learner_assignments a
+   join public.test_templates tt on tt.id=a.test_template_id
+   where a.school_id is distinct from tt.school_id
+ ) then
+   raise exception 'Learner assignment/test-template school ownership mismatch; reconcile before migration';
+ end if;
+
+ if exists(
+   select 1 from public.school_test_learner_assignments a
+   where not exists(
+     select 1 from public.school_memberships sm
+     where sm.school_id=a.school_id and sm.user_id=a.learner_user_id
+       and sm.role='learner'
+   )
+ ) then
+   raise exception 'Learner assignment has no matching school learner membership; reconcile before migration';
+ end if;
+end;
+$consistency$;
 
 -- Remove notes-derived shared/private classification from related tables too.
 drop policy if exists questions_read_published_or_admin on public.questions;
@@ -538,6 +542,19 @@ $marker_consistency$;
 update public.content_versions
 set school_id=(substring(notes from 'school_id=([0-9a-fA-F-]{36})'))::uuid
 where notes ~ '^School-scoped practice content; school_id=[0-9a-fA-F-]{36}
+
+-- Ensure canonical owner and question-level tenant labels agree.
+do $consistency$
+begin
+ if exists(
+   select 1 from public.questions q
+   join public.content_versions v on v.id=q.content_version_id
+   where q.school_id is not null and v.school_id is distinct from q.school_id
+ ) then
+   raise exception 'Question/content-version school ownership mismatch; reconcile before migration';
+ end if;
+end;
+$consistency$;
 
 drop policy if exists content_versions_read_published_or_admin on public.content_versions;
 create policy content_versions_read_published_or_admin on public.content_versions
@@ -1032,42 +1049,15 @@ commit;
 
   and school_id is null;
 
--- Canonical ownership must agree in both directions, including NULL labels.
+-- Ensure canonical owner and question-level tenant labels agree.
 do $consistency$
 begin
  if exists(
    select 1 from public.questions q
    join public.content_versions v on v.id=q.content_version_id
-   where q.school_id is distinct from v.school_id
+   where q.school_id is not null and v.school_id is distinct from q.school_id
  ) then
-   raise exception 'Question/content-version school ownership mismatch (including missing owner); reconcile before migration';
- end if;
-
- if exists(
-   select 1 from public.test_templates tt
-   join public.content_versions v on v.id=tt.content_version_id
-   where tt.school_id is distinct from v.school_id
- ) then
-   raise exception 'Test-template/content-version school ownership mismatch; reconcile before migration';
- end if;
-
- if exists(
-   select 1 from public.school_test_learner_assignments a
-   join public.test_templates tt on tt.id=a.test_template_id
-   where a.school_id is distinct from tt.school_id
- ) then
-   raise exception 'Learner assignment/test-template school ownership mismatch; reconcile before migration';
- end if;
-
- if exists(
-   select 1 from public.school_test_learner_assignments a
-   where not exists(
-     select 1 from public.school_memberships sm
-     where sm.school_id=a.school_id and sm.user_id=a.learner_user_id
-       and sm.role='learner'
-   )
- ) then
-   raise exception 'Learner assignment has no matching school learner membership; reconcile before migration';
+   raise exception 'Question/content-version school ownership mismatch; reconcile before migration';
  end if;
 end;
 $consistency$;
