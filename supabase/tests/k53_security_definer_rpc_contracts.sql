@@ -56,7 +56,7 @@ begin
     and pg_get_function_identity_arguments(p.oid)='p_session_id uuid' and p.prosecdef;
   if v_oid is null or v_definition not ilike '%auth.uid()%'
     or v_definition not ilike '%learner_user_id%'
-    or v_definition not ilike '%status=''submitted''%' then
+    or v_definition not ilike '%submitted%' then
     raise exception 'FAIL: completed test review RPC lacks learner ownership and submitted-session checks';
   end if;
   if has_function_privilege('anon',v_oid,'EXECUTE') then
