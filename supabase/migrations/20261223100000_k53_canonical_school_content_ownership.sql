@@ -5,27 +5,7 @@ begin;
 alter table public.content_versions
   add column if not exists school_id uuid references public.schools(id) on delete cascade;
 
-do $backfill$
-begin
-  if exists (
-    select 1 from public.content_versions
-    where notes like 'School-scoped practice content; school_id=%'
-      and notes !~ '^School-scoped practice content; school_id=[0-9a-fA-F-]{36}$'
-  ) then
-    raise exception 'Malformed school-content ownership marker found in content_versions.notes; reconcile manually before migration';
-  end if;
-  if exists (
-    select 1 from public.content_versions v
-    where v.notes ~ '^School-scoped practice content; school_id=[0-9a-fA-F-]{36}$'
-      and not exists (
-        select 1 from public.schools s
-        where s.id=(substring(v.notes from 'school_id=([0-9a-fA-F-]{36})'))::uuid
-      )
-  ) then
-    raise exception 'Orphaned school-content ownership marker found; reconcile manually before migration';
-  end if;
-end;
-$backfill$;
+
 
 -- Fail closed on malformed or orphaned legacy school ownership labels.
 do $ownership_preflight$
@@ -406,19 +386,8 @@ for each row execute function private.k53_set_session_school_from_template();
 
 -- School test-template reads must enforce current learner assignment and active school.
 -- Restrictive RLS composes with older permissive policies using AND.
-drop policy if exists school_template_lifecycle_assignment_guard on public.test_templates;
-create policy school_template_lifecycle_assignment_guard on public.test_templates
-as restrictive for select to authenticated using (
- school_id is null
- or private.is_platform_admin()
- or private.can_manage_school(school_id)
- or exists(select 1 from public.school_test_learner_assignments a
-   join public.schools s on s.id=a.school_id and s.status='active'
-   join public.school_memberships sm on sm.school_id=s.id and sm.user_id=a.learner_user_id
-     and sm.role='learner' and sm.status='active'
-   where a.learner_user_id=(select auth.uid()) and a.school_id=test_templates.school_id
-     and a.test_template_id=test_templates.id)
-);
+-- Template assignment lifecycle guard is defined once above.
+
 
 
 -- Duplicate reassertion block removed; original secured RPCs and session trigger remain above.
