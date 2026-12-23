@@ -1,4 +1,7 @@
 const STORAGE_KEY = 'k53_device_session_token';
+// Supabase installs this wrapper as global.fetch. Capture the native fetch first
+// so the wrapper does not recursively call itself at request time.
+const nativeFetch = globalThis.fetch.bind(globalThis);
 const CHANNEL_NAME = 'ekhaya-k53-device-session';
 let heartbeatTimer = null;
 let leaseChannel = null;
@@ -67,5 +70,5 @@ export async function revokeCurrentDevice(client) {
 export function deviceSessionFetch(input, init = {}) {
   const headers = new Headers(init.headers || (input instanceof Request ? input.headers : undefined));
   setLeaseHeader(headers);
-  return fetch(input, { ...init, headers });
+  return nativeFetch(input, { ...init, headers });
 }
