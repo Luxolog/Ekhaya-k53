@@ -37,6 +37,7 @@ declare t text;
 begin
  foreach t in array array[
    'profiles','schools','school_memberships','school_test_learner_assignments',
+   'school_test_templates','school_instructor_learners','school_study_settings',
    'test_templates','test_template_questions','questions','question_options',
    'question_media','content_versions','content_categories',
    'learner_entitlements','test_sessions','test_answers','test_submissions',
