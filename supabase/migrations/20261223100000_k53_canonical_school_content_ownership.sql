@@ -186,6 +186,9 @@ begin
  end if;
  select * into v_inv from public.school_invitations where token_hash=p_token_hash for update;
  if not found then return jsonb_build_object('accepted',false,'status',404,'message','Invitation not found or already used.'); end if;
+ if lower(trim(v_inv.email))<>v_email then
+  return jsonb_build_object('accepted',false,'status',403,'message','This invitation was sent to a different email address.');
+ end if;
  if v_inv.status<>'pending' then return jsonb_build_object('accepted',false,'status',409,'message','This invitation is no longer active.'); end if;
  if v_inv.expires_at<=now() then
   update public.school_invitations set status='expired' where id=v_inv.id;
