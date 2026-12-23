@@ -43,3 +43,14 @@ This is an improvement over the earlier migrations whose RLS decisions depended 
 ## Decision
 
 This source review identifies concrete preflight checks to add before a reviewed reconciliation bundle. It does not establish live readiness. Live schema/policy/grant drift, historical migration source recovery, Auth/email invitation acceptance, reliable K53 question content and staging pilot validation remain separate gates. No live change was made.
+
+## Branch follow-up and read-only live snapshot
+
+A follow-up branch edit in commit `77f3d942fd2338d804460b5ba2604eae8d8d197f` adds abort-on-conflict checks for legacy marker vs canonical owner and expands ownership consistency to NULL mismatches, template/version links, assignment/template links, and assignment learner membership.
+
+Read-only live Supabase snapshot on 2026-12-23 confirms:
+- `content_versions.school_id` is not present yet in live; live ownership is still represented by legacy `notes` markers.
+- `school_test_learner_assignments` is absent live, so assignment consistency cannot be queried against live until the reviewed schema reconciliation is staged.
+- Current live rows show 0 question-to-marker and 0 template-to-marker mismatches under the legacy marker convention. This is a limited snapshot; it does not validate branch-only canonical columns, assignment schema, future migration execution, RLS, or live Auth.
+
+The new branch commit's CI was not yet visible at the time of this report update. Do not treat source edits or this read-only count as migration acceptance.
