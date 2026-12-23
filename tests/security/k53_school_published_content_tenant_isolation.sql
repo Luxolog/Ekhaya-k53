@@ -58,7 +58,7 @@ begin
  or exists(select 1 from public.questions where id='40000000-0000-4000-8000-000000000002')
  or (select count(*) from public.question_options where question_id in ('40000000-0000-4000-8000-000000000001','40000000-0000-4000-8000-000000000002'))<>2
  or (select count(*) from public.test_templates where id in ('60000000-0000-4000-8000-000000000001','60000000-0000-4000-8000-000000000002'))<>1
- then raise exception 'TENANT RLS FAIL: School A learner sees cross-school content or cannot see assigned content'; end if;
+ then raise exception 'TENANT RLS FAIL A: versions %, own %, cross question %, options %, templates %', (select count(*) from public.content_versions where id in ('30000000-0000-4000-8000-000000000001','30000000-0000-4000-8000-000000000002')), exists(select 1 from public.content_versions where id='30000000-0000-4000-8000-000000000001'), exists(select 1 from public.questions where id='40000000-0000-4000-8000-000000000002'), (select count(*) from public.question_options where question_id in ('40000000-0000-4000-8000-000000000001','40000000-0000-4000-8000-000000000002')), (select count(*) from public.test_templates where id in ('60000000-0000-4000-8000-000000000001','60000000-0000-4000-8000-000000000002')); end if;
 
  -- School B learner: own assigned content only.
  perform set_config('request.jwt.claim.sub',v_b::text,true);
@@ -69,7 +69,7 @@ begin
  or exists(select 1 from public.questions where id='40000000-0000-4000-8000-000000000001')
  or (select count(*) from public.question_options where question_id in ('40000000-0000-4000-8000-000000000001','40000000-0000-4000-8000-000000000002'))<>2
  or (select count(*) from public.test_templates where id in ('60000000-0000-4000-8000-000000000001','60000000-0000-4000-8000-000000000002'))<>1
- then raise exception 'TENANT RLS FAIL: School B learner sees cross-school content or cannot see assigned content'; end if;
+ then raise exception 'TENANT RLS FAIL B: versions %, own %, cross question %, options %, templates %', (select count(*) from public.content_versions where id in ('30000000-0000-4000-8000-000000000001','30000000-0000-4000-8000-000000000002')), exists(select 1 from public.content_versions where id='30000000-0000-4000-8000-000000000002'), exists(select 1 from public.questions where id='40000000-0000-4000-8000-000000000001'), (select count(*) from public.question_options where question_id in ('40000000-0000-4000-8000-000000000001','40000000-0000-4000-8000-000000000002')), (select count(*) from public.test_templates where id in ('60000000-0000-4000-8000-000000000001','60000000-0000-4000-8000-000000000002')); end if;
 
  -- Active but unassigned School A learner must not read private published content.
  perform set_config('request.jwt.claim.sub',v_unassigned::text,true);
