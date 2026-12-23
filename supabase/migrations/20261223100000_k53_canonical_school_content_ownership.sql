@@ -81,8 +81,7 @@ as restrictive for select to authenticated using (
   )
 );
 
--- School-scoped K53 authoring primitives. Apply only after review on the dedicated project.
-begin;
+-- Reassert school-authoring RPCs with canonical ownership checks.
 
 -- Schools need a private draft version namespace; central published versions remain untouched.
 create or replace function public.k53_school_create_content_version(
@@ -226,8 +225,5 @@ drop trigger if exists k53_session_school_from_template on public.test_sessions;
 create trigger k53_session_school_from_template
 before insert on public.test_sessions
 for each row execute function private.k53_set_session_school_from_template();
-
-
-commit;
 
 commit;
