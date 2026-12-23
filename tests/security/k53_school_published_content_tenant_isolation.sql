@@ -47,7 +47,7 @@ insert into private.k53_device_sessions(user_id,device_token_hash,created_at,las
 select id,md5('ci-only-device-token-00000000000000000000000000000000'),now(),now(),now()+interval '1 day'
 from auth.users on conflict(user_id) do update set device_token_hash=excluded.device_token_hash,
   created_at=excluded.created_at,last_seen_at=excluded.last_seen_at,expires_at=excluded.expires_at;
-select set_config('request.headers','{\"x-k53-device-session\":\"ci-only-device-token-00000000000000000000000000000000\"}',true);
+select set_config('request.headers','{"x-k53-device-session":"ci-only-device-token-00000000000000000000000000000000"}',true);
 
 set local role authenticated;
 do $$
