@@ -82,14 +82,15 @@ begin
     raise exception 'FAIL: completed test review RPC is executable by PUBLIC';
   end if;
 
+  -- The exposed submit wrapper requires a valid device lease and delegates
+  -- to the protected implementation, which enforces learner ownership and row locking.
   select p.oid, pg_get_functiondef(p.oid) into v_oid,v_definition
   from pg_proc p join pg_namespace n on n.oid=p.pronamespace
   where n.nspname='public' and p.proname='k53_submit_test'
     and pg_get_function_identity_arguments(p.oid)='p_session_id uuid, p_answers jsonb' and p.prosecdef;
-  if v_oid is null or v_definition not ilike '%auth.uid()%'
-    or v_definition not ilike '%learner_user_id%'
-    or v_definition not ilike '%for update%' then
-    raise exception 'FAIL: submit RPC lacks authenticated learner ownership/locking checks';
+  if v_oid is null or position('k53_current_device_session_valid' in lower(v_definition))=0
+    or position('k53_submit_test_unchecked' in lower(v_definition))=0 then
+    raise exception 'FAIL: exposed submit RPC lacks device guard or protected implementation call';
   end if;
   if has_function_privilege('anon',v_oid,'EXECUTE') then
     raise exception 'FAIL: submit RPC is executable by anon';
@@ -101,6 +102,27 @@ begin
   ) into v_public_execute;
   if v_public_execute then
     raise exception 'FAIL: submit RPC is executable by PUBLIC';
+  end if;
+
+  select p.oid, pg_get_functiondef(p.oid) into v_oid,v_definition
+  from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+  where n.nspname='public' and p.proname='k53_submit_test_unchecked'
+    and pg_get_function_identity_arguments(p.oid)='p_session_id uuid, p_answers jsonb' and p.prosecdef;
+  if v_oid is null or v_definition not ilike '%auth.uid()%'
+    or v_definition not ilike '%learner_user_id%'
+    or v_definition not ilike '%for update%' then
+    raise exception 'FAIL: protected submit implementation lacks authenticated learner ownership/locking checks';
+  end if;
+  if has_function_privilege('anon',v_oid,'EXECUTE') then
+    raise exception 'FAIL: protected submit implementation is executable by anon';
+  end if;
+  select exists (
+    select 1 from pg_proc p,
+      lateral aclexplode(coalesce(p.proacl, acldefault('f',p.proowner))) a
+    where p.oid=v_oid and a.grantee=0 and a.privilege_type='EXECUTE'
+  ) into v_public_execute;
+  if v_public_execute then
+    raise exception 'FAIL: protected submit implementation is executable by PUBLIC';
   end if;
 
   raise notice 'PASS: exposed SECURITY DEFINER admin, review and submit RPC authorization contracts';
