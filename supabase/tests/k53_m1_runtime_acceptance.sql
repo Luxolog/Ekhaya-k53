@@ -9,6 +9,14 @@ values
  ('12000000-0000-4000-8000-000000000003','m1-school-b-learner@example.invalid','{"full_name":"Synthetic School B Learner"}'::jsonb),
  ('12000000-0000-4000-8000-000000000004','m1-instructor@example.invalid','{"full_name":"Synthetic Instructor"}'::jsonb);
 
+-- Device-session enforcement is part of the current contract; provision a
+-- disposable synthetic lease and attach its token to this SQL request.
+insert into private.k53_device_sessions(user_id,device_token_hash,created_at,last_seen_at,expires_at)
+values ('12000000-0000-4000-8000-000000000001',md5('ci-only-device-token-00000000000000000000000000000000'),now(),now(),now()+interval '1 day')
+on conflict(user_id) do update set device_token_hash=excluded.device_token_hash,
+  created_at=excluded.created_at,last_seen_at=excluded.last_seen_at,expires_at=excluded.expires_at;
+select set_config('request.headers','{"x-k53-device-session":"ci-only-device-token-00000000000000000000000000000000"}',true);
+
 insert into public.content_categories(id,code,name)
 values ('21000000-0000-4000-8000-000000000001','M1-SYNTH','Synthetic M1 Category');
 
