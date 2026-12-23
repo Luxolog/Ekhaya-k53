@@ -13,7 +13,7 @@ export default function TestPaperImport({ client, categories, versions, onImport
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
-  const [sourceText, setSourceText] = useState('');
+  const [sourceText, setSourceText] = useState('');\n  const [aiPrompt, setAiPrompt] = useState('Extract every question faithfully, preserve wording and options, flag unclear text, and do not guess correct answers.');
 
   async function extract(selected) {
     setFile(selected || null); setRows([]); setImportBatchCode(''); setError(''); setMessage('');
@@ -31,14 +31,14 @@ export default function TestPaperImport({ client, categories, versions, onImport
           const reader = new FileReader(); reader.onload = () => resolve(String(reader.result || ''));
           reader.onerror = () => reject(new Error('Could not read this PDF.')); reader.readAsDataURL(selected);
         });
-        body = { file_name: selected.name, mime_type: 'application/pdf', file_base64: String(dataUrl).split(',')[1] || '', category: categories.find(c => c.id === categoryId)?.name || 'K53' };
+        body = { file_name: selected.name, mime_type: 'application/pdf', file_base64: String(dataUrl).split(',')[1] || '', category: categories.find(c => c.id === categoryId)?.name || 'K53', regeneration_prompt: aiPrompt.trim() };
       } else {
         const arrayBuffer = await selected.arrayBuffer();
         const result = await mammoth.extractRawText({ arrayBuffer });
         const text = String(result.value || '').trim();
         if (text.length < 80) throw new Error('Could not extract enough text from this DOCX. Check that it contains readable text.');
         if (text.length > 90000) throw new Error('DOCX text exceeds the 90,000-character limit. Split the paper and upload it in parts.');
-        body = { file_name: selected.name, mime_type: 'text/plain', source_text: text, category: categories.find(c => c.id === categoryId)?.name || 'K53' };
+        body = { file_name: selected.name, mime_type: 'text/plain', source_text: text, category: categories.find(c => c.id === categoryId)?.name || 'K53', regeneration_prompt: aiPrompt.trim() };
       }
       const { data, error: invokeError } = await client.functions.invoke('k53-ai-import-test', { body });
       if (invokeError) throw invokeError;
@@ -93,16 +93,16 @@ export default function TestPaperImport({ client, categories, versions, onImport
       <label>Content version<select value={versionId} onChange={e => setVersionId(e.target.value)}><option value="">Choose draft version</option>{versions.filter(v => ['draft','review'].includes(v.status)).map(v => <option key={v.id} value={v.id}>{v.title}</option>)}</select></label>
       <label>Question category<select value={categoryId} onChange={e => setCategoryId(e.target.value)}><option value="">Choose category</option>{categories.filter(c => c.is_active).map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
     </div>
-    <label className="csv-file-picker"><UploadCloud size={18}/> Choose source test paper<input type="file" accept="application/pdf,.pdf,.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" onChange={e => extract(e.target.files?.[0])}/></label>
+    <label>Prompt OpenAI to regenerate / extract your test<textarea rows="3" value={aiPrompt} onChange={e=>setAiPrompt(e.target.value)} placeholder="Tell OpenAI how to preserve, restructure or regenerate this test."/></label><label className="csv-file-picker"><UploadCloud size={18}/> Upload document / Test<input type="file" accept="application/pdf,.pdf,.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" onChange={e => extract(e.target.files?.[0])}/></label>
     {file && <p className="muted">Selected: {file.name}</p>}
-    {busy && <div className="notice">OpenAI is extracting question text and options. PDF diagrams are inspected; DOCX images may need to be added manually per question after review…</div>}
+    {busy && <div className="notice">OpenAI is extracting question text and options. PDF diagrams are inspected. Review extracted questions below; upload an image for each question from its image control before approval.</div>}
     {error && <div className="notice error">{error}</div>}
     {message && <div className="notice success">{message}</div>}
     {rows.length > 0 && <><div className="section-heading"><h3>{title}</h3><span className="tag">{rows.filter(q => q.selected).length} selected / {rows.length}</span></div>
       {rows.map(q => <article className="surface" key={q.id} style={{ marginBottom: 12, padding: 16 }}>
         <div className="section-heading"><label className="correct-choice"><input type="checkbox" checked={q.selected} onChange={e => change(q.id, 'selected', e.target.checked)}/> Question {q.question_number}</label><span className={'tag ' + (q.answer_key_confidence === 'high' ? 'green' : 'amber')}>{q.answer_key_confidence} · PDF page {q.source_page || '?'}</span></div>
         <label>Question<textarea rows="3" value={q.prompt} onChange={e => change(q.id, 'prompt', e.target.value)}/></label>
-        {q.image_description && <p className="muted"><ImagePlus size={14}/> Illustration detected: {q.image_description}. After saving, open Images on this question to upload your own picture.</p>}
+        {q.image_description && <p className="muted"><ImagePlus size={14}/> Image/diagram detected: {q.image_description}</p>}<label className="csv-file-picker"><ImagePlus size={16}/> Question image (attach after saving this draft)<input type="file" accept="image/jpeg,image/png,image/webp" disabled/><small>Save this question first, then use Question bank → Images to attach and size the image.</small></label>
         <div className="author-options">{q.options.map(o => <div className="author-option" key={o.option_key}><span className="option-key">{o.option_key}</span><input value={o.option_text} onChange={e => changeOption(q.id, o.option_key, e.target.value)}/></div>)}</div>
         <label>Explanation<textarea rows="2" value={q.explanation || ''} onChange={e => change(q.id, 'explanation', e.target.value)} placeholder="Add an explanation if the source does not provide one."/></label>
         {q.review_flags?.length > 0 && <div className="notice error"><b>Review required</b>{q.review_flags.map((flag, i) => <div key={i}>{flag}</div>)}</div>}
