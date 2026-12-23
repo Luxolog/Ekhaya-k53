@@ -131,7 +131,7 @@ update public.schools set status='active'
 where id='82000000-0000-4000-8000-000000000001';
 
 -- Lifecycle regression: inactive learner membership also blocks generic RPC and content read.
-update public.school_memberships set status='inactive'
+update public.school_memberships set status='removed'
 where school_id='82000000-0000-4000-8000-000000000001'
   and user_id='81000000-0000-4000-8000-000000000002' and role='learner';
 set local role authenticated;
@@ -144,7 +144,7 @@ begin
    if sqlerrm not ilike '%active learner membership%' then raise; end if;
    v_denied:=true;
  end;
- if not v_denied then raise exception 'FAIL: generic RPC allowed test start after learner membership deactivation'; end if;
+ if not v_denied then raise exception 'FAIL: generic RPC allowed test start after learner membership removal'; end if;
  select count(*) into v_visible from public.test_templates
  where id='88000000-0000-4000-8000-000000000001';
  if v_visible<>0 then raise exception 'FAIL: learner can read assigned school test after membership deactivation'; end if;
