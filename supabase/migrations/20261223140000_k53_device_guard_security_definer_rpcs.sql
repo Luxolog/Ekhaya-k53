@@ -4,7 +4,7 @@ begin;
 -- replay paths may omit this function, so keep this migration self-contained.
 create or replace function public.k53_get_test_review(p_session_id uuid)
 returns jsonb language plpgsql security definer set search_path=''
-as $
+as $$
 declare v_user_id uuid:=auth.uid(); v_result jsonb;
 begin
  if v_user_id is null then raise exception 'Authentication required' using errcode='28000'; end if;
@@ -27,7 +27,7 @@ begin
  where ta.session_id=p_session_id;
  return v_result;
 end;
-$;
+$$;
 
 -- SECURITY DEFINER RPCs bypass table RLS. Keep their original scoring/session
 -- logic under private names, but make the exposed authenticated entry points
@@ -73,27 +73,27 @@ grant execute on function public.k53_get_test_review(uuid) to authenticated;
 
 create or replace function public.k53_get_immediate_answer_feedback(p_session_id uuid,p_question_id uuid)
 returns jsonb language plpgsql security definer set search_path=''
-as $
+as $$
 begin
   if not private.k53_current_device_session_valid() then
     raise exception 'This device session is no longer authorized. Sign in again on this device.' using errcode='28000';
   end if;
   return public.k53_get_immediate_answer_feedback_unchecked(p_session_id,p_question_id);
 end;
-$;
+$$;
 revoke all on function public.k53_get_immediate_answer_feedback(uuid,uuid) from public,anon;
 grant execute on function public.k53_get_immediate_answer_feedback(uuid,uuid) to authenticated;
 
 
 create or replace function public.k53_get_test_review(p_session_id uuid)
 returns jsonb language plpgsql security definer set search_path=''
-as $
+as $$
 begin
   if not private.k53_current_device_session_valid() then
     raise exception 'This device session is no longer authorized. Sign in again on this device.' using errcode='28000';
   end if;
   return public.k53_get_test_review_unchecked(p_session_id);
 end;
-$;
+$$;
 
 commit;
