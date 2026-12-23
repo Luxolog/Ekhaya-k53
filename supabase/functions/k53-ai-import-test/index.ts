@@ -35,12 +35,11 @@ Deno.serve(async (req: Request) => {
   const fileName = String(body.file_name || "test.pdf").slice(0, 180);
   const mime = String(body.mime_type || "");
   const base64 = String(body.file_base64 || "");
-  if (mime !== "application/pdf" || !fileName.toLowerCase().endsWith(".pdf")) {
-    return respond(req, 400, { error: "For this first import release, upload a PDF. Word documents can be saved as PDF before upload." });
-  }
-  if (!base64 || base64.length > 22_000_000 || !/^[A-Za-z0-9+/=]+$/.test(base64)) {
-    return respond(req, 400, { error: "PDF is empty or too large. Maximum upload size is 15 MB." });
-  }
+  const sourceText = String(body.source_text || "").trim();
+  const isPdf = mime === "application/pdf" && fileName.toLowerCase().endsWith(".pdf");
+  const isText = mime === "text/plain" && sourceText.length >= 80 && sourceText.length <= 90000;
+  if (!isPdf && !isText) return respond(req, 400, { error: "Upload a PDF or provide extracted DOCX text. Maximum PDF size 15 MB; DOCX text maximum 90,000 characters." });
+  if (isPdf && (!base64 || base64.length > 22_000_000 || !/^[A-Za-z0-9+/=]+$/.test(base64))) return respond(req, 400, { error: "PDF is empty or too large. Maximum upload size is 15 MB." });
 
   const schema = {
     type: "object", additionalProperties: false, required: ["document_title", "questions"],
