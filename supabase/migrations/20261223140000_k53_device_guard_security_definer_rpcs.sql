@@ -35,10 +35,12 @@ $;
 alter function public.k53_start_test_session(uuid) rename to k53_start_test_session_unchecked;
 alter function public.k53_submit_test(uuid,jsonb) rename to k53_submit_test_unchecked;
 alter function public.k53_get_test_review(uuid) rename to k53_get_test_review_unchecked;
+alter function public.k53_get_immediate_answer_feedback(uuid,uuid) rename to k53_get_immediate_answer_feedback_unchecked;
 
 revoke all on function public.k53_start_test_session_unchecked(uuid) from public, anon, authenticated;
 revoke all on function public.k53_submit_test_unchecked(uuid,jsonb) from public, anon, authenticated;
 revoke all on function public.k53_get_test_review_unchecked(uuid) from public, anon, authenticated;
+revoke all on function public.k53_get_immediate_answer_feedback_unchecked(uuid,uuid) from public, anon, authenticated;
 
 create or replace function public.k53_start_test_session(p_test_template_id uuid)
 returns uuid language plpgsql security definer set search_path=''
@@ -68,6 +70,19 @@ revoke all on function public.k53_submit_test(uuid,jsonb) from public,anon;
 grant execute on function public.k53_start_test_session(uuid) to authenticated;
 grant execute on function public.k53_submit_test(uuid,jsonb) to authenticated;
 grant execute on function public.k53_get_test_review(uuid) to authenticated;
+
+create or replace function public.k53_get_immediate_answer_feedback(p_session_id uuid,p_question_id uuid)
+returns jsonb language plpgsql security definer set search_path=''
+as $
+begin
+  if not private.k53_current_device_session_valid() then
+    raise exception 'This device session is no longer authorized. Sign in again on this device.' using errcode='28000';
+  end if;
+  return public.k53_get_immediate_answer_feedback_unchecked(p_session_id,p_question_id);
+end;
+$;
+revoke all on function public.k53_get_immediate_answer_feedback(uuid,uuid) from public,anon;
+grant execute on function public.k53_get_immediate_answer_feedback(uuid,uuid) to authenticated;
 
 
 create or replace function public.k53_get_test_review(p_session_id uuid)
