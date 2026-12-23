@@ -49,7 +49,7 @@ const anonKey = anonSigningInput + "." + anonSignature;
 // JWT, policy or embedded school-relationship failures directly.
 const membershipProbe = await fetch(
   postgrestUrl + "/school_memberships?select=id,school_id,role,status,schools(id,name,slug,status,branding)&user_id=eq." + learnerId + "&status=eq.active",
-  { headers: { apikey: anonKey, authorization: "Bearer " + accessToken, "accept-profile": "public" } }
+  { headers: { apikey: anonKey, authorization: "Bearer " + accessToken, "x-k53-device-session": "ci-only-device-token-00000000000000000000000000000000", "accept-profile": "public" } }
 );
 const membershipProbeText = await membershipProbe.text();
 console.log("PostgREST learner membership probe:", membershipProbe.status, membershipProbeText);
@@ -65,6 +65,7 @@ const concurrentStart = () => fetch(postgrestUrl + "/rpc/k53_start_or_resume_sch
   headers: {
     apikey: anonKey,
     authorization: "Bearer " + accessToken,
+    "x-k53-device-session": "ci-only-device-token-00000000000000000000000000000000",
     "content-type": "application/json",
     "accept-profile": "public",
     "content-profile": "public"
@@ -91,7 +92,7 @@ console.log("PASS: two concurrent start/resume requests returned one session:", 
 const corsHeaders = {
   "access-control-allow-origin": "*",
   "access-control-allow-methods": "GET,HEAD,POST,PATCH,DELETE,OPTIONS",
-  "access-control-allow-headers": "apikey,authorization,content-type,x-client-info,prefer,accept,accept-profile,content-profile,range",
+  "access-control-allow-headers": "apikey,authorization,content-type,x-client-info,prefer,accept,accept-profile,content-profile,range,x-k53-device-session",
   "access-control-expose-headers": "content-range,preference-applied"
 };
 
