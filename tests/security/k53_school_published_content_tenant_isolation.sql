@@ -50,7 +50,7 @@ from auth.users on conflict(user_id) do update set device_token_hash=excluded.de
 select set_config('request.headers','{\"x-k53-device-session\":\"ci-only-device-token-00000000000000000000000000000000\"}',true);
 
 set local role authenticated;
-do $
+do $$
 declare
  v_a uuid := '11000000-0000-4000-8000-000000000004';
  v_b uuid := '11000000-0000-4000-8000-000000000008';
