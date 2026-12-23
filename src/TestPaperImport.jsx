@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState } from 'react';\nimport mammoth from 'mammoth';
 import { ImagePlus, UploadCloud, X } from 'lucide-react';
 
 export default function TestPaperImport({ client, categories, versions, onImported, onClose }) {
@@ -11,7 +11,7 @@ export default function TestPaperImport({ client, categories, versions, onImport
   const [busy, setBusy] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
-  const [message, setMessage] = useState('');
+  const [message, setMessage] = useState('');\n  const [sourceText, setSourceText] = useState('');
 
   async function extract(selected) {
     setFile(selected || null); setRows([]); setImportBatchCode(''); setError(''); setMessage('');
@@ -76,15 +76,15 @@ export default function TestPaperImport({ client, categories, versions, onImport
   }
 
   return <section className="surface csv-import-panel">
-    <div className="section-heading"><div><p className="eyebrow">OPENAI TEST PAPER IMPORT</p><h2>Upload a K53 test paper</h2><p className="muted">OpenAI reads the PDF and extracts question wording, answer options and source references. It does not determine or import correct answers.</p></div><button className="secondary" type="button" onClick={onClose}><X size={15}/> Close</button></div>
-    <div className="csv-format-note"><b>Import rules</b><small>PDF only · Maximum 15 MB · up to 200 questions · imported answer keys remain blank · all questions stay drafts until independently reviewed and approved.</small></div>
+    <div className="section-heading"><div><p className="eyebrow">OPENAI TEST PAPER IMPORT</p><h2>Upload a K53 test paper</h2><p className="muted">Upload a PDF or DOCX. OpenAI extracts question wording, answer options and source references; DOCX text is extracted in your browser first. It does not determine or import correct answers.</p></div><button className="secondary" type="button" onClick={onClose}><X size={15}/> Close</button></div>
+    <div className="csv-format-note"><b>Import rules</b><small>PDF or DOCX · Maximum 15 MB · up to 200 questions · imported answer keys remain blank · all questions stay drafts until independently reviewed and approved.</small></div>
     <div className="form-grid">
       <label>Content version<select value={versionId} onChange={e => setVersionId(e.target.value)}><option value="">Choose draft version</option>{versions.filter(v => ['draft','review'].includes(v.status)).map(v => <option key={v.id} value={v.id}>{v.title}</option>)}</select></label>
       <label>Question category<select value={categoryId} onChange={e => setCategoryId(e.target.value)}><option value="">Choose category</option>{categories.filter(c => c.is_active).map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
     </div>
-    <label className="csv-file-picker"><UploadCloud size={18}/> Choose test paper PDF<input type="file" accept="application/pdf,.pdf" onChange={e => extract(e.target.files?.[0])}/></label>
+    <label className="csv-file-picker"><UploadCloud size={18}/> Choose source test paper<input type="file" accept="application/pdf,.pdf,.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" onChange={e => extract(e.target.files?.[0])}/></label>
     {file && <p className="muted">Selected: {file.name}</p>}
-    {busy && <div className="notice">OpenAI is examining the PDF pages, question text, diagrams and source references…</div>}
+    {busy && <div className="notice">OpenAI is extracting question text and options. PDF diagrams are inspected; DOCX images may need to be added manually per question after review…</div>}
     {error && <div className="notice error">{error}</div>}
     {message && <div className="notice success">{message}</div>}
     {rows.length > 0 && <><div className="section-heading"><h3>{title}</h3><span className="tag">{rows.filter(q => q.selected).length} selected / {rows.length}</span></div>
