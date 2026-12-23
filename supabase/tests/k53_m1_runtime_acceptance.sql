@@ -205,7 +205,9 @@ begin
    update public.school_memberships set role='school_owner'
    where school_id='71000000-0000-4000-8000-000000000001'
      and user_id='12000000-0000-4000-8000-000000000001';
- exception when insufficient_privilege or check_violation then
+ exception when others then
+   -- The role-limit trigger intentionally raises a plain exception when a
+   -- second owner is attempted; privilege/check errors are also acceptable.
    v_failed:=true;
  end;
  if not v_failed then
@@ -213,6 +215,10 @@ begin
       and user_id='12000000-0000-4000-8000-000000000001' and role='school_owner') then
      raise exception 'FAIL: manager assigned school_owner role';
    end if;
+ end if;
+ if not exists(select 1 from public.school_memberships where school_id='71000000-0000-4000-8000-000000000001'
+      and user_id='12000000-0000-4000-8000-000000000001' and role='learner') then
+   raise exception 'FAIL: rejected owner-role change modified learner membership';
  end if;
 
  -- Manager must not elevate another member to school_admin; policy should reject
