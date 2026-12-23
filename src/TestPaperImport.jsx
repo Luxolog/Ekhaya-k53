@@ -13,7 +13,8 @@ export default function TestPaperImport({ client, categories, versions, onImport
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
-  const [sourceText, setSourceText] = useState('');\n  const [aiPrompt, setAiPrompt] = useState('Extract every question faithfully, preserve wording and options, flag unclear text, and do not guess correct answers.');
+  const [sourceText, setSourceText] = useState('');
+  const [aiPrompt, setAiPrompt] = useState('Extract every question faithfully, preserve wording and options, flag unclear text, and do not guess correct answers.');
 
   async function extract(selected) {
     setFile(selected || null); setRows([]); setImportBatchCode(''); setError(''); setMessage('');
