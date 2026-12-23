@@ -49,6 +49,13 @@ values ('74000000-0000-4000-8000-000000000001','Coki Driving School','coki-postg
 insert into public.school_memberships(school_id,user_id,role,status)
 values ('74000000-0000-4000-8000-000000000001','14000000-0000-4000-8000-000000000001','learner','active');
 
+-- The REST/browser fixture uses this synthetic lease in the x-k53-device-session
+-- request header. Seed only the disposable CI database with its matching hash.
+insert into private.k53_device_sessions(user_id,device_token_hash,created_at,last_seen_at,expires_at)
+values ('14000000-0000-4000-8000-000000000001',
+ md5('ci-only-device-token-00000000000000000000000000000000'),
+ now(),now(),now()+interval '1 hour');
+
 insert into public.school_test_templates(school_id,test_template_id,assigned_by)
 values ('74000000-0000-4000-8000-000000000001','64000000-0000-4000-8000-000000000001',
  '14000000-0000-4000-8000-000000000002');
