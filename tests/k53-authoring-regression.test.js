@@ -43,13 +43,13 @@ test("question image workflow opens attachment manager after save and validates 
   assert.ok(upload.includes("if(inserted.error){await client.storage.from('k53-content').remove([path])"));
 });
 
-test("question media database migration supports whole-question and answer-option images", async () => {
+test("question media database migration supports whole-question, answer-option images and sizing", async () => {\n  const sizing = await read("supabase/migrations/20261224120000_question_media_display_dimensions.sql");\n  assert.ok(sizing.includes("display_width integer"));\n  assert.ok(sizing.includes("display_height integer"));\n  assert.ok((await read("src/ContentManager.jsx")).includes("Display width (%)"));
   const migration = await read("supabase/migrations/20261216185000_k53_option_level_question_media.sql");
   const learner = await read("src/LearnerPortal.jsx");
   assert.ok(migration.includes("add column if not exists option_id uuid"));
   assert.ok(migration.includes("foreign key (question_id,option_id)"));
   assert.ok(migration.includes("references public.question_options(question_id,id)"));
-  assert.ok(learner.includes("question_media(id,storage_path,alt_text,caption,media_type,display_order,option_id)"));
+  assert.ok(learner.includes("question_media(id,storage_path,alt_text,caption,media_type,display_order,option_id,display_width,display_height)"));
   assert.ok(learner.includes("optionMediaResult"));
   assert.ok(learner.includes(".in('option_id',optionIds)"));
   assert.ok(learner.includes("createSignedUrl(item.storage_path,3600)"));
