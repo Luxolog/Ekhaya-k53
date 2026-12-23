@@ -93,7 +93,8 @@ begin
  where s.learner_user_id=v_user_id and s.school_id=p_school_id and s.started_at is not null
  and (s.started_at at time zone 'Africa/Johannesburg')::date>=v_week_start
  and s.status in ('in_progress','submitted','expired');
- v_remaining:=least(v_settings.daily_limit_minutes-ceil(v_used_today)::integer,v_settings.weekly_limit_minutes-ceil(v_used_week)::integer);
+ v_remaining:=least(v_settings.daily_limit_minutes-ceil(v_used_today)::integer,v_settings.weekly_limit_minutes-ceil(v_used_week)::integer,
+   floor(extract(epoch from ((v_local_today+1)::timestamp-v_local_now))/60)::integer);
  if v_remaining<=0 then raise exception 'Your school study-time allowance is used for today or this week'; end if;
  select id into v_existing from public.test_sessions where learner_user_id=v_user_id and school_id=p_school_id and status='in_progress' and expires_at>now() order by created_at desc limit 1 for update;
  if v_existing is not null then
