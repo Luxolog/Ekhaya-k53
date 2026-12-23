@@ -41,8 +41,16 @@ insert into public.school_test_learner_assignments(school_id,test_template_id,le
  ('70000000-0000-4000-8000-000000000001','60000000-0000-4000-8000-000000000001','11000000-0000-4000-8000-000000000004','11000000-0000-4000-8000-000000000001'),
  ('70000000-0000-4000-8000-000000000002','60000000-0000-4000-8000-000000000002','11000000-0000-4000-8000-000000000008','11000000-0000-4000-8000-000000000006');
 
+-- CI harness registers disposable synthetic identities with one test-only lease;
+-- the separate device-session contract verifies replacement/stale-token denial.
+insert into private.k53_device_sessions(user_id,device_token_hash,created_at,last_seen_at,expires_at)
+select id,md5('ci-only-device-token-00000000000000000000000000000000'),now(),now(),now()+interval '1 day'
+from auth.users on conflict(user_id) do update set device_token_hash=excluded.device_token_hash,
+  created_at=excluded.created_at,last_seen_at=excluded.last_seen_at,expires_at=excluded.expires_at;
+select set_config('request.headers','{\"x-k53-device-session\":\"ci-only-device-token-00000000000000000000000000000000\"}',true);
+
 set local role authenticated;
-do $$
+do $
 declare
  v_a uuid := '11000000-0000-4000-8000-000000000004';
  v_b uuid := '11000000-0000-4000-8000-000000000008';
