@@ -197,14 +197,17 @@ $journey$;
 -- School owner can see the learner's recorded result through school scope.
 select set_config('request.jwt.claim.sub','81000000-0000-4000-8000-000000000001',true);
 set local role authenticated;
-do $owner_result$
-declare v_results integer;
-begin
- select count(*) into v_results from public.test_submissions
- where learner_user_id='81000000-0000-4000-8000-000000000002';
- if v_results<>1 then raise exception 'FAIL: school owner cannot view the first student result'; end if;
-end;
-$owner_result$;
+select set_config('request.jwt.claim.sub','81000000-0000-4000-8000-000000000001',true);
+set local role authenticated;
+select count(*)=1 as owner_can_view_result
+from public.test_submissions
+where learner_user_id='81000000-0000-4000-8000-000000000002' \\gset
+\\if :owner_can_view_result
+\\echo PASS: school owner can view the first student result
+\\else
+\\echo FAIL: school owner cannot view the first student result
+\\quit 3
+\\endif
 reset role;
 
 
