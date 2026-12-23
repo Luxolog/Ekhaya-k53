@@ -92,7 +92,7 @@ begin
   end if;
   return public.k53_get_test_review_unchecked(p_session_id);
 end;
-$;
+$$;
 revoke all on function public.k53_get_test_review(uuid) from public,anon;
 grant execute on function public.k53_get_test_review(uuid) to authenticated;
 
