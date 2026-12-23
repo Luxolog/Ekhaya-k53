@@ -6,7 +6,7 @@ select set_config('request.jwt.claim.sub','16000000-0000-4000-8000-000000000001'
 select set_config('request.headers','{"x-k53-device-session":"11111111-1111-4111-8111-111111111111"}',true);
 set local role authenticated;
 select public.k53_register_device_session('11111111-1111-4111-8111-111111111111');
-do $$
+do $$$
 begin
  if not private.k53_current_device_session_valid() then
    raise exception 'FAIL: newly registered device token was not accepted';
@@ -17,14 +17,14 @@ end $$;
 select set_config('request.headers','{"x-k53-device-session":"22222222-2222-4222-8222-222222222222"}',true);
 select public.k53_register_device_session('22222222-2222-4222-8222-222222222222');
 select set_config('request.headers','{"x-k53-device-session":"11111111-1111-4111-8111-111111111111"}',true);
-do $$
+do $$$
 begin
  if private.k53_current_device_session_valid() then
    raise exception 'FAIL: previous device token remained valid after replacement';
  end if;
 end $$;
 select set_config('request.headers','{"x-k53-device-session":"22222222-2222-4222-8222-222222222222"}',true);
-do $$
+do $$$
 begin
  if not private.k53_current_device_session_valid() then
    raise exception 'FAIL: replacement device token was not accepted';
@@ -32,7 +32,7 @@ begin
 end $$;
 
 -- SECURITY DEFINER test RPCs bypass RLS, so verify they reject a stale lease first.
-do $
+do $$
 begin
   begin
     perform public.k53_start_test_session('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa');
@@ -46,10 +46,10 @@ begin
   exception when sqlstate '28000' then
     if sqlerrm not like '%device session is no longer authorized%' then raise; end if;
   end;
-end $;
+end $$;
 
 -- Protected learner and tenant tables must all have restrictive session guards.
-do $$
+do $$$
 declare t text;
 begin
  foreach t in array array[
