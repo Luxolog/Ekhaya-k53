@@ -404,7 +404,6 @@ create trigger k53_session_school_from_template
 before insert on public.test_sessions
 for each row execute function private.k53_set_session_school_from_template();
 
-commit;
 -- School test-template reads must enforce current learner assignment and active school.
 -- Restrictive RLS composes with older permissive policies using AND.
 drop policy if exists school_template_lifecycle_assignment_guard on public.test_templates;
