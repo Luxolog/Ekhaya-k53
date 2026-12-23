@@ -112,6 +112,14 @@ begin
     raise exception 'FAIL: school start wrapper must validate the generic RPC session scope';
   end if;
 
+  -- Invitation acceptance must serialize school capacity checks and enforce role caps.
+  select pg_get_functiondef('public.k53_accept_school_invitation(text,uuid,text)'::regprocedure) into v_expr;
+  if v_expr not like '%for update%' or v_expr not like '%role=''instructor''%'
+    or v_expr not like '%v_count>=2%' or v_expr not like '%role=''school_admin''%'
+    or v_expr not like '%v_count>=1%' then
+    raise exception 'FAIL: invitation acceptance does not enforce school team capacity under lock';
+  end if;
+
   if to_regprocedure('public.k53_school_assign_test_to_learner(uuid,uuid,uuid)') is null
     or to_regprocedure('public.k53_start_school_test_session(uuid,uuid)') is null then
     raise exception 'FAIL: school learner assignment/session RPCs missing';
