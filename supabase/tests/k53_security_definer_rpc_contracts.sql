@@ -50,14 +50,25 @@ begin
     end if;
   end loop;
 
+  -- The public wrapper enforces the current-device lease; the renamed
+  -- privileged implementation retains learner ownership and submitted-state checks.
   select p.oid, pg_get_functiondef(p.oid) into v_oid,v_definition
   from pg_proc p join pg_namespace n on n.oid=p.pronamespace
   where n.nspname='public' and p.proname='k53_get_test_review'
     and pg_get_function_identity_arguments(p.oid)='p_session_id uuid' and p.prosecdef;
+  if v_oid is null or position('k53_current_device_session_valid' in lower(v_definition))=0
+    or position('k53_get_test_review_unchecked' in lower(v_definition))=0 then
+    raise exception 'FAIL: exposed test review RPC lacks device guard or protected implementation call';
+  end if;
+
+  select p.oid, pg_get_functiondef(p.oid) into v_oid,v_definition
+  from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+  where n.nspname='public' and p.proname='k53_get_test_review_unchecked'
+    and pg_get_function_identity_arguments(p.oid)='p_session_id uuid' and p.prosecdef;
   if v_oid is null or position('auth.uid' in lower(v_definition))=0
     or position('learner_user_id' in lower(v_definition))=0
     or position('submitted' in lower(v_definition))=0 then
-    raise exception 'FAIL: completed test review RPC lacks learner ownership and submitted-session checks';
+    raise exception 'FAIL: protected test review implementation lacks learner ownership and submitted-session checks';
   end if;
   if has_function_privilege('anon',v_oid,'EXECUTE') then
     raise exception 'FAIL: completed test review RPC is executable by anon';
