@@ -18,20 +18,29 @@ export default function TestPaperImport({ client, categories, versions, onImport
   async function extract(selected) {
     setFile(selected || null); setRows([]); setImportBatchCode(''); setError(''); setMessage('');
     if (!selected) return;
-    if (selected.type !== 'application/pdf' && !selected.name.toLowerCase().endsWith('.pdf')) {
-      setError('Please save your Word paper as a PDF first, then upload the PDF.'); return;
-    }
-    if (selected.size > 15 * 1024 * 1024) { setError('Maximum PDF size is 15 MB.'); return; }
+    const isPdf = selected.type === 'application/pdf' || selected.name.toLowerCase().endsWith('.pdf');
+    const isDocx = selected.name.toLowerCase().endsWith('.docx');
+    if (!isPdf && !isDocx) { setError('Upload a PDF or DOCX file. Legacy .DOC files must be saved as PDF or DOCX first.'); return; }
+    if (selected.size > 15 * 1024 * 1024) { setError('Maximum document size is 15 MB.'); return; }
     if (!versionId || !categoryId) { setError('Choose a draft content version and category first.'); return; }
     setBusy(true);
     try {
-      const dataUrl = await new Promise((resolve, reject) => {
-        const reader = new FileReader(); reader.onload = () => resolve(String(reader.result || ''));
-        reader.onerror = () => reject(new Error('Could not read this PDF.')); reader.readAsDataURL(selected);
-      });
-      const { data, error: invokeError } = await client.functions.invoke('k53-ai-import-test', {
-        body: { file_name: selected.name, mime_type: 'application/pdf', file_base64: String(dataUrl).split(',')[1] || '', category: categories.find(c => c.id === categoryId)?.name || 'K53' }
-      });
+      let body;
+      if (isPdf) {
+        const dataUrl = await new Promise((resolve, reject) => {
+          const reader = new FileReader(); reader.onload = () => resolve(String(reader.result || ''));
+          reader.onerror = () => reject(new Error('Could not read this PDF.')); reader.readAsDataURL(selected);
+        });
+        body = { file_name: selected.name, mime_type: 'application/pdf', file_base64: String(dataUrl).split(',')[1] || '', category: categories.find(c => c.id === categoryId)?.name || 'K53' };
+      } else {
+        const arrayBuffer = await selected.arrayBuffer();
+        const result = await mammoth.extractRawText({ arrayBuffer });
+        const text = String(result.value || '').trim();
+        if (text.length < 80) throw new Error('Could not extract enough text from this DOCX. Check that it contains readable text.');
+        if (text.length > 90000) throw new Error('DOCX text exceeds the 90,000-character limit. Split the paper and upload it in parts.');
+        body = { file_name: selected.name, mime_type: 'text/plain', source_text: text, category: categories.find(c => c.id === categoryId)?.name || 'K53' };
+      }
+      const { data, error: invokeError } = await client.functions.invoke('k53-ai-import-test', { body });
       if (invokeError) throw invokeError;
       if (!data?.questions?.length) throw new Error(data?.error || 'No questions were extracted.');
       setTitle(data.document_title || selected.name);
@@ -62,7 +71,7 @@ export default function TestPaperImport({ client, categories, versions, onImport
       if (duplicate.error) { failures.push('Question ' + q.question_number + ': duplicate check failed.'); continue; }
       if ((duplicate.data || []).length) { failures.push('Question ' + q.question_number + ': possible duplicate of ' + duplicate.data[0].question_code + '.'); continue; }
       const options = q.options.map(o => ({ option_key: o.option_key, option_text: o.option_text.trim(), is_correct: o.option_key === q.correct }));
-      const sourceReference = 'Source PDF: ' + file.name + '; page ' + (q.source_page || 'not identified') + '; answer-key confidence: ' + (q.answer_key_confidence || 'not supplied') + '; review flags: ' + (q.review_flags || []).join(' | ');
+      const sourceReference = 'Source document: ' + file.name + '; page ' + (q.source_page || 'not identified') + '; answer-key confidence: ' + (q.answer_key_confidence || 'not supplied') + '; review flags: ' + (q.review_flags || []).join(' | ');
       const { error: createError } = await client.rpc('k53_admin_create_imported_question_draft', {
         p_content_version_id: versionId, p_category_id: categoryId, p_question_code: code,
         p_prompt: q.prompt.trim(), p_explanation: q.explanation?.trim() || null,
