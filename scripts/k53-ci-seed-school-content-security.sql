@@ -13,7 +13,6 @@ insert into public.schools(id,name,slug,status,owner_user_id) values
  ('70000000-0000-4000-8000-000000000001','Synthetic Security School','k53-security-fixture','active','11000000-0000-4000-8000-000000000001')
 on conflict(id) do nothing;
 insert into public.school_memberships(school_id,user_id,role,status) values
- ('70000000-0000-4000-8000-000000000001','11000000-0000-4000-8000-000000000001','school_owner','active'),
  ('70000000-0000-4000-8000-000000000001','11000000-0000-4000-8000-000000000002','school_admin','active'),
  ('70000000-0000-4000-8000-000000000001','11000000-0000-4000-8000-000000000003','instructor','active'),
  ('70000000-0000-4000-8000-000000000001','11000000-0000-4000-8000-000000000004','learner','active')
