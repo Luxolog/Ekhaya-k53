@@ -33,7 +33,7 @@ end $$;
 
 -- SECURITY DEFINER test RPCs bypass RLS, so verify they reject a stale lease first.
 select set_config('request.headers','{"x-k53-device-session":"11111111-1111-4111-8111-111111111111"}',true);
-do $
+do $$
 begin
   begin
     perform public.k53_start_test_session('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa');
