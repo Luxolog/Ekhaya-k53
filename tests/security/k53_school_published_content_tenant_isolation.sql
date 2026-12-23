@@ -5,7 +5,7 @@ begin;
 
 -- Turn fixture A into real school-owned published content.
 update public.content_versions
- set status='published',published_at=now(),notes='School-scoped practice content; school_id=70000000-0000-4000-8000-000000000001'
+ set status='published',published_at=now(),school_id='70000000-0000-4000-8000-000000000001',notes='School-scoped practice content; school_id=70000000-0000-4000-8000-000000000001'
  where id='30000000-0000-4000-8000-000000000001';
 update public.questions set school_id='70000000-0000-4000-8000-000000000001',status='approved'
  where id='40000000-0000-4000-8000-000000000001';
@@ -13,9 +13,9 @@ update public.test_templates set content_version_id='30000000-0000-4000-8000-000
  where id='60000000-0000-4000-8000-000000000001';
 
 -- Create a separate School B version/question/options/test (not shared fixture IDs).
-insert into public.content_versions(id,version_code,title,status,notes,created_by,published_at)
+insert into public.content_versions(id,version_code,title,status,notes,school_id,created_by,published_at)
 values ('30000000-0000-4000-8000-000000000002','SEC-SYNTH-B-V1','School B Private Version','published',
- 'School-scoped practice content; school_id=70000000-0000-4000-8000-000000000002',
+ 'School-scoped practice content; school_id=70000000-0000-4000-8000-000000000002','70000000-0000-4000-8000-000000000002',
  '11000000-0000-4000-8000-000000000005',now());
 insert into public.questions(id,school_id,content_version_id,category_id,question_code,prompt,status,created_by)
 values ('40000000-0000-4000-8000-000000000002','70000000-0000-4000-8000-000000000002',
