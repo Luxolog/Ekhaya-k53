@@ -144,6 +144,15 @@ try {
       const rpc = pathname.split("/").pop();
       const body = request.postData() ? JSON.parse(request.postData()) : {};
       switch (rpc) {
+        case "k53_register_device_session":
+          await respondJson(route, { registered: true, replaced_previous_device: false });
+          return;
+        case "k53_renew_device_session":
+          await respondJson(route, true);
+          return;
+        case "k53_revoke_device_session":
+          await respondJson(route, null);
+          return;
         case "k53_get_school_branding_by_domain":
         case "k53_join_school_by_domain":
           await respondJson(route, rpc === "k53_get_school_branding_by_domain" ? [] : null);
