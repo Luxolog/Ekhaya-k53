@@ -22,7 +22,7 @@ begin
         where s.id=(substring(v.notes from 'school_id=([0-9a-fA-F-]{36})'))::uuid
       )
   ) then
-    raise exception 'Orphaned school-content ownership marker found; reconcile manually before migration';
+    raise exception 'Orphaned school-content ownership marker found, reconcile manually before migration';
   end if;
 end;
 $backfill$;
@@ -43,7 +43,7 @@ begin
    join public.content_versions v on v.id=q.content_version_id
    where q.school_id is distinct from v.school_id
  ) then
-   raise exception 'Question/content-version school ownership mismatch (including missing owner); reconcile before migration';
+   raise exception 'Question/content-version school ownership mismatch (including missing owner), reconcile before migration';
  end if;
 
  if exists(
@@ -51,7 +51,7 @@ begin
    join public.content_versions v on v.id=tt.content_version_id
    where tt.school_id is distinct from v.school_id
  ) then
-   raise exception 'Test-template/content-version school ownership mismatch; reconcile before migration';
+   raise exception 'Test-template/content-version school ownership mismatch, reconcile before migration';
  end if;
 
  if exists(
@@ -59,7 +59,7 @@ begin
    join public.test_templates tt on tt.id=a.test_template_id
    where a.school_id is distinct from tt.school_id
  ) then
-   raise exception 'Learner assignment/test-template school ownership mismatch; reconcile before migration';
+   raise exception 'Learner assignment/test-template school ownership mismatch, reconcile before migration';
  end if;
 
  if exists(
@@ -70,7 +70,7 @@ begin
        and sm.role='learner'
    )
  ) then
-   raise exception 'Learner assignment has no matching school learner membership; reconcile before migration';
+   raise exception 'Learner assignment has no matching school learner membership, reconcile before migration';
  end if;
 end;
 $consistency$;
@@ -551,7 +551,7 @@ begin
    join public.content_versions v on v.id=q.content_version_id
    where q.school_id is not null and v.school_id is distinct from q.school_id
  ) then
-   raise exception 'Question/content-version school ownership mismatch; reconcile before migration';
+   raise exception 'Question/content-version school ownership mismatch, reconcile before migration';
  end if;
 end;
 $consistency$;
@@ -1057,7 +1057,7 @@ begin
    join public.content_versions v on v.id=q.content_version_id
    where q.school_id is not null and v.school_id is distinct from q.school_id
  ) then
-   raise exception 'Question/content-version school ownership mismatch; reconcile before migration';
+   raise exception 'Question/content-version school ownership mismatch, reconcile before migration';
  end if;
 end;
 $consistency$;
