@@ -81,6 +81,90 @@ as restrictive for select to authenticated using (
   )
 );
 
+-- Remove notes-derived shared/private classification from related tables too.
+drop policy if exists questions_read_published_or_admin on public.questions;
+create policy questions_read_published_or_admin on public.questions
+for select to authenticated using (
+ private.is_platform_admin()
+ or (school_id is not null and private.can_manage_school(school_id))
+ or (school_id is null and status='approved' and exists(select 1 from public.content_versions v
+   where v.id=questions.content_version_id and v.status='published' and v.school_id is null))
+ or exists(select 1 from public.school_test_learner_assignments a
+   join public.test_template_questions tq on tq.test_template_id=a.test_template_id
+   join public.schools s on s.id=a.school_id and s.status='active'
+   join public.school_memberships sm on sm.school_id=s.id and sm.user_id=a.learner_user_id and sm.role='learner' and sm.status='active'
+   where a.learner_user_id=(select auth.uid()) and tq.question_id=questions.id)
+);
+
+drop policy if exists school_questions_lifecycle_assignment_guard on public.questions;
+create policy school_questions_lifecycle_assignment_guard on public.questions
+as restrictive for select to authenticated using (
+ (school_id is null and exists(select 1 from public.content_versions v where v.id=questions.content_version_id and v.school_id is null))
+ or private.is_platform_admin()
+ or (school_id is not null and private.can_manage_school(school_id))
+ or exists(select 1 from public.school_test_learner_assignments a
+   join public.test_template_questions tq on tq.test_template_id=a.test_template_id
+   join public.schools s on s.id=a.school_id and s.status='active'
+   join public.school_memberships sm on sm.school_id=s.id and sm.user_id=a.learner_user_id and sm.role='learner' and sm.status='active'
+   where a.learner_user_id=(select auth.uid()) and tq.question_id=questions.id)
+);
+
+drop policy if exists question_options_read_published_or_admin on public.question_options;
+create policy question_options_read_published_or_admin on public.question_options
+for select to authenticated using (
+ private.is_platform_admin()
+ or exists(select 1 from public.questions q join public.content_versions v on v.id=q.content_version_id
+   where q.id=question_options.question_id and q.status='approved' and v.status='published' and q.school_id is null and v.school_id is null)
+ or exists(select 1 from public.questions q where q.id=question_options.question_id and q.school_id is not null and private.can_manage_school(q.school_id))
+ or exists(select 1 from public.school_test_learner_assignments a
+   join public.test_template_questions tq on tq.test_template_id=a.test_template_id
+   join public.schools s on s.id=a.school_id and s.status='active'
+   join public.school_memberships sm on sm.school_id=s.id and sm.user_id=a.learner_user_id and sm.role='learner' and sm.status='active'
+   where a.learner_user_id=(select auth.uid()) and tq.question_id=question_options.question_id)
+);
+
+drop policy if exists school_question_options_lifecycle_assignment_guard on public.question_options;
+create policy school_question_options_lifecycle_assignment_guard on public.question_options
+as restrictive for select to authenticated using (
+ private.is_platform_admin()
+ or exists(select 1 from public.questions q join public.content_versions v on v.id=q.content_version_id
+   where q.id=question_options.question_id and q.school_id is null and v.school_id is null)
+ or exists(select 1 from public.questions q where q.id=question_options.question_id and q.school_id is not null and private.can_manage_school(q.school_id))
+ or exists(select 1 from public.school_test_learner_assignments a
+   join public.test_template_questions tq on tq.test_template_id=a.test_template_id
+   join public.schools s on s.id=a.school_id and s.status='active'
+   join public.school_memberships sm on sm.school_id=s.id and sm.user_id=a.learner_user_id and sm.role='learner' and sm.status='active'
+   where a.learner_user_id=(select auth.uid()) and tq.question_id=question_options.question_id)
+);
+
+drop policy if exists question_media_read_published_or_admin on public.question_media;
+create policy question_media_read_published_or_admin on public.question_media
+for select to authenticated using (
+ private.is_platform_admin()
+ or exists(select 1 from public.questions q join public.content_versions v on v.id=q.content_version_id
+   where q.id=question_media.question_id and q.status='approved' and v.status='published' and q.school_id is null and v.school_id is null)
+ or exists(select 1 from public.questions q where q.id=question_media.question_id and q.school_id is not null and private.can_manage_school(q.school_id))
+ or exists(select 1 from public.school_test_learner_assignments a
+   join public.test_template_questions tq on tq.test_template_id=a.test_template_id
+   join public.schools s on s.id=a.school_id and s.status='active'
+   join public.school_memberships sm on sm.school_id=s.id and sm.user_id=a.learner_user_id and sm.role='learner' and sm.status='active'
+   where a.learner_user_id=(select auth.uid()) and tq.question_id=question_media.question_id)
+);
+
+drop policy if exists school_question_media_lifecycle_assignment_guard on public.question_media;
+create policy school_question_media_lifecycle_assignment_guard on public.question_media
+as restrictive for select to authenticated using (
+ private.is_platform_admin()
+ or exists(select 1 from public.questions q join public.content_versions v on v.id=q.content_version_id
+   where q.id=question_media.question_id and q.school_id is null and v.school_id is null)
+ or exists(select 1 from public.questions q where q.id=question_media.question_id and q.school_id is not null and private.can_manage_school(q.school_id))
+ or exists(select 1 from public.school_test_learner_assignments a
+   join public.test_template_questions tq on tq.test_template_id=a.test_template_id
+   join public.schools s on s.id=a.school_id and s.status='active'
+   join public.school_memberships sm on sm.school_id=s.id and sm.user_id=a.learner_user_id and sm.role='learner' and sm.status='active'
+   where a.learner_user_id=(select auth.uid()) and tq.question_id=question_media.question_id)
+);
+
 -- Reassert school-authoring RPCs with canonical ownership checks.
 
 -- Schools need a private draft version namespace; central published versions remain untouched.
