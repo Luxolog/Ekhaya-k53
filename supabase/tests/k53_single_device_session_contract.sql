@@ -42,6 +42,12 @@ begin
     if sqlerrm not like '%device session is no longer authorized%' then raise; end if;
   end;
   begin
+    perform public.k53_get_test_review('cccccccc-cccc-4ccc-8ccc-cccccccccccc');
+    raise exception 'FAIL: stale device reached privileged completed-review RPC';
+  exception when sqlstate '28000' then
+    if sqlerrm not like '%device session is no longer authorized%' then raise; end if;
+  end;
+  begin
     perform public.k53_submit_test('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','[]'::jsonb);
     raise exception 'FAIL: stale device reached privileged test-submit RPC';
   exception when sqlstate '28000' then
