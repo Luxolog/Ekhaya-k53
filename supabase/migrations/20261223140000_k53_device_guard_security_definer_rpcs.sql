@@ -64,12 +64,10 @@ begin
 end;
 $$;
 
-revoke all on function public.k53_get_test_review(uuid) from public,anon;
 revoke all on function public.k53_start_test_session(uuid) from public,anon;
 revoke all on function public.k53_submit_test(uuid,jsonb) from public,anon;
 grant execute on function public.k53_start_test_session(uuid) to authenticated;
 grant execute on function public.k53_submit_test(uuid,jsonb) to authenticated;
-grant execute on function public.k53_get_test_review(uuid) to authenticated;
 
 create or replace function public.k53_get_immediate_answer_feedback(p_session_id uuid,p_question_id uuid)
 returns jsonb language plpgsql security definer set search_path=''
@@ -94,6 +92,8 @@ begin
   end if;
   return public.k53_get_test_review_unchecked(p_session_id);
 end;
-$$;
+$;
+revoke all on function public.k53_get_test_review(uuid) from public,anon;
+grant execute on function public.k53_get_test_review(uuid) to authenticated;
 
 commit;
