@@ -129,6 +129,16 @@ function Overview({ stats, email }) {
 function Schools({ client }) {
   const [rows,setRows]=useState([]), [loading,setLoading]=useState(true), [show,setShow]=useState(false), [name,setName]=useState(''), [slug,setSlug]=useState(''), [error,setError]=useState(''), [selected,setSelected]=useState(null);
   async function load(){setLoading(true);const {data,error}=await client.from('schools').select('id,name,slug,status,branding,created_at').order('created_at',{ascending:false});if(error)setError(error.message);else setRows(data||[]);setLoading(false)}
+ useEffect(()=>{
+  const invalidate=()=>{
+   setDeviceReady(false);setWorkspaceResolved(false);
+   setError('K53 access was moved to another device or the device lease expired. Sign in again to reclaim access.');
+   supabase.auth.signOut().then(()=>setSession(null));
+  };
+  window.addEventListener('k53-device-session-replaced',invalidate);
+  window.addEventListener('k53-device-session-invalid',invalidate);
+  return ()=>{window.removeEventListener('k53-device-session-replaced',invalidate);window.removeEventListener('k53-device-session-invalid',invalidate)};
+ },[]);
   useEffect(()=>{load()},[]);
   async function create(e){e.preventDefault();setError('');const {data:userData}=await client.auth.getUser();const {error}=await client.from('schools').insert({name:name.trim(),slug:slug.trim().toLowerCase().replace(/[^a-z0-9-]/g,'-'),owner_user_id:userData.user.id,status:'pending',branding:{primary_color:'#0b1726',secondary_color:'#16a477',accent_color:'#e4f6ef'}});if(error){setError(error.message);return}setName('');setSlug('');setShow(false);load()}
   async function changeStatus(row){const next=row.status==='active'?'suspended':'active';if(!window.confirm((next==='active'?'Activate ':'Suspend ')+row.name+'?'))return;const {error}=await client.rpc('k53_admin_set_school_status',{p_school_id:row.id,p_status:next});if(error)setError(error.message);else load()}
