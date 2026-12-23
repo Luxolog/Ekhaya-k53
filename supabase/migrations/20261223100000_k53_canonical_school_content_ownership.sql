@@ -165,6 +165,22 @@ as restrictive for select to authenticated using (
    where a.learner_user_id=(select auth.uid()) and tq.question_id=question_media.question_id)
 );
 
+-- School test-template reads must enforce current learner assignment and active school.
+-- Restrictive RLS composes with older permissive policies using AND.
+drop policy if exists school_template_lifecycle_assignment_guard on public.test_templates;
+create policy school_template_lifecycle_assignment_guard on public.test_templates
+as restrictive for select to authenticated using (
+ school_id is null
+ or private.is_platform_admin()
+ or private.can_manage_school(school_id)
+ or exists(select 1 from public.school_test_learner_assignments a
+   join public.schools s on s.id=a.school_id and s.status='active'
+   join public.school_memberships sm on sm.school_id=s.id and sm.user_id=a.learner_user_id
+     and sm.role='learner' and sm.status='active'
+   where a.learner_user_id=(select auth.uid()) and a.school_id=test_templates.school_id
+     and a.test_template_id=test_templates.id)
+);
+
 -- Reassert school-authoring RPCs with canonical ownership checks.
 
 -- Schools need a private draft version namespace; central published versions remain untouched.
