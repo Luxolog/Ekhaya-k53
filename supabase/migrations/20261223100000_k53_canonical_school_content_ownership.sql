@@ -57,6 +57,44 @@ begin
 end;
 $consistency$;
 
+-- Abort rather than silently migrate any pre-existing cross-tenant relationships.
+do $tenant_link_preflight$
+begin
+  if exists (
+    select 1 from public.test_templates tt
+    join public.content_versions v on v.id=tt.content_version_id
+    where tt.school_id is distinct from v.school_id
+  ) then
+    raise exception 'Test template/content version school ownership mismatch; reconcile manually';
+  end if;
+
+  if exists (
+    select 1 from public.questions q
+    join public.content_versions v on v.id=q.content_version_id
+    where q.school_id is distinct from v.school_id
+  ) then
+    raise exception 'Question/content version school ownership mismatch, including NULL owner; reconcile manually';
+  end if;
+
+  if exists (
+    select 1 from public.school_test_learner_assignments a
+    join public.test_templates tt on tt.id=a.test_template_id
+    where a.school_id is distinct from tt.school_id
+  ) then
+    raise exception 'Learner assignment/test template school mismatch; reconcile manually';
+  end if;
+
+  if exists (
+    select 1 from public.school_test_learner_assignments a
+    left join public.school_memberships sm on sm.school_id=a.school_id
+      and sm.user_id=a.learner_user_id and sm.role='learner' and sm.status='active'
+    where sm.user_id is null
+  ) then
+    raise exception 'Assignment belongs to a learner without active same-school membership; reconcile manually';
+  end if;
+end;
+$tenant_link_preflight$;
+
 drop policy if exists content_versions_read_published_or_admin on public.content_versions;
 create policy content_versions_read_published_or_admin on public.content_versions
 for select to authenticated using (
