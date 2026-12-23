@@ -95,6 +95,9 @@ psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/k53_live_reconciliatio
 echo "Running school study-time limit and date-window contracts..."
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/k53_school_study_settings_contract.sql
 
+echo "Running one-device session replacement and RLS contracts..."
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/k53_single_device_session_contract.sql
+
 echo "Running first school owner -> invited student -> assigned test -> scored result acceptance..."
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/k53_first_school_first_student_test_acceptance.sql
 
