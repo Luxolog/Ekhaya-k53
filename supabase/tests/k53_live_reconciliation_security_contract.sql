@@ -88,11 +88,19 @@ begin
     raise exception 'FAIL: direct assignment INSERT policy does not require active school';
   end if;
 
+  -- The public entrypoint is now a device-lease guard wrapper. Confirm it
+  -- delegates to the original hardened implementation, then inspect that
+  -- implementation for the school lifecycle and learner membership checks.
   select pg_get_functiondef('public.k53_start_test_session(uuid)'::regprocedure) into v_expr;
+  if v_expr not like '%k53_current_device_session_valid%'
+    or v_expr not like '%k53_start_test_session_unchecked%' then
+    raise exception 'FAIL: generic test start RPC does not enforce device lease and delegate to hardened logic';
+  end if;
+  select pg_get_functiondef('public.k53_start_test_session_unchecked(uuid)'::regprocedure) into v_expr;
   if v_expr not like '%public.schools%' or v_expr not like '%status%'
     or v_expr not like '%school_memberships%' or v_expr not like '%role=''learner''%'
     or v_expr not like '%status=''active''%' then
-    raise exception 'FAIL: generic test start RPC lacks active school and learner membership checks';
+    raise exception 'FAIL: unchecked generic test start implementation lacks active school and learner membership checks';
   end if;
 
   select coalesce(qual,'') into v_expr from pg_policies
