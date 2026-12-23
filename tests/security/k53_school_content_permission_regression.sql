@@ -3,6 +3,7 @@
 -- This file deliberately fails closed if fixtures/functions are missing.
 \set ON_ERROR_STOP on
 begin;
+select set_config('request.headers','{"x-k53-device-session":"ci-only-device-token-00000000000000000000000000000000"}',true);
 set local role authenticated;
 
 do $$
