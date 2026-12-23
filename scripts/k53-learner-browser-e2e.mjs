@@ -57,7 +57,7 @@ let draftReadCalls = 0;
 const corsHeaders = {
   "access-control-allow-origin": "*",
   "access-control-allow-methods": "GET,HEAD,POST,PATCH,DELETE,OPTIONS",
-  "access-control-allow-headers": "apikey,authorization,content-type,x-client-info,prefer,accept,accept-profile,content-profile,range"
+  "access-control-allow-headers": "apikey,authorization,content-type,x-client-info,prefer,accept,accept-profile,content-profile,range,x-k53-device-session"
 };
 
 async function respondJson(route, body, status = 200, extraHeaders = {}) {
