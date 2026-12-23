@@ -234,7 +234,7 @@ function App() {
   return ()=>{active=false};
  },[session]);
  useEffect(()=>{
-   if(!session)return;
+   if(!session || !deviceReady)return;
    const token=new URLSearchParams(window.location.search).get('invite');
    if(!token)return;
    let active=true;
