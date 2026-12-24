@@ -18,3 +18,7 @@ Content Manager authoring, School Dashboard manual assignment picker and Learner
 4. Validate asset storage permissions and signed/private URL handling before adding learner-facing asset rendering.
 5. Import user-owned or permission-cleared chapters, diagrams and test material. Starter manual is original draft text, not legal or official certification.
 6. No deployment or publication without Luxolo's explicit APPROVE.
+
+## Central manual security contract
+- Added `supabase/tests/k53_central_study_manual_security_contract.sql`, a read-only contract intended for disposable PostgreSQL migration replay. It checks RLS, rights-cleared publication access, same-school learner assignment, progress write boundaries, anonymous access and central content mutation grants.
+- The contract is source-level/CI coverage, not a live tenant test. Run it only against a disposable database after replay; do not apply to live Supabase without explicit approval.
