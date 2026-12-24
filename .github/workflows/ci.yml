@@ -3,7 +3,7 @@ on:
   push:
     branches: [main, foundation/supabase-central-k53, recovery/safe-restore-multischool-app-20261219, build/public-student-k53-tests-20261219, feature/school-first-practice-test-20261219, feature/first-school-first-student-test-20261219, feature/milestone5-school-learner-test-assignment-20261224]
   pull_request:
-    branches: [main, recovery/safe-restore-multischool-app-20261219, build/public-student-k53-tests-20261219, feature/school-first-practice-test-20261219, feature/milestone5-school-learner-test-assignment-20261224]
+    branches: [main, recovery/safe-restore-multischool-app-20261219, build/public-student-k53-tests-20261219, feature/school-first-practice-test-20261219, feature/first-school-first-student-test-20261219, feature/milestone5-school-learner-test-assignment-20261224]
 permissions:
   contents: read
 jobs:
