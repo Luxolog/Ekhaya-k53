@@ -18,10 +18,11 @@ export default function TestPaperImport({ client, categories, versions, onImport
   const [extractionWarnings, setExtractionWarnings] = useState([]);
   const [questionImages, setQuestionImages] = useState({});
   const [questionImageDetails, setQuestionImageDetails] = useState({});
+  const [questionImagePreview, setQuestionImagePreview] = useState({});
   const [aiPrompt, setAiPrompt] = useState('Extract every question faithfully, preserve wording and options, flag unclear text, and do not guess correct answers.');
 
   async function extract(selected) {
-    setFile(selected || null); setRows([]); setImportBatchCode(''); setError(''); setMessage(''); setExtractionWarnings([]); setQuestionImages({}); setQuestionImageDetails({}); setSourceBody(null);
+    setFile(selected || null); setRows([]); setImportBatchCode(''); setError(''); setMessage(''); setExtractionWarnings([]); setQuestionImages({}); setQuestionImageDetails({}); setQuestionImagePreview({}); setSourceBody(null);
     if (!selected) return;
     const isPdf = selected.type === 'application/pdf' || selected.name.toLowerCase().endsWith('.pdf');
     const isDocx = selected.name.toLowerCase().endsWith('.docx');
@@ -77,7 +78,7 @@ export default function TestPaperImport({ client, categories, versions, onImport
         seenNumbers.add(number);
         return { ...q, question_number: number, review_flags: [...new Set(flags)], id: 'generated-' + i, selected: true, correct: '', options: q.options || [] };
       });
-      setRows(reviewedQuestions); setQuestionImages({}); setQuestionImageDetails({});
+      setRows(reviewedQuestions); setQuestionImages({}); setQuestionImageDetails({}); setQuestionImagePreview({});
       if (data.truncated || Number(data.total_question_count || data.questions.length) > data.questions.length) setExtractionWarnings(old => [...old, 'Generation reached the 200-question limit. Review the source and generate remaining content separately.']);
       setMessage('Generated ' + data.questions.length + ' question(s) using your instructions. Review/edit the output, then save the final draft. Correct answers remain blank for independent verification.');
     } catch (e) { setError(e.message || 'Question generation failed.'); }
@@ -89,12 +90,14 @@ export default function TestPaperImport({ client, categories, versions, onImport
     setRows(old => old.map(q => q.id === id ? { ...q, options: q.options.map(o => o.option_key === key ? { ...o, option_text: value } : o) } : q));
   }
 
-  function selectQuestionImage(id, selected) {
+  async function selectQuestionImage(id, selected) {
     if (!selected) return;
     if (!['image/jpeg','image/png','image/webp'].includes(selected.type)) { setError('Question images must be JPG, PNG or WebP.'); return; }
     if (selected.size > 10 * 1024 * 1024) { setError('Question images must be 10 MB or smaller.'); return; }
     setQuestionImages(old => ({ ...old, [id]: selected }));
     setQuestionImageDetails(old => ({ ...old, [id]: { ...(old[id] || {}), alt_text: selected.name, caption: old[id]?.caption || '' } }));
+    const preview = await new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(String(reader.result || '')); reader.onerror = () => reject(new Error('Could not preview selected image.')); reader.readAsDataURL(selected); });
+    setQuestionImagePreview(old => ({ ...old, [id]: preview }));
     setError('');
   }
 
@@ -164,7 +167,7 @@ export default function TestPaperImport({ client, categories, versions, onImport
       {rows.map(q => <article className="surface" key={q.id} style={{ marginBottom: 12, padding: 16 }}>
         <div className="section-heading"><label className="correct-choice"><input type="checkbox" checked={q.selected} onChange={e => change(q.id, 'selected', e.target.checked)}/> Include</label><label style={{maxWidth:120}}>Question number<input value={q.question_number} onChange={e => change(q.id, 'question_number', e.target.value)} /></label><span className="tag amber">Answer key: unverified · Source page {q.source_page || 'not identified'}</span><button type="button" className="secondary" onClick={() => setRows(old => old.filter(item => item.id !== q.id))}>Remove question</button></div>
         <label>Question<textarea rows="3" value={q.prompt} onChange={e => change(q.id, 'prompt', e.target.value)}/></label>
-        {q.image_description && <p className="muted"><ImagePlus size={14}/> Image/diagram detected: {q.image_description}</p>}<label className="csv-file-picker"><ImagePlus size={16}/> Upload image for this question<input type="file" accept="image/jpeg,image/png,image/webp" onChange={e => selectQuestionImage(q.id, e.target.files?.[0])}/><small>JPG, PNG or WebP · max 10 MB · image is attached to the saved draft question.</small></label>{questionImages[q.id] && <div className="question-image-review"><p className="muted">Selected image: {questionImages[q.id].name} · preview for Question {q.question_number}</p><img src={URL.createObjectURL(questionImages[q.id])} alt={questionImageDetails[q.id]?.alt_text || questionImages[q.id].name} style={{display:'block',maxWidth:'100%',maxHeight:320,objectFit:'contain',borderRadius:8,margin:'8px 0'}}/><label>Image alt text<input value={questionImageDetails[q.id]?.alt_text || ''} onChange={e=>setQuestionImageDetails(old=>({...old,[q.id]:{...(old[q.id]||{}),alt_text:e.target.value}}))} placeholder="Describe the road sign or driving scene for accessibility"/></label><label>Image caption<input value={questionImageDetails[q.id]?.caption || ''} onChange={e=>setQuestionImageDetails(old=>({...old,[q.id]:{...(old[q.id]||{}),caption:e.target.value}}))} placeholder="Optional explanation or scene caption"/></label></div>}
+        {q.image_description && <p className="muted"><ImagePlus size={14}/> Image/diagram detected: {q.image_description}</p>}<label className="csv-file-picker"><ImagePlus size={16}/> Upload image for this question<input type="file" accept="image/jpeg,image/png,image/webp" onChange={e => selectQuestionImage(q.id, e.target.files?.[0])}/><small>JPG, PNG or WebP · max 10 MB · image is attached to the saved draft question.</small></label>{questionImages[q.id] && <div className="question-image-review"><p className="muted">Selected image: {questionImages[q.id].name} · preview for Question {q.question_number}</p><img src={questionImagePreview[q.id] || ''} alt={questionImageDetails[q.id]?.alt_text || questionImages[q.id].name} style={{display:'block',maxWidth:'100%',maxHeight:320,objectFit:'contain',borderRadius:8,margin:'8px 0'}}/><label>Image alt text<input value={questionImageDetails[q.id]?.alt_text || ''} onChange={e=>setQuestionImageDetails(old=>({...old,[q.id]:{...(old[q.id]||{}),alt_text:e.target.value}}))} placeholder="Describe the road sign or driving scene for accessibility"/></label><label>Image caption<input value={questionImageDetails[q.id]?.caption || ''} onChange={e=>setQuestionImageDetails(old=>({...old,[q.id]:{...(old[q.id]||{}),caption:e.target.value}}))} placeholder="Optional explanation or scene caption"/></label></div>}
         <div className="author-options">{q.options.map(o => <div className="author-option" key={o.option_key}><span className="option-key">{o.option_key}</span><input value={o.option_text} onChange={e => changeOption(q.id, o.option_key, e.target.value)}/><button type="button" className="secondary" disabled={q.options.length <= 2} onClick={() => change(q.id, 'options', q.options.filter(item => item.option_key !== o.option_key).map((item, index) => ({...item, option_key: ['A','B','C','D','E','F'][index]}))) }>Remove option</button></div>)}</div><button type="button" className="secondary" disabled={q.options.length >= 6} onClick={() => change(q.id, 'options', [...q.options, { option_key: ['A','B','C','D','E','F'][q.options.length], option_text: '' }])}>Add option (max 6)</button>
         <label>Explanation<textarea rows="2" value={q.explanation || ''} onChange={e => change(q.id, 'explanation', e.target.value)} placeholder="Add an explanation if the source does not provide one."/></label>
         {q.review_flags?.length > 0 && <div className="notice error"><b>Review required</b>{q.review_flags.map((flag, i) => <div key={i}>{flag}</div>)}</div>}
