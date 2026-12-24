@@ -328,7 +328,7 @@ test("practice tests allow 1–70 questions and reject counts outside that range
   const manager = await read("src/TestTemplateManager.jsx");
   const migration = await read("supabase/migrations/20261216190000_k53_test_template_question_count_range.sql");
   assert.ok(manager.includes("selected.length<1||selected.length>70"));
-  assert.ok(manager.includes("Choose between 1 and 70 approved questions"));
+  assert.ok(manager.includes("Select 1–70 approved questions"));
   assert.ok(migration.includes("cardinality(p_question_ids)<1 or cardinality(p_question_ids)>70"));
   assert.ok(migration.includes("v_total<1 or v_total>70"));
   assert.ok(migration.includes("one verified answer key"));
