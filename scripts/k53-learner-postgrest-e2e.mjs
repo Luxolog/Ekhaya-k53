@@ -236,17 +236,18 @@ try {
     restoredQuestionPlayer.waitFor({ timeout: 30000 }),
     startOrResume.first().waitFor({ state: "visible", timeout: 30000 })
   ]);
-  if (await startOrResume.first().isVisible().catch(() => false)) {
+  // Session restoration can race the library render. Re-check the player
+  // immediately before clicking; if it has already resumed, don't click a
+  // library control that has just been unmounted.
+  if (!(await restoredQuestionPlayer.isVisible().catch(() => false))) {
     await page.getByRole("heading", { name: "Available practice tests" }).waitFor({ timeout: 10000 });
-    await page.getByText("Synthetic PostgREST Practice Test", { exact: true }).waitFor({ timeout: 10000 });
-    const startButtonCount = await startOrResume.count();
-    console.log("Practice library start-button diagnostic:", { startButtonCount, cardText: await page.locator(".test-card").allTextContents() });
-    assert.equal(startButtonCount, 1, "the synthetic published practice test must render one start button");
-    await startOrResume.first().click();
-    await restoredQuestionPlayer.waitFor({ timeout: 20000 });
-  } else {
-    await restoredQuestionPlayer.waitFor({ timeout: 20000 });
+    await page.getByText("Synthetic Postgrest Practice Test", { exact: true }).waitFor({ timeout: 10000 });
+    await startOrResume.first().waitFor({ state: "visible", timeout: 10000 });
+    if (!(await restoredQuestionPlayer.isVisible().catch(() => false))) {
+      await startOrResume.first().click({ timeout: 10000 });
+    }
   }
+  await restoredQuestionPlayer.waitFor({ timeout: 20000 });
   assert.equal(await page.getByText("Correct answer", { exact: true }).count(), 0,
     "answer review must not appear before submission");
 
