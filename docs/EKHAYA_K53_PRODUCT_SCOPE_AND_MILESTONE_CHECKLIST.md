@@ -574,3 +574,23 @@ CI: `51520547377` and security scan `51520547356` triggered for latest commit; r
 - Fixed the sole failing assertion in the source prompt contract: explicitly prohibit correct-answer inference even if source pages use red highlighting or other answer marks. Commit: `dd809ae1295f5f7637afa0c7dae698a715f26f01`.
 - Previous CI run `51520547377` reported 94/95 unit/contract tests passing; the failing check was this prompt-wording assertion. Edge Function type-check, learner browser E2E and public practice E2E passed; PostgreSQL learner journey was still in progress when inspected.
 - Revalidation on the corrected commit is required before Milestone 2 can be marked CI-verified. Staging deployment and authenticated end-to-end acceptance are still pending. No live Supabase deployment or Render deployment made.
+
+
+## 2026-12-24 — Milestone 7: Pilot hardening, isolation, navigation and release smoke
+
+**Status: IMPLEMENTED IN M7 BRANCH — AUTOMATED VERIFICATION PENDING; RENDER RELEASE BLOCKED UNTIL EXPLICIT APPROVAL.**
+
+Scope:
+- Added M7 contract tests for the main platform navigation and expected workspace/control surfaces.
+- Added checks that school dashboard reads and result queries are school-bound, school operational controls are role/status-gated, and instructor views originate from explicit instructor-to-learner assignments and remain school-scoped.
+- Added a cross-tenant SQL acceptance contract requiring school A learners and owner to be denied visibility/access to school B membership, test, assignment and test-start routes. Existing disposable PostgreSQL first-school/first-student acceptance script contains the two-school negative checks and is wired into migration-replay CI.
+- Added UI-control checks for learner profile edit, sign out, test start/previous/next/submit, school settings/refresh/learner assignment/results and test authoring/publishing/assignment controls, including submit gating and error-state coverage.
+- CI workflow now triggers on the M7 branch.
+
+Release gates:
+- [ ] CI green on the final M7 commit (unit/contracts, build, migration replay + PostgreSQL tenant isolation, browser E2E, public practice E2E, Edge Function type-check).
+- [ ] Confirm designated Render pilot service/branch and verify successful deployment without altering production.
+- [ ] Post-deploy smoke: app loads; sign-in/role routing; platform navigation; school A and school B boundaries; school dashboard/instructor results; learner assigned test start/resume/answer save/submit/result/review; question and option images; mobile layout; no console/network blocking errors.
+- [ ] Record authenticated staging/pilot evidence and close any defects found.
+
+**No Render deployment or live Supabase migration was triggered by the M7 branch work.** Deployment is still gated by the previously recorded explicit APPROVE requirement; user request to include deployment does not substitute for that exact approval phrase. CI/static contracts do not count as live isolation or post-deploy smoke acceptance.
