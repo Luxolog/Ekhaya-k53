@@ -63,6 +63,7 @@ export default function TestPaperImport({ client, categories, versions, onImport
         return { ...q, question_number: number, review_flags: [...new Set(flags)], id: 'extract-' + i, selected: true, correct: '', options: q.options || [] };
       });
       setRows(reviewedQuestions);
+      if (data.truncated || Number(data.total_question_count || data.questions.length) > data.questions.length) setExtractionWarnings(old => [...old, 'Extraction reached the 200-question import limit. Source contains ' + data.total_question_count + ' question(s); only ' + data.questions.length + ' are in this review. Upload the remaining pages as a separate part before saving to avoid losing content.']);
       setMessage('OpenAI extracted ' + data.questions.length + ' question(s). Answer keys are intentionally left blank; verify them independently in the question bank before approval.');
     } catch (e) { setError(e.message || 'Unable to extract this PDF.'); }
     finally { setBusy(false); }
