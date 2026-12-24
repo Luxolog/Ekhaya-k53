@@ -143,11 +143,12 @@ test("school email sender trigger uses valid dollar quoting and schema-qualified
 });
 
 
-test("PDF import Edge Function uses the shared exact-origin CORS allowlist", async () => {
+test("PDF import Edge Function bundles the exact-origin CORS allowlist for deployment", async () => {
   const edge = await read("supabase/functions/k53-ai-import-test/index.ts");
-  assert.ok(edge.includes("../_shared/cors.ts"));
+  assert.ok(edge.includes("K53_ALLOWED_ORIGINS"));
   assert.ok(edge.includes("rejectDisallowedOrigin(req)"));
   assert.ok(edge.includes("corsHeadersFor(req)"));
+  assert.ok(edge.includes("allowedOrigins().includes(normalized)"));
   assert.ok(!edge.includes('Access-Control-Allow-Origin": "*"'));
 });
 
