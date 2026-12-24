@@ -101,8 +101,16 @@ export default function TestPaperImport({ client, categories, versions, onImport
         if (!Array.isArray(q.options) || q.options.length < 2) flags.push('Fewer than two answer options were generated; review the source.');
         if (seenNumbers.has(number)) flags.push('Duplicate question number detected in the generated document.');
         seenNumbers.add(number);
+        if (String(q.image_description || '').trim()) flags.push('Source indicates a sign, diagram or illustration. Attach and visually verify the matching image before approving this question');
         return { ...q, question_number: number, review_flags: [...new Set(flags)], id: 'generated-' + i, selected: true, correct: '', options: q.options || [] };
       });
+      const numericQuestionNumbers = reviewedQuestions.map(q => Number(q.question_number)).filter(n => Number.isInteger(n) && n > 0);
+      if (numericQuestionNumbers.length) {
+        const found = new Set(numericQuestionNumbers);
+        const missing = [];
+        for (let n = 1; n <= Math.max(...numericQuestionNumbers); n++) if (!found.has(n)) missing.push(n);
+        if (missing.length) setExtractionWarnings(old => [...old, 'Question-number gaps detected: ' + missing.slice(0, 40).join(', ') + (missing.length > 40 ? '…' : '') + '. Compare against the source paper; omitted questions are not automatically recovered.']);
+      }
       setRows(reviewedQuestions); setQuestionImages({}); setQuestionImageDetails({}); setQuestionImagePreview({});
       if (data.truncated || Number(data.total_question_count || data.questions.length) > data.questions.length) setExtractionWarnings(old => [...old, 'Generation reached the 200-question limit. Review the source and generate remaining content separately.']);
       setMessage('Elevate generated ' + data.questions.length + ' question(s) using your instructions. Review/edit the output, then save the final draft. Correct answers remain blank for independent verification.');
