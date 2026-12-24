@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import mammoth from 'mammoth';
 import { ImagePlus, UploadCloud, X } from 'lucide-react';
 
@@ -21,6 +21,15 @@ export default function TestPaperImport({ client, categories, versions, onImport
   const [questionImagePreview, setQuestionImagePreview] = useState({});
   const [aiPrompt, setAiPrompt] = useState('Extract every question faithfully, preserve wording and options, flag unclear text, and do not guess correct answers.');
 
+  // Props can arrive after the Question Bank's asynchronous category/version load.
+  // Keep the import workflow's defaults synchronized so users aren't blocked by stale empty state.
+  useEffect(() => {
+    if (!versionId) setVersionId(versions.find(v => ['draft','review'].includes(v.status))?.id || '');
+  }, [versions, versionId]);
+  useEffect(() => {
+    if (!categoryId) setCategoryId(categories.find(c => c.is_active)?.id || categories[0]?.id || '');
+  }, [categories, categoryId]);
+
   async function extract(selected) {
     setFile(selected || null); setRows([]); setImportBatchCode(''); setError(''); setMessage(''); setExtractionWarnings([]); setQuestionImages({}); setQuestionImageDetails({}); setQuestionImagePreview({}); setSourceBody(null);
     if (!selected) return;
@@ -28,7 +37,8 @@ export default function TestPaperImport({ client, categories, versions, onImport
     const isDocx = selected.name.toLowerCase().endsWith('.docx');
     if (!isPdf && !isDocx) { setError('Upload a PDF or DOCX file. Legacy .DOC files must be saved as PDF or DOCX first.'); return; }
     if (selected.size > 15 * 1024 * 1024) { setError('Maximum document size is 15 MB.'); return; }
-    if (!versionId || !categoryId) { setError('Choose a draft content version and category first.'); return; }
+    // Source extraction is independent of bank placement; allow upload first, then validate
+    // the draft version/category when generation or persistence actually needs them.
     setBusy(true);
     try {
       const signature = new Uint8Array(await selected.slice(0, 4).arrayBuffer());
@@ -59,10 +69,11 @@ export default function TestPaperImport({ client, categories, versions, onImport
 
   async function generateQuestions() {
     if (!sourceBody) { setError('Upload a source document first.'); return; }
+    if (!versionId || !categoryId) { setError('Select a draft content version and active question category above. If the lists are empty, create them in Content Versions and Question Bank, then reopen this panel.'); return; }
     if (!aiPrompt.trim()) { setError('Enter instructions for question generation.'); return; }
     setBusy(true); setError(''); setMessage('');
     try {
-      const body = { ...sourceBody, regeneration_prompt: aiPrompt.trim() };
+      const body = { ...sourceBody, content_version_id: versionId, category_id: categoryId, regeneration_prompt: aiPrompt.trim() };
       const { data, error: invokeError } = await client.functions.invoke('k53-ai-import-test', { body });
       if (invokeError) throw invokeError;
       if (!data?.questions?.length) throw new Error(data?.error || 'No questions were generated from the source.');
@@ -80,7 +91,7 @@ export default function TestPaperImport({ client, categories, versions, onImport
       });
       setRows(reviewedQuestions); setQuestionImages({}); setQuestionImageDetails({}); setQuestionImagePreview({});
       if (data.truncated || Number(data.total_question_count || data.questions.length) > data.questions.length) setExtractionWarnings(old => [...old, 'Generation reached the 200-question limit. Review the source and generate remaining content separately.']);
-      setMessage('Generated ' + data.questions.length + ' question(s) using your instructions. Review/edit the output, then save the final draft. Correct answers remain blank for independent verification.');
+      setMessage('Elevate generated ' + data.questions.length + ' question(s) using your instructions. Review/edit the output, then save the final draft. Correct answers remain blank for independent verification.');
     } catch (e) { setError(e.message || 'Question generation failed.'); }
     finally { setBusy(false); }
   }
@@ -103,6 +114,7 @@ export default function TestPaperImport({ client, categories, versions, onImport
 
   async function save() {
     const selected = rows.filter(q => q.selected);
+    if (!versionId || !categoryId) { setError('Select a draft content version and active question category before saving generated questions.'); return; }
     if (!selected.length) { setError('Select at least one question.'); return; }
     setSaving(true); setError(''); let saved = 0; const failures = [];
     try{for (const q of selected) {
@@ -150,13 +162,13 @@ export default function TestPaperImport({ client, categories, versions, onImport
   }
 
   return <section className="surface csv-import-panel">
-    <div className="section-heading"><div><p className="eyebrow">OPENAI TEST PAPER IMPORT</p><h2>Upload a K53 test paper</h2><p className="muted">Upload a PDF or DOCX. OpenAI extracts question wording, answer options and source references; DOCX text is extracted in your browser first. It does not determine or import correct answers.</p></div><button className="secondary" type="button" onClick={onClose}><X size={15}/> Close</button></div>
+    <div className="section-heading"><div><p className="eyebrow">EKHAYA ELEVATE · TEST PAPER IMPORT</p><h2>Upload a K53 test paper</h2><p className="muted">Upload a PDF or DOCX, then use Ekhaya Elevate to generate or regenerate editable questions from the source. DOCX text is extracted in your browser first. Generated answer keys are not treated as verified.</p></div><button className="secondary" type="button" onClick={onClose}><X size={15}/> Close</button></div>
     <div className="csv-format-note"><b>Import rules</b><small>PDF or DOCX · Maximum 15 MB · up to 200 questions · imported answer keys remain blank · all questions stay drafts until independently reviewed and approved.</small></div>
     <div className="form-grid">
       <label>Content version<select value={versionId} onChange={e => setVersionId(e.target.value)}><option value="">Choose draft version</option>{versions.filter(v => ['draft','review'].includes(v.status)).map(v => <option key={v.id} value={v.id}>{v.title}</option>)}</select></label>
       <label>Question category<select value={categoryId} onChange={e => setCategoryId(e.target.value)}><option value="">Choose category</option>{categories.filter(c => c.is_active).map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
     </div>
-    <label>Generation / regeneration instructions<textarea rows="4" value={aiPrompt} onChange={e=>setAiPrompt(e.target.value)} placeholder="Describe question format, difficulty, topics, quantity, and what to preserve or change from the source."/></label><label className="csv-file-picker"><UploadCloud size={18}/> Upload document / Test<input type="file" accept="application/pdf,.pdf,.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" onChange={e => extract(e.target.files?.[0])}/></label>
+    <label>Elevate generation / regeneration instructions<textarea rows="4" value={aiPrompt} onChange={e=>setAiPrompt(e.target.value)} placeholder="Describe question format, difficulty, topics, quantity, and what to preserve or change from the source."/></label><label className="csv-file-picker"><UploadCloud size={18}/> Upload document / Test<input type="file" accept="application/pdf,.pdf,.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" onChange={e => extract(e.target.files?.[0])}/></label>
     {file && <p className="muted">Selected source: {file.name}. Revise the instructions and regenerate from this same source.</p>}
     <div className="form-actions"><button className="primary" type="button" disabled={busy || !sourceBody || !aiPrompt.trim()} onClick={generateQuestions}>{busy ? 'Generating…' : rows.length ? 'Regenerate questions from source' : 'Generate questions from source'}</button></div>
     {busy && <div className="notice">Reading the source document or generating questions from your instructions. Keep this panel open until the operation completes.</div>}
