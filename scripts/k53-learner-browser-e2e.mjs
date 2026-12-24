@@ -249,7 +249,7 @@ try {
       });
       return;
     }
-    if (table === "school_test_templates") {
+    if (table === "school_test_learner_assignments") {\n      await respondJson(route, [{ test_template_id: testTemplateId }]);\n      return;\n    }\n    if (table === "school_test_templates") {
       await respondJson(route, [{ test_template_id: testTemplateId }]);
       return;
     }
