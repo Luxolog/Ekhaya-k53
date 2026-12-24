@@ -60,6 +60,11 @@ insert into public.school_test_templates(school_id,test_template_id,assigned_by)
 values ('74000000-0000-4000-8000-000000000001','64000000-0000-4000-8000-000000000001',
  '14000000-0000-4000-8000-000000000002');
 
+-- Assign the central published test to this learner, not merely school-wide.
+insert into public.school_test_learner_assignments(school_id,test_template_id,learner_user_id,assigned_by)
+values ('74000000-0000-4000-8000-000000000001','64000000-0000-4000-8000-000000000001',
+ '14000000-0000-4000-8000-000000000001','14000000-0000-4000-8000-000000000002');
+
 update public.learner_entitlements
 set plan_code='free',free_tests_granted=3,free_tests_used=0,entitlement_status='active'
 where user_id='14000000-0000-4000-8000-000000000001';
