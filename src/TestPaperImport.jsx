@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import mammoth from 'mammoth';
 import { ImagePlus, UploadCloud, X } from 'lucide-react';
 
-export default function TestPaperImport({ client, categories, versions, onImported, onClose }) {
+export default function TestPaperImport({ client, categories, versions, onImported, onClose, schoolId = null }) {
   const [file, setFile] = useState(null);
   const [versionId, setVersionId] = useState(versions.find(v => ['draft','review'].includes(v.status))?.id || '');
   const [categoryId, setCategoryId] = useState(categories[0]?.id || '');
@@ -73,7 +73,7 @@ export default function TestPaperImport({ client, categories, versions, onImport
     if (!aiPrompt.trim()) { setError('Enter instructions for question generation.'); return; }
     setBusy(true); setError(''); setMessage('');
     try {
-      const body = { ...sourceBody, content_version_id: versionId, category_id: categoryId, regeneration_prompt: aiPrompt.trim() };
+      const body = { ...sourceBody, school_id: schoolId, content_version_id: versionId, category_id: categoryId, regeneration_prompt: aiPrompt.trim() };
       const { data, error: invokeError } = await client.functions.invoke('k53-ai-import-test', { body });
       if (invokeError) {
         // Supabase FunctionsHttpError keeps the Edge Function response in context.
