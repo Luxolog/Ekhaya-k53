@@ -104,7 +104,6 @@ export default function TestPaperImport({ client, categories, versions, onImport
       });
       if (createError) { failures.push('Question ' + q.question_number + ': ' + createError.message); continue; }
       const questionId = typeof createdQuestion === 'string' ? createdQuestion : createdQuestion?.question_id || createdQuestion?.id || createdQuestion?.[0]?.question_id || createdQuestion?.[0]?.id;
-      if (image && !questionId) { failures.push('Question ' + q.question_number + ': saved as draft, but RPC returned no question ID; image attachment skipped.'); saved++; continue; }
       const image = questionImages[q.id];
       if (image) {
         if (!questionId) { failures.push('Question ' + q.question_number + ': saved draft but image could not be attached because RPC did not return a question ID.'); saved++; continue; }
