@@ -47,10 +47,10 @@ alter table public.learner_study_progress enable row level security;
 drop policy if exists study_manuals_platform_admin_manage on public.study_manuals;
 create policy study_manuals_platform_admin_manage on public.study_manuals for all to authenticated using(private.is_platform_admin()) with check(private.is_platform_admin());
 drop policy if exists study_manuals_assigned_read on public.study_manuals;
-create policy study_manuals_assigned_read on public.study_manuals for select to authenticated using(status='published' and exists(
- select 1 from public.school_study_manual_assignments a join public.schools s on s.id=a.school_id and s.status='active'
- where a.manual_id=study_manuals.id and a.enabled and (private.can_manage_school(s.id) or exists(
- select 1 from public.school_memberships sm where sm.school_id=s.id and sm.user_id=(select auth.uid()) and sm.role='learner' and sm.status='active'))));
+create policy study_manuals_assigned_read on public.study_manuals for select to authenticated using(status='published' and rights_status in ('original','licensed') and exists(
+ select 1 from public.school_study_manual_assignments a join public.schools sc on sc.id=a.school_id and sc.status='active'
+ where a.manual_id=study_manuals.id and a.enabled and (private.can_manage_school(sc.id) or exists(
+ select 1 from public.school_memberships sm where sm.school_id=sc.id and sm.user_id=(select auth.uid()) and sm.role='learner' and sm.status='active'))));
 drop policy if exists study_chapters_platform_admin_manage on public.study_manual_chapters;
 create policy study_chapters_platform_admin_manage on public.study_manual_chapters for all to authenticated using(private.is_platform_admin()) with check(private.is_platform_admin());
 drop policy if exists study_chapters_assigned_read on public.study_manual_chapters;
@@ -76,7 +76,7 @@ drop policy if exists learner_study_progress_self_manage on public.learner_study
 create policy learner_study_progress_self_manage on public.learner_study_progress for all to authenticated using(
  learner_user_id=(select auth.uid()) and exists(select 1 from public.school_memberships sm where sm.school_id=learner_study_progress.school_id and sm.user_id=(select auth.uid()) and sm.role='learner' and sm.status='active')
  and exists(select 1 from public.school_study_manual_assignments a join public.study_manual_chapters c on c.manual_id=a.manual_id and c.status='published'
- join public.study_manuals m on m.id=a.manual_id and m.status='published' where a.school_id=learner_study_progress.school_id and a.enabled and c.id=learner_study_progress.chapter_id))
+ join public.study_manuals m on m.id=a.manual_id and m.status='published' and m.rights_status in ('original','licensed') and m.rights_status in ('original','licensed') where a.school_id=learner_study_progress.school_id and a.enabled and c.id=learner_study_progress.chapter_id))
 with check(learner_user_id=(select auth.uid()) and exists(select 1 from public.school_memberships sm where sm.school_id=learner_study_progress.school_id and sm.user_id=(select auth.uid()) and sm.role='learner' and sm.status='active')
  and exists(select 1 from public.school_study_manual_assignments a join public.study_manual_chapters c on c.manual_id=a.manual_id and c.status='published'
  join public.study_manuals m on m.id=a.manual_id and m.status='published' where a.school_id=learner_study_progress.school_id and a.enabled and c.id=learner_study_progress.chapter_id));
