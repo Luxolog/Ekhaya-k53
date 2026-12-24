@@ -107,7 +107,7 @@ Deno.serve(async (req: Request) => {
         ready_to_save: Boolean(String(q.prompt || "").trim()) && options.length >= 2 && options.length <= 6 && keys.join(",") === expectedKeys.join(","),
       };
     });
-    return respond(req, 200, { document_title: String(extracted.document_title || fileName).slice(0,180), questions: normalized, extracted_count: normalized.length });
+    return respond(req, 200, { document_title: String(extracted.document_title || fileName).slice(0,180), questions: normalized, extracted_count: normalized.length, total_question_count: questions.length, truncated: questions.length > normalized.length });
   } catch (_error) {
     return respond(req, 502, { error: "Unable to complete the OpenAI extraction. Try a smaller or clearer source document." });
   }
