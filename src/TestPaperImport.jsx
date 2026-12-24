@@ -119,6 +119,14 @@ export default function TestPaperImport({ client, categories, versions, onImport
     if (!selected) return;
     if (!['image/jpeg','image/png','image/webp'].includes(selected.type)) { setError('Question images must be JPG, PNG or WebP.'); return; }
     if (selected.size > 10 * 1024 * 1024) { setError('Question images must be 10 MB or smaller.'); return; }
+    // Do not trust the browser-provided MIME type alone; reject mislabeled files before upload.
+    const signature = new Uint8Array(await selected.slice(0, 12).arrayBuffer());
+    const validSignature = selected.type === 'image/jpeg'
+      ? signature[0] === 0xff && signature[1] === 0xd8 && signature[2] === 0xff
+      : selected.type === 'image/png'
+        ? signature[0] === 0x89 && signature[1] === 0x50 && signature[2] === 0x4e && signature[3] === 0x47 && signature[4] === 0x0d && signature[5] === 0x0a && signature[6] === 0x1a && signature[7] === 0x0a
+        : signature[0] === 0x52 && signature[1] === 0x49 && signature[2] === 0x46 && signature[3] === 0x46 && signature[8] === 0x57 && signature[9] === 0x45 && signature[10] === 0x42 && signature[11] === 0x50;
+    if (!validSignature) { setError('The image content does not match its JPG, PNG or WebP file type.'); return; }
     setQuestionImages(old => ({ ...old, [id]: selected }));
     setQuestionImageDetails(old => ({ ...old, [id]: { ...(old[id] || {}), alt_text: selected.name, caption: old[id]?.caption || '' } }));
     const preview = await new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(String(reader.result || '')); reader.onerror = () => reject(new Error('Could not preview selected image.')); reader.readAsDataURL(selected); });
@@ -161,7 +169,7 @@ export default function TestPaperImport({ client, categories, versions, onImport
       const image = questionImages[q.id];
       if (image) {
         if (!questionId) { failures.push('Question ' + q.question_number + ': saved draft but image could not be attached because RPC did not return a question ID.'); saved++; continue; }
-        const extension = image.name.split('.').pop()?.toLowerCase() || 'png';
+        const extension = image.type === 'image/jpeg' ? 'jpg' : image.type === 'image/png' ? 'png' : 'webp';
         const objectPath = 'questions/' + questionId + '/import-' + crypto.randomUUID() + '.' + extension;
         const { error: uploadError } = await client.storage.from('k53-content').upload(objectPath, image, { contentType: image.type, upsert: false });
         if (uploadError) { failures.push('Question ' + q.question_number + ': draft saved, but image upload failed: ' + uploadError.message); saved++; continue; }
