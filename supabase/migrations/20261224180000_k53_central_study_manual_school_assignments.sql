@@ -34,7 +34,7 @@ create table if not exists public.learner_study_progress (
  chapter_id uuid not null references public.study_manual_chapters(id) on delete cascade,
  status text not null default 'not_started' check(status in ('not_started','in_progress','completed')),
  last_position integer not null default 0 check(last_position>=0), completed_at timestamptz, updated_at timestamptz not null default now(),
- unique(learner_user_id,chapter_id)
+ unique(school_id,learner_user_id,chapter_id)
 );
 create index if not exists study_manual_chapters_manual_order on public.study_manual_chapters(manual_id,status,display_order);
 create index if not exists school_study_assignments_school_enabled on public.school_study_manual_assignments(school_id,enabled);
