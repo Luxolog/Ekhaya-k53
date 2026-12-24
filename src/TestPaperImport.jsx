@@ -89,7 +89,7 @@ export default function TestPaperImport({ client, categories, versions, onImport
       const code = (importBatchCode + '-' + String(q.question_number || saved + 1).replace(/[^A-Za-z0-9-]/g, '')).slice(0, 40);
       const optionKeys = q.options.map(o => o.option_key);
       const expectedKeys = ['A','B','C','D'].slice(0, optionKeys.length);
-      if (!q.prompt?.trim() || q.options.length !== 4 || optionKeys.join(',') !== expectedKeys.join(',') || q.options.some(o => !o.option_text?.trim()) || (q.correct && (!['A','B','C','D','E','F'].includes(q.correct) || !optionKeys.includes(q.correct)))) {
+      if (!q.prompt?.trim() || q.options.length !== 4 || optionKeys.join(',') !== expectedKeys.join(',') || q.options.some(o => !o.option_text?.trim())) {
         failures.push('Question ' + q.question_number + ': requires exactly four consecutive options (A–D) under the current database import RPC; complete text and any answer key must match a supplied option.'); continue;
       }
       const duplicate = await client.rpc('k53_admin_find_question_duplicates', { p_prompt: q.prompt.trim(), p_question_code: code, p_exclude_question_id: null });
@@ -100,7 +100,7 @@ export default function TestPaperImport({ client, categories, versions, onImport
       const { data: createdQuestion, error: createError } = await client.rpc('k53_admin_create_imported_question_draft', {
         p_content_version_id: versionId, p_category_id: categoryId, p_question_code: code,
         p_prompt: q.prompt.trim(), p_explanation: q.explanation?.trim() || null,
-        p_source_reference: sourceReference, p_options: options, p_correct_option_key: q.correct || null
+        p_source_reference: sourceReference, p_options: options, p_correct_option_key: null
       });
       if (createError) { failures.push('Question ' + q.question_number + ': ' + createError.message); continue; }
       const questionId = typeof createdQuestion === 'string' ? createdQuestion : createdQuestion?.question_id || createdQuestion?.id || createdQuestion?.[0]?.question_id || createdQuestion?.[0]?.id;
