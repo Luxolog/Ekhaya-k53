@@ -138,16 +138,24 @@ export default function TestPaperImport({ client, categories, versions, onImport
       if (!q.prompt?.trim() || q.options.length < 2 || q.options.length > 6 || optionKeys.join(',') !== ['A','B','C','D','E','F'].slice(0, optionKeys.length).join(',') || q.options.some(o => !o.option_text?.trim())) {
         failures.push('Question ' + q.question_number + ': requires complete question text and 2–6 consecutive non-empty options (A–F). Review the source and correct the question before saving.'); continue;
       }
-      const duplicate = await client.rpc('k53_admin_find_question_duplicates', { p_prompt: q.prompt.trim(), p_question_code: code, p_exclude_question_id: null });
-      if (duplicate.error) { failures.push('Question ' + q.question_number + ': duplicate check failed.'); continue; }
-      if ((duplicate.data || []).length) { failures.push('Question ' + q.question_number + ': possible duplicate of ' + duplicate.data[0].question_code + '.'); continue; }
+      if (!schoolId) {
+        const duplicate = await client.rpc('k53_admin_find_question_duplicates', { p_prompt: q.prompt.trim(), p_question_code: code, p_exclude_question_id: null });
+        if (duplicate.error) { failures.push('Question ' + q.question_number + ': duplicate check failed.'); continue; }
+        if ((duplicate.data || []).length) { failures.push('Question ' + q.question_number + ': possible duplicate of ' + duplicate.data[0].question_code + '.'); continue; }
+      }
       const options = q.options.map(o => ({ option_key: o.option_key, option_text: o.option_text.trim() }));
       const sourceReference = 'Source document: ' + file.name + '; page ' + (q.source_page || 'not identified') + '; answer-key confidence: ' + (q.answer_key_confidence || 'not supplied') + '; review flags: ' + (q.review_flags || []).join(' | ');
-      const { data: createdQuestion, error: createError } = await client.rpc('k53_admin_create_imported_question_draft', {
-        p_content_version_id: versionId, p_category_id: categoryId, p_question_code: code,
-        p_prompt: q.prompt.trim(), p_explanation: q.explanation?.trim() || null,
-        p_source_reference: sourceReference, p_options: options, p_correct_option_key: null
-      });
+      const { data: createdQuestion, error: createError } = schoolId
+        ? await client.rpc('k53_school_create_imported_question_draft', {
+            p_school_id: schoolId, p_content_version_id: versionId, p_category_id: categoryId,
+            p_question_code: code, p_prompt: q.prompt.trim(), p_explanation: q.explanation?.trim() || null,
+            p_source_reference: sourceReference, p_options: options
+          })
+        : await client.rpc('k53_admin_create_imported_question_draft', {
+            p_content_version_id: versionId, p_category_id: categoryId, p_question_code: code,
+            p_prompt: q.prompt.trim(), p_explanation: q.explanation?.trim() || null,
+            p_source_reference: sourceReference, p_options: options, p_correct_option_key: null
+          });
       if (createError) { failures.push('Question ' + q.question_number + ': ' + createError.message); continue; }
       const questionId = typeof createdQuestion === 'string' ? createdQuestion : createdQuestion?.question_id || createdQuestion?.id || createdQuestion?.[0]?.question_id || createdQuestion?.[0]?.id;
       const image = questionImages[q.id];
