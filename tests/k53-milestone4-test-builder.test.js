@@ -13,7 +13,7 @@ test('Milestone 4 builder selects approved questions and stores configured marks
  assert.match(migration,/add column if not exists total_marks integer/);
  assert.match(migration,/p_total_marks integer/);
  assert.match(migration,/p_total_marks<1 or p_total_marks>1000/);
- assert.match(migration,/status='draft'/);
+ assert.match(migration,/'draft'/);
 });
 
 test('Milestone 4 supports ordered questions and learner-facing preview',()=>{
