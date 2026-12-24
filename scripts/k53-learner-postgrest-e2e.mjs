@@ -218,35 +218,11 @@ try {
   await page.getByLabel("Password").fill("Synthetic-Password-123!");
   await page.getByRole("button", { name: /Sign in/ }).click();
 
-  // The concurrency probe created an active session before browser login, so a
-  // learner can correctly be restored straight into the player without ever
-  // rendering the practice-library heading. Wait for either valid landing state.
-  const libraryHeading = page.getByRole("heading", { name: "Ready to practise?" });
-  const restoredQuestionPlayer = page.getByText("QUESTION 1 / 1");
-  await Promise.race([
-    libraryHeading.waitFor({ timeout: 30000 }),
-    restoredQuestionPlayer.waitFor({ timeout: 30000 })
-  ]);
-  const startOrResume = page.locator(".test-card button.primary.full");
-  // The portal initially renders its library shell before refresh() resolves.
-  // In this fixture a concurrent server probe has already created an attempt,
-  // so refresh may restore the player and unmount the library during that
-  // transient render. Wait for a stable actionable state, not the shell heading.
-  await Promise.race([
-    restoredQuestionPlayer.waitFor({ timeout: 30000 }),
-    startOrResume.first().waitFor({ state: "visible", timeout: 30000 })
-  ]);
-  if (await startOrResume.first().isVisible().catch(() => false)) {
-    await page.getByRole("heading", { name: "Available practice tests" }).waitFor({ timeout: 10000 });
-    await page.getByText("Synthetic PostgREST Practice Test", { exact: true }).waitFor({ timeout: 10000 });
-    const startButtonCount = await startOrResume.count();
-    console.log("Practice library start-button diagnostic:", { startButtonCount, cardText: await page.locator(".test-card").allTextContents() });
-    assert.equal(startButtonCount, 1, "the synthetic published practice test must render one start button");
-    await startOrResume.first().click();
-    await restoredQuestionPlayer.waitFor({ timeout: 20000 });
-  } else {
-    await restoredQuestionPlayer.waitFor({ timeout: 20000 });
-  }
+  // The concurrency probe already created an active session before browser login.
+  // The learner should resume directly into the player; don't race the transient
+  // library shell against a start button that can disappear during refresh.
+  await page.getByText("QUESTION 1 / 1").waitFor({ timeout: 30000 });
+
   assert.equal(await page.getByText("Correct answer", { exact: true }).count(), 0,
     "answer review must not appear before submission");
 

@@ -26,14 +26,19 @@ Deno.serve(async (req: Request) => {
   });
   const { data: auth, error: authError } = await supabase.auth.getUser(token);
   if (authError || !auth.user) return respond(req, 401, { error: "Your session is invalid. Sign in again." });
+  let body: { school_id?: string; file_name?: string; mime_type?: string; file_base64?: string; source_text?: string; category?: string; regeneration_prompt?: string };
+  try { body = await req.json(); } catch { return respond(req, 400, { error: "Request body must be valid JSON." }); }
   const { data: roles, error: roleError } = await supabase.from("platform_user_roles").select("role").eq("user_id", auth.user.id);
   if (roleError) return respond(req, 403, { error: "Unable to verify platform permissions." });
-  if (!(roles || []).some((r) => ["platform_owner", "content_admin", "support_admin"].includes(r.role))) {
-    return respond(req, 403, { error: "Only approved Ekhaya content administrators can import tests." });
+  const platformAdmin = (roles || []).some((r) => ["platform_owner", "content_admin", "support_admin"].includes(r.role));
+  if (!platformAdmin) {
+    if (!body.school_id) return respond(req, 400, { error: "school_id is required for school-admin import." });
+    const { data: membership, error: membershipError } = await supabase.from("school_memberships")
+      .select("role,status").eq("school_id", body.school_id).eq("user_id", auth.user.id).maybeSingle();
+    if (membershipError) return respond(req, 403, { error: "Unable to verify school membership." });
+    if (!membership || membership.status !== "active" || !["school_owner", "school_admin"].includes(membership.role))
+      return respond(req, 403, { error: "Active school owner or school admin access is required to import for this school." });
   }
-
-  let body: { file_name?: string; mime_type?: string; file_base64?: string; source_text?: string; category?: string; regeneration_prompt?: string };
-  try { body = await req.json(); } catch { return respond(req, 400, { error: "Request body must be valid JSON." }); }
   const fileName = String(body.file_name || "test.pdf").slice(0, 180);
   const mime = String(body.mime_type || "");
   const base64 = String(body.file_base64 || "");

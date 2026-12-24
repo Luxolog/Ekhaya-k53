@@ -2,9 +2,9 @@ import React, { useEffect, useState } from 'react';
 import mammoth from 'mammoth';
 import { ImagePlus, UploadCloud, X } from 'lucide-react';
 
-export default function TestPaperImport({ client, categories, versions, onImported, onClose }) {
+export default function TestPaperImport({ client, categories, versions, onImported, onClose, schoolId = null }) {
   const [file, setFile] = useState(null);
-  const [versionId, setVersionId] = useState(versions.find(v => ['draft','review'].includes(v.status))?.id || '');
+  const [versionId, setVersionId] = useState(versions.find(v => v.status === 'draft')?.id || '');
   const [categoryId, setCategoryId] = useState(categories[0]?.id || '');
   const [rows, setRows] = useState([]);
   const [title, setTitle] = useState('');
@@ -24,10 +24,11 @@ export default function TestPaperImport({ client, categories, versions, onImport
   // Props can arrive after the Question Bank's asynchronous category/version load.
   // Keep the import workflow's defaults synchronized so users aren't blocked by stale empty state.
   useEffect(() => {
-    if (!versionId) setVersionId(versions.find(v => ['draft','review'].includes(v.status))?.id || '');
+    const availableDrafts = versions.filter(v => v.status === 'draft');
+    if (!availableDrafts.some(v => v.id === versionId)) setVersionId(availableDrafts[0]?.id || '');
   }, [versions, versionId]);
   useEffect(() => {
-    if (!categoryId) setCategoryId(categories.find(c => c.is_active)?.id || categories[0]?.id || '');
+    if (!categories.some(c => c.id === categoryId && c.is_active !== false)) setCategoryId(categories.find(c => c.is_active !== false)?.id || '');
   }, [categories, categoryId]);
 
   async function extract(selected) {
@@ -61,6 +62,7 @@ export default function TestPaperImport({ client, categories, versions, onImport
         body = { file_name: selected.name, mime_type: 'text/plain', source_text: text, category: categories.find(c => c.id === categoryId)?.name || 'K53', regeneration_prompt: aiPrompt.trim() };
       }
       setSourceBody(body);
+      setError('');
       setMessage('Source document is ready. Enter your generation instructions, then click Generate questions.');
     } catch (e) { setError(e.message || 'Unable to extract this PDF.'); }
     finally { setBusy(false); }
@@ -73,7 +75,7 @@ export default function TestPaperImport({ client, categories, versions, onImport
     if (!aiPrompt.trim()) { setError('Enter instructions for question generation.'); return; }
     setBusy(true); setError(''); setMessage('');
     try {
-      const body = { ...sourceBody, content_version_id: versionId, category_id: categoryId, regeneration_prompt: aiPrompt.trim() };
+      const body = { ...sourceBody, school_id: schoolId, content_version_id: versionId, category_id: categoryId, regeneration_prompt: aiPrompt.trim() };
       const { data, error: invokeError } = await client.functions.invoke('k53-ai-import-test', { body });
       if (invokeError) {
         // Supabase FunctionsHttpError keeps the Edge Function response in context.
@@ -101,7 +103,7 @@ export default function TestPaperImport({ client, categories, versions, onImport
         if (!Array.isArray(q.options) || q.options.length < 2) flags.push('Fewer than two answer options were generated; review the source.');
         if (seenNumbers.has(number)) flags.push('Duplicate question number detected in the generated document.');
         seenNumbers.add(number);
-        return { ...q, question_number: number, review_flags: [...new Set(flags)], id: 'generated-' + i, selected: true, correct: '', options: q.options || [] };
+        return { ...q, question_number: number, review_flags: [...new Set(flags)], id: 'generated-' + i, selected: true, correct_option_key: q.correct_option_key || q.correct_answer || '', options: q.options || [] };
       });
       setRows(reviewedQuestions); setQuestionImages({}); setQuestionImageDetails({}); setQuestionImagePreview({});
       if (data.truncated || Number(data.total_question_count || data.questions.length) > data.questions.length) setExtractionWarnings(old => [...old, 'Generation reached the 200-question limit. Review the source and generate remaining content separately.']);
@@ -119,6 +121,14 @@ export default function TestPaperImport({ client, categories, versions, onImport
     if (!selected) return;
     if (!['image/jpeg','image/png','image/webp'].includes(selected.type)) { setError('Question images must be JPG, PNG or WebP.'); return; }
     if (selected.size > 10 * 1024 * 1024) { setError('Question images must be 10 MB or smaller.'); return; }
+    // Do not trust the browser-provided MIME type alone; reject mislabeled files before upload.
+    const signature = new Uint8Array(await selected.slice(0, 12).arrayBuffer());
+    const validSignature = selected.type === 'image/jpeg'
+      ? signature[0] === 0xff && signature[1] === 0xd8 && signature[2] === 0xff
+      : selected.type === 'image/png'
+        ? signature[0] === 0x89 && signature[1] === 0x50 && signature[2] === 0x4e && signature[3] === 0x47 && signature[4] === 0x0d && signature[5] === 0x0a && signature[6] === 0x1a && signature[7] === 0x0a
+        : signature[0] === 0x52 && signature[1] === 0x49 && signature[2] === 0x46 && signature[3] === 0x46 && signature[8] === 0x57 && signature[9] === 0x45 && signature[10] === 0x42 && signature[11] === 0x50;
+    if (!validSignature) { setError('The image content does not match its JPG, PNG or WebP file type.'); return; }
     setQuestionImages(old => ({ ...old, [id]: selected }));
     setQuestionImageDetails(old => ({ ...old, [id]: { ...(old[id] || {}), alt_text: selected.name, caption: old[id]?.caption || '' } }));
     const preview = await new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(String(reader.result || '')); reader.onerror = () => reject(new Error('Could not preview selected image.')); reader.readAsDataURL(selected); });
@@ -138,22 +148,30 @@ export default function TestPaperImport({ client, categories, versions, onImport
       if (!q.prompt?.trim() || q.options.length < 2 || q.options.length > 6 || optionKeys.join(',') !== ['A','B','C','D','E','F'].slice(0, optionKeys.length).join(',') || q.options.some(o => !o.option_text?.trim())) {
         failures.push('Question ' + q.question_number + ': requires complete question text and 2–6 consecutive non-empty options (A–F). Review the source and correct the question before saving.'); continue;
       }
-      const duplicate = await client.rpc('k53_admin_find_question_duplicates', { p_prompt: q.prompt.trim(), p_question_code: code, p_exclude_question_id: null });
-      if (duplicate.error) { failures.push('Question ' + q.question_number + ': duplicate check failed.'); continue; }
-      if ((duplicate.data || []).length) { failures.push('Question ' + q.question_number + ': possible duplicate of ' + duplicate.data[0].question_code + '.'); continue; }
+      if (!schoolId) {
+        const duplicate = await client.rpc('k53_admin_find_question_duplicates', { p_prompt: q.prompt.trim(), p_question_code: code, p_exclude_question_id: null });
+        if (duplicate.error) { failures.push('Question ' + q.question_number + ': duplicate check failed.'); continue; }
+        if ((duplicate.data || []).length) { failures.push('Question ' + q.question_number + ': possible duplicate of ' + duplicate.data[0].question_code + '.'); continue; }
+      }
       const options = q.options.map(o => ({ option_key: o.option_key, option_text: o.option_text.trim() }));
       const sourceReference = 'Source document: ' + file.name + '; page ' + (q.source_page || 'not identified') + '; answer-key confidence: ' + (q.answer_key_confidence || 'not supplied') + '; review flags: ' + (q.review_flags || []).join(' | ');
-      const { data: createdQuestion, error: createError } = await client.rpc('k53_admin_create_imported_question_draft', {
-        p_content_version_id: versionId, p_category_id: categoryId, p_question_code: code,
-        p_prompt: q.prompt.trim(), p_explanation: q.explanation?.trim() || null,
-        p_source_reference: sourceReference, p_options: options, p_correct_option_key: null
-      });
+      const { data: createdQuestion, error: createError } = schoolId
+        ? await client.rpc('k53_school_create_imported_question_draft', {
+            p_school_id: schoolId, p_content_version_id: versionId, p_category_id: categoryId,
+            p_question_code: code, p_prompt: q.prompt.trim(), p_explanation: q.explanation?.trim() || null,
+            p_source_reference: sourceReference, p_options: options
+          })
+        : await client.rpc('k53_admin_create_imported_question_draft', {
+            p_content_version_id: versionId, p_category_id: categoryId, p_question_code: code,
+            p_prompt: q.prompt.trim(), p_explanation: q.explanation?.trim() || null,
+            p_source_reference: sourceReference, p_options: options, p_correct_option_key: null
+          });
       if (createError) { failures.push('Question ' + q.question_number + ': ' + createError.message); continue; }
       const questionId = typeof createdQuestion === 'string' ? createdQuestion : createdQuestion?.question_id || createdQuestion?.id || createdQuestion?.[0]?.question_id || createdQuestion?.[0]?.id;
       const image = questionImages[q.id];
       if (image) {
         if (!questionId) { failures.push('Question ' + q.question_number + ': saved draft but image could not be attached because RPC did not return a question ID.'); saved++; continue; }
-        const extension = image.name.split('.').pop()?.toLowerCase() || 'png';
+        const extension = image.type === 'image/jpeg' ? 'jpg' : image.type === 'image/png' ? 'png' : 'webp';
         const objectPath = 'questions/' + questionId + '/import-' + crypto.randomUUID() + '.' + extension;
         const { error: uploadError } = await client.storage.from('k53-content').upload(objectPath, image, { contentType: image.type, upsert: false });
         if (uploadError) { failures.push('Question ' + q.question_number + ': draft saved, but image upload failed: ' + uploadError.message); saved++; continue; }
@@ -179,10 +197,10 @@ export default function TestPaperImport({ client, categories, versions, onImport
     <div className="section-heading"><div><p className="eyebrow">EKHAYA ELEVATE · TEST PAPER IMPORT</p><h2>Upload a K53 test paper</h2><p className="muted">Upload a PDF or DOCX, then use Ekhaya Elevate to generate or regenerate editable questions from the source. DOCX text is extracted in your browser first. Generated answer keys are not treated as verified.</p></div><button className="secondary" type="button" onClick={onClose}><X size={15}/> Close</button></div>
     <div className="csv-format-note"><b>Import rules</b><small>PDF or DOCX · Maximum 15 MB · up to 200 questions · imported answer keys remain blank · all questions stay drafts until independently reviewed and approved.</small></div>
     <div className="form-grid">
-      <label>Content version<select value={versionId} onChange={e => setVersionId(e.target.value)}><option value="">Choose draft version</option>{versions.filter(v => ['draft','review'].includes(v.status)).map(v => <option key={v.id} value={v.id}>{v.title}</option>)}</select></label>
+      <label>Content version<select value={versionId} onChange={e => setVersionId(e.target.value)}><option value="">{versions.some(v => v.status === 'draft') ? 'Choose draft version' : 'No draft versions available — create one in Content Versions'}</option>{versions.filter(v => v.status === 'draft').map(v => <option key={v.id} value={v.id}>{v.title} · Draft</option>)}</select></label>
       <label>Question category<select value={categoryId} onChange={e => setCategoryId(e.target.value)}><option value="">Choose category</option>{categories.filter(c => c.is_active).map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
     </div>
-    <label>Elevate generation / regeneration instructions<textarea rows="4" value={aiPrompt} onChange={e=>setAiPrompt(e.target.value)} placeholder="Describe question format, difficulty, topics, quantity, and what to preserve or change from the source."/></label><label className="csv-file-picker"><UploadCloud size={18}/> Upload document / Test<input type="file" accept="application/pdf,.pdf,.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" onChange={e => extract(e.target.files?.[0])}/></label>
+    <label className="elevate-instructions-label">Elevate generation / regeneration instructions<textarea rows="5" value={aiPrompt} onChange={e=>setAiPrompt(e.target.value)} style={{width:"100%",minHeight:140,boxSizing:"border-box",resize:"vertical"}} placeholder="Describe question format, difficulty, topics, quantity, and what to preserve or change from the source."/></label><label className="csv-file-picker"><UploadCloud size={18}/> Upload document / Test<input type="file" accept="application/pdf,.pdf,.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" onChange={e => extract(e.target.files?.[0])}/></label>
     {file && <p className="muted">Selected source: {file.name}. Revise the instructions and regenerate from this same source.</p>}
     <div className="form-actions"><button className="primary" type="button" disabled={busy || !sourceBody || !aiPrompt.trim()} onClick={generateQuestions}>{busy ? 'Generating…' : rows.length ? 'Regenerate questions from source' : 'Generate questions from source'}</button></div>
     {busy && <div className="notice">Reading the source document or generating questions from your instructions. Keep this panel open until the operation completes.</div>}
@@ -193,8 +211,8 @@ export default function TestPaperImport({ client, categories, versions, onImport
       {rows.map(q => <article className="surface" key={q.id} style={{ marginBottom: 12, padding: 16 }}>
         <div className="section-heading"><label className="correct-choice"><input type="checkbox" checked={q.selected} onChange={e => change(q.id, 'selected', e.target.checked)}/> Include</label><label style={{maxWidth:120}}>Question number<input value={q.question_number} onChange={e => change(q.id, 'question_number', e.target.value)} /></label><span className="tag amber">Answer key: unverified · Source page {q.source_page || 'not identified'}</span><button type="button" className="secondary" onClick={() => setRows(old => old.filter(item => item.id !== q.id))}>Remove question</button></div>
         <label>Question<textarea rows="3" value={q.prompt} onChange={e => change(q.id, 'prompt', e.target.value)}/></label>
-        {q.image_description && <p className="muted"><ImagePlus size={14}/> Image/diagram detected: {q.image_description}</p>}<label className="csv-file-picker"><ImagePlus size={16}/> Upload image for this question<input type="file" accept="image/jpeg,image/png,image/webp" onChange={e => selectQuestionImage(q.id, e.target.files?.[0])}/><small>JPG, PNG or WebP · max 10 MB · image is attached to the saved draft question.</small></label>{questionImages[q.id] && <div className="question-image-review"><p className="muted">Selected image: {questionImages[q.id].name} · preview for Question {q.question_number}</p><img src={questionImagePreview[q.id] || ''} alt={questionImageDetails[q.id]?.alt_text || questionImages[q.id].name} style={{display:'block',maxWidth:'100%',maxHeight:320,objectFit:'contain',borderRadius:8,margin:'8px 0'}}/><label>Image alt text<input value={questionImageDetails[q.id]?.alt_text || ''} onChange={e=>setQuestionImageDetails(old=>({...old,[q.id]:{...(old[q.id]||{}),alt_text:e.target.value}}))} placeholder="Describe the road sign or driving scene for accessibility"/></label><label>Image caption<input value={questionImageDetails[q.id]?.caption || ''} onChange={e=>setQuestionImageDetails(old=>({...old,[q.id]:{...(old[q.id]||{}),caption:e.target.value}}))} placeholder="Optional explanation or scene caption"/></label></div>}
-        <div className="author-options">{q.options.map(o => <div className="author-option" key={o.option_key}><span className="option-key">{o.option_key}</span><input value={o.option_text} onChange={e => changeOption(q.id, o.option_key, e.target.value)}/><button type="button" className="secondary" disabled={q.options.length <= 2} onClick={() => change(q.id, 'options', q.options.filter(item => item.option_key !== o.option_key).map((item, index) => ({...item, option_key: ['A','B','C','D','E','F'][index]}))) }>Remove option</button></div>)}</div><button type="button" className="secondary" disabled={q.options.length >= 6} onClick={() => change(q.id, 'options', [...q.options, { option_key: ['A','B','C','D','E','F'][q.options.length], option_text: '' }])}>Add option (max 6)</button>
+        {q.image_description && <p className="muted"><ImagePlus size={14}/> Image/diagram detected: {q.image_description}</p>}<label className="csv-file-picker"><ImagePlus size={16}/> Upload image for this question<input type="file" accept="image/jpeg,image/png,image/webp" onChange={e => selectQuestionImage(q.id, e.target.files?.[0])}/><small>JPG, PNG or WebP · max 10 MB · image is attached to the saved draft question.</small></label>{questionImages[q.id] && <div className="question-image-review"><button type="button" className="secondary" onClick={()=>{setQuestionImages(old=>{const next={...old};delete next[q.id];return next});setQuestionImageDetails(old=>{const next={...old};delete next[q.id];return next});setQuestionImagePreview(old=>{const next={...old};delete next[q.id];return next})}}>Remove selected image</button><p className="muted">Selected image: {questionImages[q.id].name} · preview for Question {q.question_number}</p><img src={questionImagePreview[q.id] || ''} alt={questionImageDetails[q.id]?.alt_text || questionImages[q.id].name} style={{display:'block',maxWidth:'100%',maxHeight:320,objectFit:'contain',borderRadius:8,margin:'8px 0'}}/><label>Image alt text<input value={questionImageDetails[q.id]?.alt_text || ''} onChange={e=>setQuestionImageDetails(old=>({...old,[q.id]:{...(old[q.id]||{}),alt_text:e.target.value}}))} placeholder="Describe the road sign or driving scene for accessibility"/></label><label>Image caption<input value={questionImageDetails[q.id]?.caption || ''} onChange={e=>setQuestionImageDetails(old=>({...old,[q.id]:{...(old[q.id]||{}),caption:e.target.value}}))} placeholder="Optional explanation or scene caption"/></label></div>}
+        <div className="author-options">{q.options.map(o => <div className="author-option" key={o.option_key} style={{border:q.correct_option_key===o.option_key?'2px solid #dc2626':undefined,background:q.correct_option_key===o.option_key?'#fff1f2':undefined,borderRadius:8,padding:8}}><label style={{display:'flex',alignItems:'center',gap:8,color:q.correct_option_key===o.option_key?'#b91c1c':undefined,fontWeight:q.correct_option_key===o.option_key?'700':undefined}}><input type="radio" name={'correct-'+q.id} checked={q.correct_option_key===o.option_key} onChange={()=>change(q.id,'correct_option_key',o.option_key)}/>Mark correct</label><span className="option-key">{o.option_key}</span><input value={o.option_text} onChange={e => changeOption(q.id, o.option_key, e.target.value)}/><button type="button" className="secondary" disabled={q.options.length <= 2} onClick={() => change(q.id, 'options', q.options.filter(item => item.option_key !== o.option_key).map((item, index) => ({...item, option_key: ['A','B','C','D','E','F'][index]}))) }>Remove option</button></div>)}</div><button type="button" className="secondary" disabled={q.options.length >= 6} onClick={() => change(q.id, 'options', [...q.options, { option_key: ['A','B','C','D','E','F'][q.options.length], option_text: '' }])}>Add option (max 6)</button>
         <label>Explanation<textarea rows="2" value={q.explanation || ''} onChange={e => change(q.id, 'explanation', e.target.value)} placeholder="Add an explanation if the source does not provide one."/></label>
         {q.review_flags?.length > 0 && <div className="notice error"><b>Review required</b>{q.review_flags.map((flag, i) => <div key={i}>{flag}</div>)}</div>}
       </article>)}

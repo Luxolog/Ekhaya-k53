@@ -10,6 +10,6 @@ export default defineConfig({
   },
   preview: {
     host: '0.0.0.0',
-    allowedHosts: ['ekhaya-k53-live-pilot.onrender.com']
+    allowedHosts: ['ekhaya-k53-live-pilot.onrender.com', 'ekhaya-k53-staging.onrender.com']
   }
 });
