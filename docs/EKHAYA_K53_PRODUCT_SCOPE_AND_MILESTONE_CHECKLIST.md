@@ -533,3 +533,16 @@ Follow-up read-only checks were performed against the connected live Supabase pr
 - A read-only `information_schema.role_table_grants` audit confirms numerous unwanted anon/authenticated table privileges in the live schema, including TRUNCATE, TRIGGER, REFERENCES; some school/content tables also have direct INSERT/UPDATE/DELETE/SELECT grants. This is a privilege baseline issue to explicitly remediate and regression-test, not a RLS-only concern.
 
 **Still unresolved:** the original bootstrap migration semantics and intended object list are unavailable in this repository/history. Live catalog evidence is not enough to safely reconstruct it. No replacement migration is being guessed or applied. A complete live-safe reconciliation must be prepared from an authoritative migration artifact or verified desired-state specification, then tested against disposable Supabase-compatible PostgreSQL and separately approved for live application.
+
+
+## 2026-12-24 — Milestone 1: Test-paper import and question-bank draft workflow
+
+**Milestone status: COMPLETE — PENDING LIVE ADMIN ACCEPTANCE TEST.** Implementation and automated release gates are complete; the remaining item is the authenticated live admin test of upload → extraction → review/edit → per-question image upload → save to question bank → refresh/persistence, plus role/tenant boundary confirmation. This pending test is explicitly tracked as acceptance verification, not unfinished implementation.
+
+- PDF/DOCX import and extraction review UI implemented; editable/remove question controls, add/remove options (2–6), editable question numbering, source-page/unverified-answer-key labeling and per-question image upload are present.
+- Import draft RPC and supporting migration deployed/applied; rollback-only live SQL verification confirmed draft creation, three options, draft status and no answer-key leakage.
+- Supabase Edge Function `k53-ai-import-test` deployed and active with JWT verification enabled.
+- Render pilot UI deployed successfully at `https://ekhaya-k53-live-pilot.onrender.com`.
+- CI run `51519029148` PASS on commit `2d528e7bacb50cee8daa658f2e99946b9e019ffa`: build/unit tests, PostgreSQL contracts, browser-to-PostgREST-to-PostgreSQL learner journey, learner browser E2E, public practice E2E and Edge Function type-check.
+- Security scan run `51519029146` PASS.
+- Live authenticated admin document-upload/review/save/persistence and cross-role/tenant acceptance test remains pending; do not represent that manual test as passed.
