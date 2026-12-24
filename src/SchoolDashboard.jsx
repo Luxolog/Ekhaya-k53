@@ -4,6 +4,7 @@ import SchoolInvitations from './SchoolInvitations';
 import SchoolBranding from './SchoolBranding';
 import SchoolTestBuilder from './SchoolTestBuilder';
 import SchoolStudySettings from './SchoolStudySettings';
+import SchoolStudyManualAssignments from './SchoolStudyManualAssignments';
 
 export default function SchoolDashboard({client,school}){
  const [showSettings,setShowSettings]=useState(false),[schoolRecord,setSchoolRecord]=useState(school);
@@ -79,6 +80,7 @@ export default function SchoolDashboard({client,school}){
  </section>}
   <div className="mini-stats school-dash-stats"><div><b>{members.length}</b><span><Users size={13}/> Team members</span></div><div><b>{learners.length}</b><span><GraduationCap size={13}/> Active learners</span></div><div><b>{tests.length}</b><span><BookOpen size={13}/> Test sessions</span></div><div><b>{average}%</b><span><Activity size={13}/> Average score</span></div><div><b>{passRate}%</b><span><Activity size={13}/> Pass rate</span></div><div><b>{learnersWithResults}</b><span><GraduationCap size={13}/> Learners with results</span></div><div><b>{suspendedMembers}</b><span><Users size={13}/> Suspended members</span></div></div>
   {canOperate&&<SchoolStudySettings client={client} school={school}/>}
+  {canOperate&&<SchoolStudyManualAssignments client={client} school={school} canManage={canManage}/ >}
   {canOperate&&<SchoolTestBuilder client={client} school={school}/>}
   {canOperate&&<SchoolInvitations client={client} school={school}/>}
   <section className="surface table-surface"><div className="section-heading"><div><h2>School team</h2><p className="muted">Manage members who have accepted an invitation or already belong to this school.</p></div><span className="tag">{members.length} members</span></div>
