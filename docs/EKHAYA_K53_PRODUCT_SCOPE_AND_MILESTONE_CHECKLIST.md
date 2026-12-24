@@ -546,3 +546,25 @@ Follow-up read-only checks were performed against the connected live Supabase pr
 - CI run `51519029148` PASS on commit `2d528e7bacb50cee8daa658f2e99946b9e019ffa`: build/unit tests, PostgreSQL contracts, browser-to-PostgREST-to-PostgreSQL learner journey, learner browser E2E, public practice E2E and Edge Function type-check.
 - Security scan run `51519029146` PASS.
 - Live authenticated admin document-upload/review/save/persistence and cross-role/tenant acceptance test remains pending; do not represent that manual test as passed.
+
+
+## 2026-12-24 — Milestone 2: Source-driven question generation and regeneration
+
+**Status: IMPLEMENTED IN BRANCH — CI AND STAGING ACCEPTANCE PENDING.** This scoped Milestone 2 is the next test-paper workflow increment requested by the product owner; it does not replace the broader learner-account Milestone 2 in the original platform master plan.
+
+Acceptance scope:
+- [x] Admin can enter generation / regeneration instructions in the import workflow.
+- [x] Upload PDF or DOCX source material; document is prepared and retained in the current workflow state for repeat generation.
+- [x] Generate questions from the uploaded source using the admin's prompt.
+- [x] Revise instructions and regenerate from the same retained source without re-uploading.
+- [x] Review/edit generated question wording, numbering, options and explanations; select/remove questions and attach question images.
+- [x] Save selected reviewed output as final draft questions in the existing question bank, with source reference, duplicate detection and no imported answer keys.
+- [x] Edge Function prompt rules now distinguish faithful extraction from source-grounded regeneration; source material is untrusted, no embedded instructions are followed, and regeneration must not invent unsupported facts or correct answers.
+- [x] Added contract coverage for retained source, generate/regenerate actions, revised prompt payload, final-draft save and safety rules.
+
+Implementation commits:
+- UI generation/regeneration: `f0a7bd762252466dec982eed1e96f37cb371e94d`
+- Source-grounded Edge Function instruction update: `0d5ffbfaec0db72bfb1067eab95c06b59c6c3fc4`
+- Workflow contract tests: `31d9e6eaacb5998b6f672dac3d0f294e56414c75`
+
+CI: `51520547377` and security scan `51520547356` triggered for latest commit; results pending at time of this entry. The updated Edge Function source is committed but not redeployed to the connected live Supabase project; no production/live deployment was performed for this milestone.
