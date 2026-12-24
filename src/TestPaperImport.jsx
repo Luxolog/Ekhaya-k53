@@ -75,7 +75,21 @@ export default function TestPaperImport({ client, categories, versions, onImport
     try {
       const body = { ...sourceBody, content_version_id: versionId, category_id: categoryId, regeneration_prompt: aiPrompt.trim() };
       const { data, error: invokeError } = await client.functions.invoke('k53-ai-import-test', { body });
-      if (invokeError) throw invokeError;
+      if (invokeError) {
+        // Supabase FunctionsHttpError keeps the Edge Function response in context.
+        // Surface the server's actionable message (401/403/config/upstream/CORS)
+        // instead of the unhelpful generic "failed to send a request" text.
+        let detail = invokeError.message || 'Elevate request failed.';
+        try {
+          const response = invokeError.context;
+          if (response && typeof response.json === 'function') {
+            const payload = await response.clone().json();
+            detail = payload?.error || payload?.message || detail;
+            if (payload?.detail) detail += ' ' + payload.detail;
+          }
+        } catch (_) { /* retain the SDK message when the response is not JSON */ }
+        throw new Error(detail);
+      }
       if (!data?.questions?.length) throw new Error(data?.error || 'No questions were generated from the source.');
       setTitle(data.document_title || file?.name || 'Generated K53 questions');
       if (!importBatchCode) setImportBatchCode('IMP-' + crypto.randomUUID().replace(/-/g, '').slice(0, 8).toUpperCase());
