@@ -5,6 +5,7 @@ import SchoolBranding from './SchoolBranding';
 import SchoolTestBuilder from './SchoolTestBuilder';
 import SchoolStudySettings from './SchoolStudySettings';
 import TestPaperImport from './TestPaperImport';
+import SchoolStudyManual from './SchoolStudyManual';
 
 export default function SchoolDashboard({client,school}){
  const [showSettings,setShowSettings]=useState(false),[showElevateImport,setShowElevateImport]=useState(false),[schoolRecord,setSchoolRecord]=useState(school);
@@ -79,6 +80,7 @@ export default function SchoolDashboard({client,school}){
  {versions.filter(v=>v.status==='draft').map(v=><div className="list-row" key={v.id}><span><b>{v.title}</b><small>{v.version_code} · Draft</small></span><button className="mini-approve" onClick={async()=>{try{const {error}=await client.rpc('k53_school_publish_version',{p_school_id:school.id,p_version_id:v.id});if(error)throw error;setMessage('School content version published.');await load();}catch(e){setError(e.message||'Version could not be published');}}}>Publish version</button></div>)}
  </section>}
   <div className="mini-stats school-dash-stats"><div><b>{members.length}</b><span><Users size={13}/> Team members</span></div><div><b>{learners.length}</b><span><GraduationCap size={13}/> Active learners</span></div><div><b>{tests.length}</b><span><BookOpen size={13}/> Test sessions</span></div><div><b>{average}%</b><span><Activity size={13}/> Average score</span></div><div><b>{passRate}%</b><span><Activity size={13}/> Pass rate</span></div><div><b>{learnersWithResults}</b><span><GraduationCap size={13}/> Learners with results</span></div><div><b>{suspendedMembers}</b><span><Users size={13}/> Suspended members</span></div></div>
+  {canOperate&&<SchoolStudyManual client={client} school={school} canManage={canManage}/>}
   {canOperate&&<SchoolStudySettings client={client} school={school}/>}
   {canOperate&&<SchoolTestBuilder client={client} school={school}/>}
   {canOperate&&<SchoolInvitations client={client} school={school}/>}
