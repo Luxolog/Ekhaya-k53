@@ -91,13 +91,13 @@ $unassigned_denial$;
 
 -- Learner library visibility must be assignment-gated, not only session-start-gated.
 select count(*)=0 as unassigned_test_hidden
-from public.test_templates where id='88000000-0000-4000-8000-000000000001' \\gset
-\\if :unassigned_test_hidden
-\\echo PASS: unassigned learner cannot list or read the published school test
-\\else
-\\echo FAIL: unassigned learner can list/read school test
-\\quit 3
-\\endif
+from public.test_templates where id='88000000-0000-4000-8000-000000000001' \gset
+\if :unassigned_test_hidden
+\echo PASS: unassigned learner cannot list or read the published school test
+\else
+\echo FAIL: unassigned learner can list/read school test
+\quit 3
+\endif
 reset role;
 
 -- Owner assigns the published test to the accepted student.
@@ -110,13 +110,13 @@ select public.k53_school_assign_test_to_learner(
 select set_config('request.jwt.claim.sub','81000000-0000-4000-8000-000000000002',true);
 set local role authenticated;
 select count(*)=1 as assigned_test_visible
-from public.test_templates where id='88000000-0000-4000-8000-000000000001' \\gset
-\\if :assigned_test_visible
-\\echo PASS: assigned learner sees the published test in their library
-\\else
-\\echo FAIL: assigned learner cannot see their assigned test
-\\quit 3
-\\endif
+from public.test_templates where id='88000000-0000-4000-8000-000000000001' \gset
+\if :assigned_test_visible
+\echo PASS: assigned learner sees the published test in their library
+\else
+\echo FAIL: assigned learner cannot see their assigned test
+\quit 3
+\endif
 reset role;
 
 -- Lifecycle regression: retained assignment must not authorize start/read after suspension.
