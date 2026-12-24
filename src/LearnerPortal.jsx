@@ -43,7 +43,7 @@ export default function LearnerPortal({ client, user, onSignOut, branding, membe
     const assignedIds=(assignedResult?.data||[]).map(row=>row.test_template_id);
     const testQuery=branding?.school_id
       ? (assignedIds.length
-        ? client.from('test_templates').select('id,code,title,description,duration_minutes,pass_mark_percent,test_template_questions(question_id,display_order)').eq('status','published').in('id',assignedIds).order('title')
+        ? client.from('test_templates').select('id,code,title,description,duration_minutes,pass_mark_percent,total_marks,test_template_questions(question_id,display_order)').eq('status','published').in('id',assignedIds).order('title')
         : Promise.resolve({data:[],error:null}))
       : client.from('test_templates').select('id,code,title,description,duration_minutes,pass_mark_percent,test_template_questions(question_id,display_order)').eq('status','published').order('title');
     const [p,e,t,h]=await Promise.all([
