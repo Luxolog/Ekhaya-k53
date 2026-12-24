@@ -64,7 +64,7 @@ test("practice-test UI accepts 1 and 70 questions and rejects 0 and 71", async (
   const ui = await read("src/TestTemplateManager.jsx");
   assert.ok(ui.includes("selected.length<1||selected.length>70"));
   assert.ok(ui.includes("selected.length>=1&&selected.length<=70"));
-  assert.ok(ui.includes("Choose between 1 and 70 approved questions"));
+  assert.ok(ui.includes("Select 1–70 approved questions"));
   for (const count of [1, 70]) assert.ok(count >= 1 && count <= 70);
   for (const count of [0, 71]) assert.ok(!(count >= 1 && count <= 70));
 });
