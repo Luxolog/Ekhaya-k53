@@ -24,7 +24,7 @@ export default function TestPaperImport({ client, categories, versions, onImport
   // Props can arrive after the Question Bank's asynchronous category/version load.
   // Keep the import workflow's defaults synchronized so users aren't blocked by stale empty state.
   useEffect(() => {
-    if (!versionId) setVersionId(versions.find(v => ['draft','review'].includes(v.status))?.id || '');
+    if (!versionId) setVersionId(versions.find(v => v.status === 'draft')?.id || '');
   }, [versions, versionId]);
   useEffect(() => {
     if (!categoryId) setCategoryId(categories.find(c => c.is_active)?.id || categories[0]?.id || '');
