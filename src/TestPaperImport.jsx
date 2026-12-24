@@ -88,14 +88,14 @@ export default function TestPaperImport({ client, categories, versions, onImport
     try{for (const q of selected) {
       const code = (importBatchCode + '-' + String(q.question_number || saved + 1).replace(/[^A-Za-z0-9-]/g, '')).slice(0, 40);
       const optionKeys = q.options.map(o => o.option_key);
-      const expectedKeys = ['A','B','C','D','E','F'].slice(0, optionKeys.length);
-      if (!q.prompt?.trim() || q.options.length < 2 || q.options.length > 6 || optionKeys.join(',') !== expectedKeys.join(',') || q.options.some(o => !o.option_text?.trim()) || (q.correct && (!['A','B','C','D','E','F'].includes(q.correct) || !optionKeys.includes(q.correct)))) {
-        failures.push('Question ' + q.question_number + ': needs 2–6 consecutive options (A–F) with complete text; any answer key must match a supplied option.'); continue;
+      const expectedKeys = ['A','B','C','D'].slice(0, optionKeys.length);
+      if (!q.prompt?.trim() || q.options.length !== 4 || optionKeys.join(',') !== expectedKeys.join(',') || q.options.some(o => !o.option_text?.trim()) || (q.correct && (!['A','B','C','D','E','F'].includes(q.correct) || !optionKeys.includes(q.correct)))) {
+        failures.push('Question ' + q.question_number + ': requires exactly four consecutive options (A–D) under the current database import RPC; complete text and any answer key must match a supplied option.'); continue;
       }
       const duplicate = await client.rpc('k53_admin_find_question_duplicates', { p_prompt: q.prompt.trim(), p_question_code: code, p_exclude_question_id: null });
       if (duplicate.error) { failures.push('Question ' + q.question_number + ': duplicate check failed.'); continue; }
       if ((duplicate.data || []).length) { failures.push('Question ' + q.question_number + ': possible duplicate of ' + duplicate.data[0].question_code + '.'); continue; }
-      const options = q.options.map(o => ({ option_key: o.option_key, option_text: o.option_text.trim(), is_correct: o.option_key === q.correct }));
+      const options = q.options.map(o => ({ option_key: o.option_key, option_text: o.option_text.trim() }));
       const sourceReference = 'Source document: ' + file.name + '; page ' + (q.source_page || 'not identified') + '; answer-key confidence: ' + (q.answer_key_confidence || 'not supplied') + '; review flags: ' + (q.review_flags || []).join(' | ');
       const { data: createdQuestion, error: createError } = await client.rpc('k53_admin_create_imported_question_draft', {
         p_content_version_id: versionId, p_category_id: categoryId, p_question_code: code,
