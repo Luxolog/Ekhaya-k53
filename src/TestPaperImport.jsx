@@ -14,12 +14,13 @@ export default function TestPaperImport({ client, categories, versions, onImport
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   const [sourceText, setSourceText] = useState('');
+  const [sourceBody, setSourceBody] = useState(null);
   const [extractionWarnings, setExtractionWarnings] = useState([]);
   const [questionImages, setQuestionImages] = useState({});
   const [aiPrompt, setAiPrompt] = useState('Extract every question faithfully, preserve wording and options, flag unclear text, and do not guess correct answers.');
 
   async function extract(selected) {
-    setFile(selected || null); setRows([]); setImportBatchCode(''); setError(''); setMessage(''); setExtractionWarnings([]); setQuestionImages({});
+    setFile(selected || null); setRows([]); setImportBatchCode(''); setError(''); setMessage(''); setExtractionWarnings([]); setQuestionImages({}); setSourceBody(null);
     if (!selected) return;
     const isPdf = selected.type === 'application/pdf' || selected.name.toLowerCase().endsWith('.pdf');
     const isDocx = selected.name.toLowerCase().endsWith('.docx');
@@ -47,25 +48,38 @@ export default function TestPaperImport({ client, categories, versions, onImport
         if (text.length > 90000) throw new Error('DOCX text exceeds the 90,000-character limit. Split the paper and upload it in parts.');
         body = { file_name: selected.name, mime_type: 'text/plain', source_text: text, category: categories.find(c => c.id === categoryId)?.name || 'K53', regeneration_prompt: aiPrompt.trim() };
       }
+      setSourceBody(body);
+      setMessage('Source document is ready. Enter your generation instructions, then click Generate questions.');
+    } catch (e) { setError(e.message || 'Unable to extract this PDF.'); }
+    finally { setBusy(false); }
+  }
+
+
+  async function generateQuestions() {
+    if (!sourceBody) { setError('Upload a source document first.'); return; }
+    if (!aiPrompt.trim()) { setError('Enter instructions for question generation.'); return; }
+    setBusy(true); setError(''); setMessage('');
+    try {
+      const body = { ...sourceBody, regeneration_prompt: aiPrompt.trim() };
       const { data, error: invokeError } = await client.functions.invoke('k53-ai-import-test', { body });
       if (invokeError) throw invokeError;
-      if (!data?.questions?.length) throw new Error(data?.error || 'No questions were extracted.');
-      setTitle(data.document_title || selected.name);
-      setImportBatchCode('IMP-' + crypto.randomUUID().replace(/-/g, '').slice(0, 8).toUpperCase());
+      if (!data?.questions?.length) throw new Error(data?.error || 'No questions were generated from the source.');
+      setTitle(data.document_title || file?.name || 'Generated K53 questions');
+      if (!importBatchCode) setImportBatchCode('IMP-' + crypto.randomUUID().replace(/-/g, '').slice(0, 8).toUpperCase());
       const seenNumbers = new Set();
       const reviewedQuestions = data.questions.map((q, i) => {
         const number = String(q.question_number || i + 1).trim();
         const flags = [...(q.review_flags || [])];
         if (!String(q.prompt || '').trim()) flags.push('Question text is empty; correct it before saving.');
-        if (!Array.isArray(q.options) || q.options.length < 2) flags.push('Fewer than two answer options were extracted; review the source.');
-        if (seenNumbers.has(number)) flags.push('Duplicate question number detected in the extracted document.');
+        if (!Array.isArray(q.options) || q.options.length < 2) flags.push('Fewer than two answer options were generated; review the source.');
+        if (seenNumbers.has(number)) flags.push('Duplicate question number detected in the generated document.');
         seenNumbers.add(number);
-        return { ...q, question_number: number, review_flags: [...new Set(flags)], id: 'extract-' + i, selected: true, correct: '', options: q.options || [] };
+        return { ...q, question_number: number, review_flags: [...new Set(flags)], id: 'generated-' + i, selected: true, correct: '', options: q.options || [] };
       });
-      setRows(reviewedQuestions);
-      if (data.truncated || Number(data.total_question_count || data.questions.length) > data.questions.length) setExtractionWarnings(old => [...old, 'Extraction reached the 200-question import limit. Source contains ' + data.total_question_count + ' question(s); only ' + data.questions.length + ' are in this review. Upload the remaining pages as a separate part before saving to avoid losing content.']);
-      setMessage('OpenAI extracted ' + data.questions.length + ' question(s). Answer keys are intentionally left blank; verify them independently in the question bank before approval.');
-    } catch (e) { setError(e.message || 'Unable to extract this PDF.'); }
+      setRows(reviewedQuestions); setQuestionImages({});
+      if (data.truncated || Number(data.total_question_count || data.questions.length) > data.questions.length) setExtractionWarnings(old => [...old, 'Generation reached the 200-question limit. Review the source and generate remaining content separately.']);
+      setMessage('Generated ' + data.questions.length + ' question(s) using your instructions. Review/edit the output, then save the final draft. Correct answers remain blank for independent verification.');
+    } catch (e) { setError(e.message || 'Question generation failed.'); }
     finally { setBusy(false); }
   }
 
@@ -132,9 +146,10 @@ export default function TestPaperImport({ client, categories, versions, onImport
       <label>Content version<select value={versionId} onChange={e => setVersionId(e.target.value)}><option value="">Choose draft version</option>{versions.filter(v => ['draft','review'].includes(v.status)).map(v => <option key={v.id} value={v.id}>{v.title}</option>)}</select></label>
       <label>Question category<select value={categoryId} onChange={e => setCategoryId(e.target.value)}><option value="">Choose category</option>{categories.filter(c => c.is_active).map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
     </div>
-    <label>Prompt OpenAI to regenerate / extract your test<textarea rows="3" value={aiPrompt} onChange={e=>setAiPrompt(e.target.value)} placeholder="Tell OpenAI how to preserve, restructure or regenerate this test."/></label><label className="csv-file-picker"><UploadCloud size={18}/> Upload document / Test<input type="file" accept="application/pdf,.pdf,.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" onChange={e => extract(e.target.files?.[0])}/></label>
-    {file && <p className="muted">Selected: {file.name}</p>}
-    {busy && <div className="notice">Reading document, extracting content and validating the question structure. Keep this panel open until extraction completes.</div>}
+    <label>Generation / regeneration instructions<textarea rows="4" value={aiPrompt} onChange={e=>setAiPrompt(e.target.value)} placeholder="Describe question format, difficulty, topics, quantity, and what to preserve or change from the source."/></label><label className="csv-file-picker"><UploadCloud size={18}/> Upload document / Test<input type="file" accept="application/pdf,.pdf,.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" onChange={e => extract(e.target.files?.[0])}/></label>
+    {file && <p className="muted">Selected source: {file.name}. Revise the instructions and regenerate from this same source.</p>}
+    <div className="form-actions"><button className="primary" type="button" disabled={busy || !sourceBody || !aiPrompt.trim()} onClick={generateQuestions}>{busy ? 'Generating…' : rows.length ? 'Regenerate questions from source' : 'Generate questions from source'}</button></div>
+    {busy && <div className="notice">Reading the source document or generating questions from your instructions. Keep this panel open until the operation completes.</div>}
     {extractionWarnings.length > 0 && <div className="notice error"><b>DOCX extraction warnings</b>{extractionWarnings.map((warning, i) => <div key={i}>{warning}</div>)}Review the source document to ensure formatting or content was not lost.</div>}
     {error && <div className="notice error">{error}</div>}
     {message && <div className="notice success">{message}</div>}
@@ -147,7 +162,7 @@ export default function TestPaperImport({ client, categories, versions, onImport
         <label>Explanation<textarea rows="2" value={q.explanation || ''} onChange={e => change(q.id, 'explanation', e.target.value)} placeholder="Add an explanation if the source does not provide one."/></label>
         {q.review_flags?.length > 0 && <div className="notice error"><b>Review required</b>{q.review_flags.map((flag, i) => <div key={i}>{flag}</div>)}</div>}
       </article>)}
-      <div className="form-actions"><button className="primary" disabled={saving || !rows.some(q => q.selected)} onClick={save}>{saving ? 'Saving drafts…' : 'Save selected questions as drafts'}</button><button className="secondary" type="button" onClick={() => setRows(old => old.map(q => ({ ...q, selected: true })))}>Select all</button></div>
+      <div className="form-actions"><button className="primary" disabled={saving || !rows.some(q => q.selected)} onClick={save}>{saving ? 'Saving drafts…' : 'Save final reviewed draft'}</button><button className="secondary" type="button" onClick={() => setRows(old => old.map(q => ({ ...q, selected: true })))}>Select all</button></div>
     </>}
   </section>;
 }
