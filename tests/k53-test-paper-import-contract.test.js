@@ -14,6 +14,10 @@ test("test paper import accepts real 2–6 option questions without inventing an
   assert.ok(importer.includes("k53_admin_find_question_duplicates"));
   assert.ok(importer.includes("review_flags"));
   assert.ok(importer.includes("questionImages[q.id]"));
+  assert.ok(importer.includes("Remove question"));
+  assert.ok(importer.includes("Add option (max 6)"));
+  assert.ok(importer.includes("Remove option"));
+  assert.ok(importer.includes("Answer key: unverified"));
   assert.ok(migration.includes("v_count<2 or v_count>6"));
   assert.ok(migration.includes("v_expected:=array(select chr(64+n) from generate_series(1,v_count) n)"));
   assert.ok(migration.includes("return v_question_id"));
