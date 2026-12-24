@@ -6,14 +6,15 @@
 - School assignment records: schools enable a published central manual; they do not edit the canonical master.
 - Learner chapter progress tied to active membership and an assigned published manual.
 - RLS policies for platform administrators, school managers and same-school active learners.
+- Published manual/chapter reads and learner progress require rights-cleared (`original` or `licensed`) manual status; permission-pending/reference-only content stays unavailable to learners.
 
 ## UI integration status
-This migration creates the secure database foundation only. It does not yet add the Content Manager authoring screen, School Dashboard manual assignment picker, or Learner Study Centre UI. Existing central test bank and school-owned practice questions remain unchanged.
+Content Manager authoring, School Dashboard manual assignment picker and Learner Study Centre UI are included in PR #17. They remain unvalidated against the live project until the migration is applied in an approved test environment. Existing central test bank and school-owned practice questions remain unchanged.
 
 ## Rollout checks
 1. Review migration against active Supabase schema and helper functions.
 2. Apply only to the dedicated Ekhaya K53 project after explicit confirmation.
 3. Test admin CRUD; school assign/unassign; same-school learner access; progress updates; cross-school access denied; unpublished content hidden.
-4. Add signed private-storage URLs for learner-facing assets.
+4. Validate asset storage permissions and signed/private URL handling before adding learner-facing asset rendering.
 5. Import user-owned or permission-cleared chapters, diagrams and test material. Starter manual is original draft text, not legal or official certification.
 6. No deployment or publication without Luxolo's explicit APPROVE.
