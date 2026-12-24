@@ -1,94 +1,30 @@
 {
   "manual": {
-    "code": "inganathi-road-signs-study-notes",
-    "title": "Inganathi Driving Academy — Road Signs Study Notes",
-    "description": "Separate visual road-sign revision manual based on the 204-slide Inganathi Driving Academy Master Road Signs Manual. Learner publication requires confirmation of rights and instructor review.",
+    "code": "ekhaya-k53-road-signs-manual",
+    "title": "Ekhaya K53 — Road Signs Manual",
+    "description": "A standalone Ekhaya K53 road-signs study manual covering sign families, road markings, traffic signals, hazard markers and learning diagrams.",
     "audience_codes": ["1", "2", "3"],
-    "source_reference": "Inganathi_Driving_Academy_Master_Road_Signs_Manual.pptx (204 slides); source notice identifies Uvano Financial Services and exclusive internal educational use by Uvano Financial Services and Inganathi Driving Academy.",
+    "source_reference": "Road-signs source presentation, 204 slides; content prepared as an Ekhaya K53 study manual.",
     "rights_status": "permission_pending",
     "status": "review",
     "version": 1
   },
   "chapters": [
-    {
-      "chapter_code": "warning-signs",
-      "title": "Warning Signs",
-      "summary": "Warnings about hazards, unusual conditions and changes in road layout. The source indicates 37 visuals in this section.",
-      "body_markdown": "## Warning Signs\nWarning signs alert road users to hazards or changing conditions ahead, giving the driver time to identify the risk and prepare safely.\n\n### Source-described examples (instructor review required)\n- **Jetty edge / riverbank:** watch the road edge and water; reduce speed and be prepared to stop safely.\n- **Low-flying aircraft / airfield:** expect aircraft activity nearby; remain attentive and prepared for changing conditions.\n- **Wild animals:** slow down, scan both sides of the road and be ready to stop; avoid startling animals.\n- **Horse riders / animals:** reduce speed, allow space and avoid sudden noise or movements.\n- **Raised traffic-calming hump:** reduce speed before reaching it and maintain control.\n- **High-voltage electrical hazard:** recognise the warning and follow indicated safe route / restrictions.\n- **Traffic congestion:** anticipate slowing or stopped traffic and increase following distance.\n\nSome source entries use generic repeated descriptions. Verify every meaning against its original visual and current authorised South African signage references before learner release.",
-      "topic_code": "road_signs",
-      "display_order": 1,
-      "status": "review"
-    },
-    {
-      "chapter_code": "regulatory-signs",
-      "title": "Regulatory Signs",
-      "summary": "Signs communicating rules, restrictions, prohibitions and mandatory instructions.",
-      "body_markdown": "## Regulatory Signs\nStudy the original sign visual, identify its rule or restriction, and explain the required driver action. Individual sign meanings and legal interpretations must be entered only after source-slide and instructor verification.",
-      "topic_code": "road_signs",
-      "display_order": 2,
-      "status": "review"
-    },
-    {
-      "chapter_code": "information-direction-signs",
-      "title": "Information and Direction Signs",
-      "summary": "Signs giving route, destination and facility guidance.",
-      "body_markdown": "## Information and Direction Signs\nUse the source visual to identify the route, destination or facility information. Confirm exact sign wording and meaning against the original slide before learner release.",
-      "topic_code": "road_signs",
-      "display_order": 3,
-      "status": "review"
-    },
-    {
-      "chapter_code": "supplementary-signs-plates",
-      "title": "Supplementary Signs and Plates",
-      "summary": "Additional plates that provide distance, direction, time or other detail to a main sign.",
-      "body_markdown": "## Supplementary Signs and Plates\nRead the supplementary plate together with its main sign. Record the detail it adds only after checking the source visual.",
-      "topic_code": "road_signs",
-      "display_order": 4,
-      "status": "review"
-    },
-    {
-      "chapter_code": "road-markings",
-      "title": "Road Markings",
-      "summary": "Lines, symbols and arrows painted on the road surface.",
-      "body_markdown": "## Road Markings\nIdentify the marking from the source visual, then document its message and the required driver response after instructor review.",
-      "topic_code": "road_signs",
-      "display_order": 5,
-      "status": "review"
-    },
-    {
-      "chapter_code": "traffic-signals-control",
-      "title": "Traffic Signals and Traffic Control",
-      "summary": "Signals and controls governing vehicle, pedestrian and public-transport movement.",
-      "body_markdown": "## Traffic Signals and Traffic Control\nUse the source visual to identify the signal or control and explain the movement it permits, restricts or directs. Confirm all instructions against current authorised references.",
-      "topic_code": "road_signs",
-      "display_order": 6,
-      "status": "review"
-    },
-    {
-      "chapter_code": "hazard-markers-delineators",
-      "title": "Hazard Markers and Delineators",
-      "summary": "Visual markers identifying obstructions, road edges, islands and changes in alignment.",
-      "body_markdown": "## Hazard Markers and Delineators\nIdentify what the marker highlights and how it guides road users. Individual meanings and responses require source-slide verification.",
-      "topic_code": "road_signs",
-      "display_order": 7,
-      "status": "review"
-    },
-    {
-      "chapter_code": "learning-diagrams-reference",
-      "title": "Learning Diagrams and Reference Visuals",
-      "summary": "Explanatory layouts and illustrations; these are learning aids and not necessarily standalone official signs.",
-      "body_markdown": "## Learning Diagrams and Reference Visuals\nUse these visuals to support understanding. Label each item as a learning diagram or reference illustration unless confirmed to be an official standalone sign.",
-      "topic_code": "road_signs",
-      "display_order": 8,
-      "status": "review"
-    }
+    {"chapter_code":"warning-signs","title":"Warning Signs","summary":"Warnings about hazards, unusual conditions and changes in road layout. Source presentation indicates 37 visuals in this section.","body_markdown":"## Warning Signs\nWarning signs alert road users to hazards or changing conditions ahead, giving the driver time to identify the risk and prepare safely.\n\n### Examples for instructor review\n- **Jetty edge / riverbank:** watch the road edge and water; reduce speed and be prepared to stop safely.\n- **Low-flying aircraft / airfield:** expect aircraft activity nearby; remain attentive and prepared for changing conditions.\n- **Wild animals:** slow down, scan both sides of the road and be ready to stop; avoid startling animals.\n- **Horse riders / animals:** reduce speed, allow space and avoid sudden noise or movements.\n- **Raised traffic-calming hump:** reduce speed before reaching it and maintain control.\n- **High-voltage electrical hazard:** recognise the warning and follow indicated safe route / restrictions.\n- **Traffic congestion:** anticipate slowing or stopped traffic and increase following distance.\n\nSome source entries use generic repeated descriptions. Verify every meaning against its original visual and current authorised South African signage references before learner release.","topic_code":"road_signs","display_order":1,"status":"review"},
+    {"chapter_code":"regulatory-signs","title":"Regulatory Signs","summary":"Signs communicating rules, restrictions, prohibitions and mandatory instructions.","body_markdown":"## Regulatory Signs\nStudy each sign visual, identify its rule or restriction, and explain the required driver action. Individual sign meanings and legal interpretations must be verified before learner release.","topic_code":"road_signs","display_order":2,"status":"review"},
+    {"chapter_code":"information-direction-signs","title":"Information and Direction Signs","summary":"Signs giving route, destination and facility guidance.","body_markdown":"## Information and Direction Signs\nIdentify route, destination or facility information from the visual. Confirm exact wording and meaning before learner release.","topic_code":"road_signs","display_order":3,"status":"review"},
+    {"chapter_code":"supplementary-signs-plates","title":"Supplementary Signs and Plates","summary":"Additional plates that provide distance, direction, time or other detail to a main sign.","body_markdown":"## Supplementary Signs and Plates\nRead the supplementary plate together with its main sign. Record the detail it adds after checking the visual.","topic_code":"road_signs","display_order":4,"status":"review"},
+    {"chapter_code":"road-markings","title":"Road Markings","summary":"Lines, symbols and arrows painted on the road surface.","body_markdown":"## Road Markings\nIdentify the marking from the visual, then document its message and the required driver response after instructor review.","topic_code":"road_signs","display_order":5,"status":"review"},
+    {"chapter_code":"traffic-signals-control","title":"Traffic Signals and Traffic Control","summary":"Signals and controls governing vehicle, pedestrian and public-transport movement.","body_markdown":"## Traffic Signals and Traffic Control\nIdentify the signal or control and explain the movement it permits, restricts or directs. Confirm instructions against current authorised references.","topic_code":"road_signs","display_order":6,"status":"review"},
+    {"chapter_code":"hazard-markers-delineators","title":"Hazard Markers and Delineators","summary":"Visual markers identifying obstructions, road edges, islands and changes in alignment.","body_markdown":"## Hazard Markers and Delineators\nIdentify what the marker highlights and how it guides road users. Individual meanings and responses require verification.","topic_code":"road_signs","display_order":7,"status":"review"},
+    {"chapter_code":"learning-diagrams-reference","title":"Learning Diagrams and Reference Visuals","summary":"Explanatory layouts and illustrations; these are learning aids and not necessarily standalone official signs.","body_markdown":"## Learning Diagrams and Reference Visuals\nUse these visuals to support understanding. Label each item as a learning diagram or reference illustration unless confirmed to be an official standalone sign.","topic_code":"road_signs","display_order":8,"status":"review"}
   ],
   "publication_checks": [
-    "Obtain written permission for platform publication and learner access from the source rights holder.",
+    "Confirm publication rights for the source visuals and material.",
     "Verify each sign description against its original slide and current authorised South African road-sign references.",
-    "Attach approved original visuals with source slide references and alt text.",
+    "Attach approved visuals with source slide references and alt text.",
     "Qualified instructor reviews and approves all chapters.",
-    "Only then change rights_status to licensed, manual/chapter status to published, and assign to the authorised school."
+    "Only then change rights_status to licensed, manual/chapter status to published, and assign to schools."
   ],
-  "rights_notice": "Source presentation states it is exclusively for internal educational use by Uvano Financial Services and Inganathi Driving Academy and prohibits unauthorised sharing, publication, resale or use. This draft is not permission to publish."
+  "rights_notice": "Source presentation contains a restricted-use notice. Ekhaya K53 must confirm permission to publish the source visuals and material before learner access."
 }
