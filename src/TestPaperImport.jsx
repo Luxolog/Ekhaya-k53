@@ -14,10 +14,11 @@ export default function TestPaperImport({ client, categories, versions, onImport
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   const [sourceText, setSourceText] = useState('');
+  const [extractionWarnings, setExtractionWarnings] = useState([]);
   const [aiPrompt, setAiPrompt] = useState('Extract every question faithfully, preserve wording and options, flag unclear text, and do not guess correct answers.');
 
   async function extract(selected) {
-    setFile(selected || null); setRows([]); setImportBatchCode(''); setError(''); setMessage('');
+    setFile(selected || null); setRows([]); setImportBatchCode(''); setError(''); setMessage(''); setExtractionWarnings([]);
     if (!selected) return;
     const isPdf = selected.type === 'application/pdf' || selected.name.toLowerCase().endsWith('.pdf');
     const isDocx = selected.name.toLowerCase().endsWith('.docx');
@@ -26,6 +27,9 @@ export default function TestPaperImport({ client, categories, versions, onImport
     if (!versionId || !categoryId) { setError('Choose a draft content version and category first.'); return; }
     setBusy(true);
     try {
+      const signature = new Uint8Array(await selected.slice(0, 4).arrayBuffer());
+      if (isPdf && !(signature[0] === 0x25 && signature[1] === 0x50 && signature[2] === 0x44 && signature[3] === 0x46)) throw new Error('This file does not have a valid PDF signature. Please export the original document as PDF and retry.');
+      if (isDocx && !(signature[0] === 0x50 && signature[1] === 0x4b && signature[2] === 0x03 && signature[3] === 0x04)) throw new Error('This file does not appear to be a valid DOCX package. Please save it as .docx and retry.');
       let body;
       if (isPdf) {
         const dataUrl = await new Promise((resolve, reject) => {
@@ -37,6 +41,7 @@ export default function TestPaperImport({ client, categories, versions, onImport
         const arrayBuffer = await selected.arrayBuffer();
         const result = await mammoth.extractRawText({ arrayBuffer });
         const text = String(result.value || '').trim();
+        setExtractionWarnings((result.messages || []).filter(m => m.type === 'warning').map(m => String(m.message || 'DOCX formatting could not be fully extracted.')).slice(0, 10));
         if (text.length < 80) throw new Error('Could not extract enough text from this DOCX. Check that it contains readable text.');
         if (text.length > 90000) throw new Error('DOCX text exceeds the 90,000-character limit. Split the paper and upload it in parts.');
         body = { file_name: selected.name, mime_type: 'text/plain', source_text: text, category: categories.find(c => c.id === categoryId)?.name || 'K53', regeneration_prompt: aiPrompt.trim() };
@@ -46,7 +51,17 @@ export default function TestPaperImport({ client, categories, versions, onImport
       if (!data?.questions?.length) throw new Error(data?.error || 'No questions were extracted.');
       setTitle(data.document_title || selected.name);
       setImportBatchCode('IMP-' + crypto.randomUUID().replace(/-/g, '').slice(0, 8).toUpperCase());
-      setRows(data.questions.map((q, i) => ({ ...q, id: 'extract-' + i, selected: true, correct: '', options: q.options || [] })));
+      const seenNumbers = new Set();
+      const reviewedQuestions = data.questions.map((q, i) => {
+        const number = String(q.question_number || i + 1).trim();
+        const flags = [...(q.review_flags || [])];
+        if (!String(q.prompt || '').trim()) flags.push('Question text is empty; correct it before saving.');
+        if (!Array.isArray(q.options) || q.options.length < 2) flags.push('Fewer than two answer options were extracted; review the source.');
+        if (seenNumbers.has(number)) flags.push('Duplicate question number detected in the extracted document.');
+        seenNumbers.add(number);
+        return { ...q, question_number: number, review_flags: [...new Set(flags)], id: 'extract-' + i, selected: true, correct: '', options: q.options || [] };
+      });
+      setRows(reviewedQuestions);
       setMessage('OpenAI extracted ' + data.questions.length + ' question(s). Answer keys are intentionally left blank; verify them independently in the question bank before approval.');
     } catch (e) { setError(e.message || 'Unable to extract this PDF.'); }
     finally { setBusy(false); }
@@ -96,7 +111,8 @@ export default function TestPaperImport({ client, categories, versions, onImport
     </div>
     <label>Prompt OpenAI to regenerate / extract your test<textarea rows="3" value={aiPrompt} onChange={e=>setAiPrompt(e.target.value)} placeholder="Tell OpenAI how to preserve, restructure or regenerate this test."/></label><label className="csv-file-picker"><UploadCloud size={18}/> Upload document / Test<input type="file" accept="application/pdf,.pdf,.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" onChange={e => extract(e.target.files?.[0])}/></label>
     {file && <p className="muted">Selected: {file.name}</p>}
-    {busy && <div className="notice">OpenAI is extracting question text and options. PDF diagrams are inspected. Review extracted questions below; upload an image for each question from its image control before approval.</div>}
+    {busy && <div className="notice">Reading document, extracting content and validating the question structure. Keep this panel open until extraction completes.</div>}
+    {extractionWarnings.length > 0 && <div className="notice error"><b>DOCX extraction warnings</b>{extractionWarnings.map((warning, i) => <div key={i}>{warning}</div>)}Review the source document to ensure formatting or content was not lost.</div>}
     {error && <div className="notice error">{error}</div>}
     {message && <div className="notice success">{message}</div>}
     {rows.length > 0 && <><div className="section-heading"><h3>{title}</h3><span className="tag">{rows.filter(q => q.selected).length} selected / {rows.length}</span></div>
