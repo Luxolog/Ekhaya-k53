@@ -249,6 +249,10 @@ try {
       });
       return;
     }
+    if (table === "school_test_learner_assignments") {
+      await respondJson(route, [{ test_template_id: testTemplateId }]);
+      return;
+    }
     if (table === "school_test_templates") {
       await respondJson(route, [{ test_template_id: testTemplateId }]);
       return;

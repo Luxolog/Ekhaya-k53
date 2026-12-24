@@ -38,7 +38,7 @@ export default function LearnerPortal({ client, user, onSignOut, branding, membe
       : null;
     if(joinResult?.error)setError(joinResult.error.message);
     const assignedResult=branding?.school_id
-      ? await client.from('school_test_templates').select('test_template_id').eq('school_id',branding.school_id)
+      ? await client.from('school_test_learner_assignments').select('test_template_id').eq('school_id',branding.school_id).eq('learner_user_id',user.id)
       : null;
     const assignedIds=(assignedResult?.data||[]).map(row=>row.test_template_id);
     const testQuery=branding?.school_id
