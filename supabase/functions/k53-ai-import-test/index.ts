@@ -1,6 +1,8 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { corsHeadersFor, rejectDisallowedOrigin } from "../_shared/cors.ts";
+const allowedOrigins = () => (Deno.env.get("K53_ALLOWED_ORIGINS") ?? "").split(",").map(value => value.trim().replace(/\/$/, "")).filter(Boolean);
+function rejectDisallowedOrigin(req: Request) { const origin=req.headers.get("Origin"); if(!origin)return false; const normalized=origin.replace(/\/$/,""); try { const u=new URL(normalized); if((u.hostname==="localhost"||u.hostname==="127.0.0.1")&&(u.protocol==="http:"||u.protocol==="https:"))return false; } catch {} return !allowedOrigins().includes(normalized); }
+function corsHeadersFor(req: Request): HeadersInit { const origin=req.headers.get("Origin"); const h:Record<string,string>={"Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type","Access-Control-Allow-Methods":"POST, OPTIONS","Vary":"Origin"}; if(origin&&!rejectDisallowedOrigin(req))h["Access-Control-Allow-Origin"]=origin; return h; }
 
 const respond = (req: Request, status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { ...corsHeadersFor(req), "Content-Type": "application/json" } });
