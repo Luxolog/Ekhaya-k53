@@ -101,8 +101,16 @@ export default function TestPaperImport({ client, categories, versions, onImport
         if (!Array.isArray(q.options) || q.options.length < 2) flags.push('Fewer than two answer options were generated; review the source.');
         if (seenNumbers.has(number)) flags.push('Duplicate question number detected in the generated document.');
         seenNumbers.add(number);
-        return { ...q, question_number: number, review_flags: [...new Set(flags)], id: 'generated-' + i, selected: true, correct: '', options: q.options || [] };
+        if (String(q.image_description || '').trim()) flags.push('Source indicates a sign, diagram or illustration. Attach and visually verify the matching image before approving this question');
+        return { ...q, question_number: number, review_flags: [...new Set(flags)], id: 'generated-' + i, selected: true, image_review_confirmed: false, correct: '', options: q.options || [] };
       });
+      const numericQuestionNumbers = reviewedQuestions.map(q => Number(q.question_number)).filter(n => Number.isInteger(n) && n > 0);
+      if (numericQuestionNumbers.length) {
+        const found = new Set(numericQuestionNumbers);
+        const missing = [];
+        for (let n = 1; n <= Math.max(...numericQuestionNumbers); n++) if (!found.has(n)) missing.push(n);
+        if (missing.length) setExtractionWarnings(old => [...old, 'Question-number gaps detected: ' + missing.slice(0, 40).join(', ') + (missing.length > 40 ? '…' : '') + '. Compare against the source paper; omitted questions are not automatically recovered.']);
+      }
       setRows(reviewedQuestions); setQuestionImages({}); setQuestionImageDetails({}); setQuestionImagePreview({});
       if (data.truncated || Number(data.total_question_count || data.questions.length) > data.questions.length) setExtractionWarnings(old => [...old, 'Generation reached the 200-question limit. Review the source and generate remaining content separately.']);
       setMessage('Elevate generated ' + data.questions.length + ' question(s) using your instructions. Review/edit the output, then save the final draft. Correct answers remain blank for independent verification.');
@@ -119,11 +127,23 @@ export default function TestPaperImport({ client, categories, versions, onImport
     if (!selected) return;
     if (!['image/jpeg','image/png','image/webp'].includes(selected.type)) { setError('Question images must be JPG, PNG or WebP.'); return; }
     if (selected.size > 10 * 1024 * 1024) { setError('Question images must be 10 MB or smaller.'); return; }
-    setQuestionImages(old => ({ ...old, [id]: selected }));
-    setQuestionImageDetails(old => ({ ...old, [id]: { ...(old[id] || {}), alt_text: selected.name, caption: old[id]?.caption || '' } }));
-    const preview = await new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(String(reader.result || '')); reader.onerror = () => reject(new Error('Could not preview selected image.')); reader.readAsDataURL(selected); });
-    setQuestionImagePreview(old => ({ ...old, [id]: preview }));
     setError('');
+    try {
+      const preview = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result || ''));
+        reader.onerror = () => reject(new Error('Could not preview selected image. Choose the image again or use another file.'));
+        reader.readAsDataURL(selected);
+      });
+      if (!preview) throw new Error('Image preview returned no data. Choose the image again or use another file.');
+      setQuestionImages(old => ({ ...old, [id]: selected }));
+      setQuestionImageDetails(old => ({ ...old, [id]: { ...(old[id] || {}), alt_text: selected.name, caption: old[id]?.caption || '' } }));
+      setQuestionImagePreview(old => ({ ...old, [id]: preview }));
+    } catch (e) {
+      setQuestionImages(old => { const next = { ...old }; delete next[id]; return next; });
+      setQuestionImagePreview(old => { const next = { ...old }; delete next[id]; return next; });
+      setError(e?.message || 'Unable to preview selected image. Choose another file.');
+    }
   }
 
   async function save() {
@@ -134,7 +154,10 @@ export default function TestPaperImport({ client, categories, versions, onImport
     try{for (const q of selected) {
       const code = (importBatchCode + '-' + String(q.question_number || saved + 1).replace(/[^A-Za-z0-9-]/g, '')).slice(0, 40);
       const optionKeys = q.options.map(o => o.option_key);
-      const expectedKeys = ['A','B','C','D'].slice(0, optionKeys.length);
+      if (q.image_description && !questionImages[q.id] && !q.image_review_confirmed) {
+        failures.push('Question ' + q.question_number + ': sign/diagram/illustration review is required. Attach the matching image or confirm that a separate image is not needed before saving.');
+        continue;
+      }
       if (!q.prompt?.trim() || q.options.length < 2 || q.options.length > 6 || optionKeys.join(',') !== ['A','B','C','D','E','F'].slice(0, optionKeys.length).join(',') || q.options.some(o => !o.option_text?.trim())) {
         failures.push('Question ' + q.question_number + ': requires complete question text and 2–6 consecutive non-empty options (A–F). Review the source and correct the question before saving.'); continue;
       }
@@ -193,7 +216,7 @@ export default function TestPaperImport({ client, categories, versions, onImport
       {rows.map(q => <article className="surface" key={q.id} style={{ marginBottom: 12, padding: 16 }}>
         <div className="section-heading"><label className="correct-choice"><input type="checkbox" checked={q.selected} onChange={e => change(q.id, 'selected', e.target.checked)}/> Include</label><label style={{maxWidth:120}}>Question number<input value={q.question_number} onChange={e => change(q.id, 'question_number', e.target.value)} /></label><span className="tag amber">Answer key: unverified · Source page {q.source_page || 'not identified'}</span><button type="button" className="secondary" onClick={() => setRows(old => old.filter(item => item.id !== q.id))}>Remove question</button></div>
         <label>Question<textarea rows="3" value={q.prompt} onChange={e => change(q.id, 'prompt', e.target.value)}/></label>
-        {q.image_description && <p className="muted"><ImagePlus size={14}/> Image/diagram detected: {q.image_description}</p>}<label className="csv-file-picker"><ImagePlus size={16}/> Upload image for this question<input type="file" accept="image/jpeg,image/png,image/webp" onChange={e => selectQuestionImage(q.id, e.target.files?.[0])}/><small>JPG, PNG or WebP · max 10 MB · image is attached to the saved draft question.</small></label>{questionImages[q.id] && <div className="question-image-review"><p className="muted">Selected image: {questionImages[q.id].name} · preview for Question {q.question_number}</p><img src={questionImagePreview[q.id] || ''} alt={questionImageDetails[q.id]?.alt_text || questionImages[q.id].name} style={{display:'block',maxWidth:'100%',maxHeight:320,objectFit:'contain',borderRadius:8,margin:'8px 0'}}/><label>Image alt text<input value={questionImageDetails[q.id]?.alt_text || ''} onChange={e=>setQuestionImageDetails(old=>({...old,[q.id]:{...(old[q.id]||{}),alt_text:e.target.value}}))} placeholder="Describe the road sign or driving scene for accessibility"/></label><label>Image caption<input value={questionImageDetails[q.id]?.caption || ''} onChange={e=>setQuestionImageDetails(old=>({...old,[q.id]:{...(old[q.id]||{}),caption:e.target.value}}))} placeholder="Optional explanation or scene caption"/></label></div>}
+        {q.image_description && <><p className="muted"><ImagePlus size={14}/> Image/diagram detected: {q.image_description}</p><label className="correct-choice"><input type="checkbox" checked={Boolean(q.image_review_confirmed)} onChange={e => change(q.id, 'image_review_confirmed', e.target.checked)}/> I checked the source visual; the matching image is attached above or this question does not need a separate image.</label></>}<label className="csv-file-picker"><ImagePlus size={16}/> Upload image for this question<input type="file" accept="image/jpeg,image/png,image/webp" onChange={e => selectQuestionImage(q.id, e.target.files?.[0])}/><small>JPG, PNG or WebP · max 10 MB · image is attached to the saved draft question.</small></label>{questionImages[q.id] && <div className="question-image-review"><p className="muted">Selected image: {questionImages[q.id].name} · preview for Question {q.question_number}</p><img src={questionImagePreview[q.id] || ''} alt={questionImageDetails[q.id]?.alt_text || questionImages[q.id].name} style={{display:'block',maxWidth:'100%',maxHeight:320,objectFit:'contain',borderRadius:8,margin:'8px 0'}}/><label>Image alt text<input value={questionImageDetails[q.id]?.alt_text || ''} onChange={e=>setQuestionImageDetails(old=>({...old,[q.id]:{...(old[q.id]||{}),alt_text:e.target.value}}))} placeholder="Describe the road sign or driving scene for accessibility"/></label><label>Image caption<input value={questionImageDetails[q.id]?.caption || ''} onChange={e=>setQuestionImageDetails(old=>({...old,[q.id]:{...(old[q.id]||{}),caption:e.target.value}}))} placeholder="Optional explanation or scene caption"/></label></div>}
         <div className="author-options">{q.options.map(o => <div className="author-option" key={o.option_key}><span className="option-key">{o.option_key}</span><input value={o.option_text} onChange={e => changeOption(q.id, o.option_key, e.target.value)}/><button type="button" className="secondary" disabled={q.options.length <= 2} onClick={() => change(q.id, 'options', q.options.filter(item => item.option_key !== o.option_key).map((item, index) => ({...item, option_key: ['A','B','C','D','E','F'][index]}))) }>Remove option</button></div>)}</div><button type="button" className="secondary" disabled={q.options.length >= 6} onClick={() => change(q.id, 'options', [...q.options, { option_key: ['A','B','C','D','E','F'][q.options.length], option_text: '' }])}>Add option (max 6)</button>
         <label>Explanation<textarea rows="2" value={q.explanation || ''} onChange={e => change(q.id, 'explanation', e.target.value)} placeholder="Add an explanation if the source does not provide one."/></label>
         {q.review_flags?.length > 0 && <div className="notice error"><b>Review required</b>{q.review_flags.map((flag, i) => <div key={i}>{flag}</div>)}</div>}
