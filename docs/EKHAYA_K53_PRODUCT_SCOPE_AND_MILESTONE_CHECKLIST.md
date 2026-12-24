@@ -568,3 +568,9 @@ Implementation commits:
 - Workflow contract tests: `31d9e6eaacb5998b6f672dac3d0f294e56414c75`
 
 CI: `51520547377` and security scan `51520547356` triggered for latest commit; results pending at time of this entry. The updated Edge Function source is committed but not redeployed to the connected live Supabase project; no production/live deployment was performed for this milestone.
+
+### Milestone 2 CI follow-up — 2026-12-24
+
+- Fixed the sole failing assertion in the source prompt contract: explicitly prohibit correct-answer inference even if source pages use red highlighting or other answer marks. Commit: `dd809ae1295f5f7637afa0c7dae698a715f26f01`.
+- Previous CI run `51520547377` reported 94/95 unit/contract tests passing; the failing check was this prompt-wording assertion. Edge Function type-check, learner browser E2E and public practice E2E passed; PostgreSQL learner journey was still in progress when inspected.
+- Revalidation on the corrected commit is required before Milestone 2 can be marked CI-verified. Staging deployment and authenticated end-to-end acceptance are still pending. No live Supabase deployment or Render deployment made.
