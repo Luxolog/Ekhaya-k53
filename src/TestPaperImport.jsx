@@ -127,11 +127,23 @@ export default function TestPaperImport({ client, categories, versions, onImport
     if (!selected) return;
     if (!['image/jpeg','image/png','image/webp'].includes(selected.type)) { setError('Question images must be JPG, PNG or WebP.'); return; }
     if (selected.size > 10 * 1024 * 1024) { setError('Question images must be 10 MB or smaller.'); return; }
-    setQuestionImages(old => ({ ...old, [id]: selected }));
-    setQuestionImageDetails(old => ({ ...old, [id]: { ...(old[id] || {}), alt_text: selected.name, caption: old[id]?.caption || '' } }));
-    const preview = await new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(String(reader.result || '')); reader.onerror = () => reject(new Error('Could not preview selected image.')); reader.readAsDataURL(selected); });
-    setQuestionImagePreview(old => ({ ...old, [id]: preview }));
     setError('');
+    try {
+      const preview = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result || ''));
+        reader.onerror = () => reject(new Error('Could not preview selected image. Choose the image again or use another file.'));
+        reader.readAsDataURL(selected);
+      });
+      if (!preview) throw new Error('Image preview returned no data. Choose the image again or use another file.');
+      setQuestionImages(old => ({ ...old, [id]: selected }));
+      setQuestionImageDetails(old => ({ ...old, [id]: { ...(old[id] || {}), alt_text: selected.name, caption: old[id]?.caption || '' } }));
+      setQuestionImagePreview(old => ({ ...old, [id]: preview }));
+    } catch (e) {
+      setQuestionImages(old => { const next = { ...old }; delete next[id]; return next; });
+      setQuestionImagePreview(old => { const next = { ...old }; delete next[id]; return next; });
+      setError(e?.message || 'Unable to preview selected image. Choose another file.');
+    }
   }
 
   async function save() {
@@ -142,7 +154,10 @@ export default function TestPaperImport({ client, categories, versions, onImport
     try{for (const q of selected) {
       const code = (importBatchCode + '-' + String(q.question_number || saved + 1).replace(/[^A-Za-z0-9-]/g, '')).slice(0, 40);
       const optionKeys = q.options.map(o => o.option_key);
-      const expectedKeys = ['A','B','C','D'].slice(0, optionKeys.length);
+      if (q.image_description && !questionImages[q.id] && !q.image_review_confirmed) {
+        failures.push('Question ' + q.question_number + ': sign/diagram/illustration review is required. Attach the matching image or confirm that a separate image is not needed before saving.');
+        continue;
+      }
       if (!q.prompt?.trim() || q.options.length < 2 || q.options.length > 6 || optionKeys.join(',') !== ['A','B','C','D','E','F'].slice(0, optionKeys.length).join(',') || q.options.some(o => !o.option_text?.trim())) {
         failures.push('Question ' + q.question_number + ': requires complete question text and 2–6 consecutive non-empty options (A–F). Review the source and correct the question before saving.'); continue;
       }
