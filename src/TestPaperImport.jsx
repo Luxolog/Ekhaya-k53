@@ -24,10 +24,11 @@ export default function TestPaperImport({ client, categories, versions, onImport
   // Props can arrive after the Question Bank's asynchronous category/version load.
   // Keep the import workflow's defaults synchronized so users aren't blocked by stale empty state.
   useEffect(() => {
-    if (!versionId) setVersionId(versions.find(v => v.status === 'draft')?.id || '');
+    const availableDrafts = versions.filter(v => v.status === 'draft');
+    if (!availableDrafts.some(v => v.id === versionId)) setVersionId(availableDrafts[0]?.id || '');
   }, [versions, versionId]);
   useEffect(() => {
-    if (!categoryId) setCategoryId(categories.find(c => c.is_active)?.id || categories[0]?.id || '');
+    if (!categories.some(c => c.id === categoryId && c.is_active !== false)) setCategoryId(categories.find(c => c.is_active !== false)?.id || '');
   }, [categories, categoryId]);
 
   async function extract(selected) {
@@ -61,6 +62,7 @@ export default function TestPaperImport({ client, categories, versions, onImport
         body = { file_name: selected.name, mime_type: 'text/plain', source_text: text, category: categories.find(c => c.id === categoryId)?.name || 'K53', regeneration_prompt: aiPrompt.trim() };
       }
       setSourceBody(body);
+      setError('');
       setMessage('Source document is ready. Enter your generation instructions, then click Generate questions.');
     } catch (e) { setError(e.message || 'Unable to extract this PDF.'); }
     finally { setBusy(false); }
@@ -195,10 +197,10 @@ export default function TestPaperImport({ client, categories, versions, onImport
     <div className="section-heading"><div><p className="eyebrow">EKHAYA ELEVATE · TEST PAPER IMPORT</p><h2>Upload a K53 test paper</h2><p className="muted">Upload a PDF or DOCX, then use Ekhaya Elevate to generate or regenerate editable questions from the source. DOCX text is extracted in your browser first. Generated answer keys are not treated as verified.</p></div><button className="secondary" type="button" onClick={onClose}><X size={15}/> Close</button></div>
     <div className="csv-format-note"><b>Import rules</b><small>PDF or DOCX · Maximum 15 MB · up to 200 questions · imported answer keys remain blank · all questions stay drafts until independently reviewed and approved.</small></div>
     <div className="form-grid">
-      <label>Content version<select value={versionId} onChange={e => setVersionId(e.target.value)}><option value="">Choose draft version</option>{versions.filter(v => v.status === 'draft').map(v => <option key={v.id} value={v.id}>{v.title}</option>)}</select></label>
+      <label>Content version<select value={versionId} onChange={e => setVersionId(e.target.value)}><option value="">{versions.some(v => v.status === 'draft') ? 'Choose draft version' : 'No draft versions available — create one in Content Versions'}</option>{versions.filter(v => v.status === 'draft').map(v => <option key={v.id} value={v.id}>{v.title} · Draft</option>)}</select></label>
       <label>Question category<select value={categoryId} onChange={e => setCategoryId(e.target.value)}><option value="">Choose category</option>{categories.filter(c => c.is_active).map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
     </div>
-    <label>Elevate generation / regeneration instructions<textarea rows="4" value={aiPrompt} onChange={e=>setAiPrompt(e.target.value)} placeholder="Describe question format, difficulty, topics, quantity, and what to preserve or change from the source."/></label><label className="csv-file-picker"><UploadCloud size={18}/> Upload document / Test<input type="file" accept="application/pdf,.pdf,.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" onChange={e => extract(e.target.files?.[0])}/></label>
+    <label className="elevate-instructions-label">Elevate generation / regeneration instructions<textarea rows="5" value={aiPrompt} onChange={e=>setAiPrompt(e.target.value)} style={{width:"100%",minHeight:140,boxSizing:"border-box",resize:"vertical"}} placeholder="Describe question format, difficulty, topics, quantity, and what to preserve or change from the source."/></label><label className="csv-file-picker"><UploadCloud size={18}/> Upload document / Test<input type="file" accept="application/pdf,.pdf,.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" onChange={e => extract(e.target.files?.[0])}/></label>
     {file && <p className="muted">Selected source: {file.name}. Revise the instructions and regenerate from this same source.</p>}
     <div className="form-actions"><button className="primary" type="button" disabled={busy || !sourceBody || !aiPrompt.trim()} onClick={generateQuestions}>{busy ? 'Generating…' : rows.length ? 'Regenerate questions from source' : 'Generate questions from source'}</button></div>
     {busy && <div className="notice">Reading the source document or generating questions from your instructions. Keep this panel open until the operation completes.</div>}
