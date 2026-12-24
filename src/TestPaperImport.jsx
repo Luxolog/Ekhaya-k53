@@ -89,8 +89,8 @@ export default function TestPaperImport({ client, categories, versions, onImport
       const code = (importBatchCode + '-' + String(q.question_number || saved + 1).replace(/[^A-Za-z0-9-]/g, '')).slice(0, 40);
       const optionKeys = q.options.map(o => o.option_key);
       const expectedKeys = ['A','B','C','D'].slice(0, optionKeys.length);
-      if (!q.prompt?.trim() || q.options.length !== 4 || optionKeys.join(',') !== expectedKeys.join(',') || q.options.some(o => !o.option_text?.trim())) {
-        failures.push('Question ' + q.question_number + ': requires exactly four consecutive options (A–D) under the current database import RPC; complete text and any answer key must match a supplied option.'); continue;
+      if (!q.prompt?.trim() || q.options.length < 2 || q.options.length > 6 || optionKeys.join(',') !== ['A','B','C','D','E','F'].slice(0, optionKeys.length).join(',') || q.options.some(o => !o.option_text?.trim())) {
+        failures.push('Question ' + q.question_number + ': requires complete question text and 2–6 consecutive non-empty options (A–F). Review the source and correct the question before saving.'); continue;
       }
       const duplicate = await client.rpc('k53_admin_find_question_duplicates', { p_prompt: q.prompt.trim(), p_question_code: code, p_exclude_question_id: null });
       if (duplicate.error) { failures.push('Question ' + q.question_number + ': duplicate check failed.'); continue; }
