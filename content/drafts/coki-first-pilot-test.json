@@ -1,0 +1,1935 @@
+{
+  "schemaVersion": "ekhaya-k53-import-draft-v1",
+  "title": "Coki K53 Beta Test — First Pilot Draft",
+  "source": {
+    "repository": "Luxolog/coki-driving-school",
+    "branch": "main",
+    "testPath": "tests/k53-beta-test/questions.json",
+    "answerKeyPath": "tests/k53-beta-test/answer-key.json",
+    "sourcePaper": "TEST 1 (002)(3).pdf",
+    "originalTestId": "k53-beta-test",
+    "sourceStatus": "beta",
+    "sourceQuestionCount": 128,
+    "assetDirectory": "tests/k53-beta-test/images/",
+    "imageAssetCount": 124,
+    "attribution": "Source content retained from Coki project; confirm rights/provenance before learner publication."
+  },
+  "status": "draft_review_required",
+  "publishable": false,
+  "reviewGates": [
+    "Verify question wording/options against source paper.",
+    "Confirm all image links resolve and visual matches are correct.",
+    "Answer key imported from source Coki answer-key.json but requires content-owner review before grading/publishing.",
+    "Review duplicate/repeated questions and legal correctness against current K53 rules.",
+    "Run Ekhaya import validation and tenant/security checks.",
+    "Do not import to live Supabase or publish until separately approved."
+  ],
+  "questions": [
+    {
+      "number": 1,
+      "text": "How far may you park from the edge of the road way outside an urban area?",
+      "options": {
+        "A": "Not more than 1m from the edge of the roadway.",
+        "B": "A vehicle may not be parked in the roadway unless in a parking area.",
+        "C": "Not more than 450mm from the edge of the roadway."
+      },
+      "sourceQuestionNumber": 1,
+      "sourceImagePath": null,
+      "sourceDiagramImages": []
+    },
+    {
+      "number": 2,
+      "text": "If you only have learner’s licence for a heavy motor vehicle …",
+      "options": {
+        "A": "Only (i) and (iii) are correct.",
+        "B": "All the above are correct.",
+        "C": "Only (i) is correct."
+      },
+      "statements": [
+        "Then there must be someone with you in the vehicle with the same driving license.",
+        "You are not allowed to drive on a freeway.",
+        "No passengers are allowed with you in the vehicle."
+      ],
+      "instruction": "SELECT THE CORRECT COMBINATION",
+      "sourceQuestionNumber": 2,
+      "sourceImagePath": null,
+      "sourceDiagramImages": []
+    },
+    {
+      "number": 3,
+      "text": "What type of brakes must be fitted on a heavy motor vehicle?",
+      "options": {
+        "A": "Service brakes, parking brakes and emergency brakes.",
+        "B": "Parking brake only.",
+        "C": "Service brakes only."
+      },
+      "sourceQuestionNumber": 3,
+      "sourceImagePath": null,
+      "sourceDiagramImages": []
+    },
+    {
+      "number": 4,
+      "text": "You may pass another vehicle on its left-hand side if it…",
+      "options": {
+        "A": "Only (i) and (iii) are correct.",
+        "B": "All of the above are correct.",
+        "C": "Only (i) is correct."
+      },
+      "statements": [
+        "Indicates that it is going to turn right.",
+        "Drives on the right-hand side of a road with a shoulder where you can pass.",
+        "Drives in a town in the right-hand lane with two lanes in the same direction."
+      ],
+      "instruction": "SELECT THE CORRECT COMBINATION",
+      "sourceQuestionNumber": 4,
+      "sourceImagePath": null,
+      "sourceDiagramImages": []
+    },
+    {
+      "number": 5,
+      "text": "This sign indicates to the driver of a vehicle that ….",
+      "options": {
+        "A": "The minimum speed limit in the right hand lane is permanently 80km per hour.",
+        "B": "The maximum speed limit in the right hand lane is 80km per hour.",
+        "C": "The minimum speed limit in the right hand lane is temporarily 80km per hour."
+      },
+      "image": "./images/Yellow Three-Lane Direction Sign with 80 Limit.png",
+      "sourceQuestionNumber": 5,
+      "sourceImagePath": "tests/k53-beta-test/images/Yellow Three-Lane Direction Sign with 80 Limit.png",
+      "sourceDiagramImages": []
+    },
+    {
+      "number": 6,
+      "text": "This type of sign is known as …",
+      "options": {
+        "A": "A warning sign",
+        "B": "A regulatory sign.",
+        "C": "An Information sign."
+      },
+      "image": "./images/Dead-End Road Sign Illustration.png",
+      "sourceQuestionNumber": 6,
+      "sourceImagePath": "tests/k53-beta-test/images/Dead-End Road Sign Illustration.png",
+      "sourceDiagramImages": []
+    },
+    {
+      "number": 7,
+      "text": "This sign indicates that…",
+      "options": {
+        "A": "The driver must turn right at this robot.",
+        "B": "The driver must stop first before turning.",
+        "C": "The vehicles who want to turn in the direction of the arrow may do so, but other vehicles must stop"
+      },
+      "image": "./images/Traffic Signal with Green Right Arrow.png",
+      "sourceQuestionNumber": 7,
+      "sourceImagePath": "tests/k53-beta-test/images/Traffic Signal with Green Right Arrow.png",
+      "sourceDiagramImages": []
+    },
+    {
+      "number": 8,
+      "text": "This sign indicates that the driver of a vehicle …",
+      "options": {
+        "A": "Should do nothing because the sign is temporary.",
+        "B": "Must slow down and stop,if necessary",
+        "C": "Must look for a traffic officer."
+      },
+      "image": "./images/Warning Triangle with Stop Sign.png",
+      "sourceQuestionNumber": 8,
+      "sourceImagePath": "tests/k53-beta-test/images/Warning Triangle with Stop Sign.png",
+      "sourceDiagramImages": []
+    },
+    {
+      "number": 9,
+      "text": "When driving a motor vehicle, what is the minimum safe following distance to maintain when following another vehicle?",
+      "options": {
+        "A": "A distance determined by means of the two second rule.",
+        "B": "A driver may drive as close as possible so that overtaking will be easier.",
+        "C": "Five meters at 100km/h."
+      },
+      "sourceQuestionNumber": 9,
+      "sourceImagePath": null,
+      "sourceDiagramImages": []
+    },
+    {
+      "number": 10,
+      "text": "The lights of your vehicle parked on a public road between sunset and sunrise need not kept lighted when the vehicle is parked…",
+      "options": {
+        "A": "Only (i) and (iii) are correct.",
+        "B": "Only (ii) and (iii) are correct.",
+        "C": "All of the above are correct."
+      },
+      "statements": [
+        "10m from a lighted streetlamp.",
+        "Next to the roadway of the road.",
+        "In a demarcated parking area"
+      ],
+      "instruction": "SELECT THE CORRECT COMBINATION",
+      "sourceQuestionNumber": 10,
+      "sourceImagePath": null,
+      "sourceDiagramImages": []
+    },
+    {
+      "number": 11,
+      "text": "When flags have to be used to indicate projections …",
+      "options": {
+        "A": "They must be any size red flag.",
+        "B": "They must be red, and at least 300mm x 300mm.",
+        "C": "The may be any colour as long they are visible."
+      },
+      "sourceQuestionNumber": 11,
+      "sourceImagePath": null,
+      "sourceDiagramImages": []
+    },
+    {
+      "number": 12,
+      "text": "You may overtake another vehicle on the left-hand side…",
+      "options": {
+        "A": "(iii) is only correct.",
+        "B": "All of the above are correct",
+        "C": "(ii) and (iii) only are correct."
+      },
+      "statements": [
+        "When that vehicle is going to turn right and the road is wide enough it is not necessary to drive on the shoulder.",
+        "Where the road has two lanes for traffic in the same direction.",
+        "If a traffic officer instructs you to do so."
+      ],
+      "instruction": "SELECT THE CORRECT COMBINATION",
+      "sourceQuestionNumber": 12,
+      "sourceImagePath": null,
+      "sourceDiagramImages": []
+    },
+    {
+      "number": 13,
+      "text": "The sign inform us that …",
+      "options": {
+        "A": "Parking space may be used after 12 noon only.",
+        "B": "Parking is restricted to 12 hours",
+        "C": "Buses may park there"
+      },
+      "image": "./images/Blue Parking Sign with 12 Marker.png",
+      "sourceQuestionNumber": 13,
+      "sourceImagePath": "tests/k53-beta-test/images/Blue Parking Sign with 12 Marker.png",
+      "sourceDiagramImages": []
+    },
+    {
+      "number": 14,
+      "text": "The hand signal the officer is giving ,is instructing the driver…",
+      "options": {
+        "A": "Stop only if he /she is approaching from the left.",
+        "B": "Stop only if he /she is approaching from the rear.",
+        "C": "Stop if he /she is approaching from the right."
+      },
+      "image": "./images/Traffic Officer Signaling Left.png",
+      "sourceQuestionNumber": 14,
+      "sourceImagePath": "tests/k53-beta-test/images/Traffic Officer Signaling Left.png",
+      "sourceDiagramImages": []
+    },
+    {
+      "number": 15,
+      "text": "When may you stop in front of this sign?",
+      "options": {
+        "A": "Never.",
+        "B": "Only when picking up passengers.",
+        "C": "Only when you want to look at the scenery."
+      },
+      "image": "./images/Checkerboard Sign with Curved Arrow.png",
+      "sourceQuestionNumber": 15,
+      "sourceImagePath": "tests/k53-beta-test/images/Checkerboard Sign with Curved Arrow.png",
+      "sourceDiagramImages": []
+    },
+    {
+      "number": 16,
+      "text": "When approaching this sign, the driver must…",
+      "options": {
+        "A": "Yield and carry on when safe to do so.",
+        "B": "Stop behind the stop line and give right of way to vehicles from the right.",
+        "C": "know that he is warned of a stop ahead."
+      },
+      "image": "./images/Traffic Warning Sign with Stop Ahead.png",
+      "sourceQuestionNumber": 16,
+      "sourceImagePath": "tests/k53-beta-test/images/Traffic Warning Sign with Stop Ahead.png",
+      "sourceDiagramImages": []
+    },
+    {
+      "number": 17,
+      "text": "When is it permissible to overtake a vehicle that has stopped at a pedestrian crossing?",
+      "options": {
+        "A": "It is not permissible to pass a vehicle which has stopped at a pedestrian crossing.",
+        "B": "You can pass if it is safe to do so.",
+        "C": "You may pass only once the pedestrian has crossed."
+      },
+      "sourceQuestionNumber": 17,
+      "sourceImagePath": null,
+      "sourceDiagramImages": []
+    },
+    {
+      "number": 18,
+      "text": "Where a goods vehicle is temporarily stationary next to the roadway it is required that the driver must…",
+      "options": {
+        "A": "Display one emergency warning sign in the front and one at the back of the vehicle.",
+        "B": "Put out a fire extinguisher to warn traffic.",
+        "C": "Display at least one emergency warning sign at the back of the vehicle."
+      },
+      "sourceQuestionNumber": 18,
+      "sourceImagePath": null,
+      "sourceDiagramImages": []
+    },
+    {
+      "number": 19,
+      "text": "When it is permissible to speak on a cell phone whilst driving?",
+      "options": {
+        "A": "It is not permissible to speak on a cell phone whilst driving.",
+        "B": "only when it is not hold by hand or any part of the body.",
+        "C": "only when driving slowly."
+      },
+      "sourceQuestionNumber": 19,
+      "sourceImagePath": null,
+      "sourceDiagramImages": []
+    },
+    {
+      "number": 20,
+      "text": "What type of colours must direction indicators emit from the front….",
+      "options": {
+        "A": "White or yellow.",
+        "B": "Any colour, so long as it is visible.",
+        "C": "Yellow or amber only."
+      },
+      "sourceQuestionNumber": 20,
+      "sourceImagePath": null,
+      "sourceDiagramImages": []
+    },
+    {
+      "number": 21,
+      "text": "This signal indicates that…",
+      "options": {
+        "A": "There is an unguarded railway crossing ahead.",
+        "B": "There is no throughway there.",
+        "C": "It is a traffic lane that vehicles may not enter."
+      },
+      "image": "./images/Bold Red X on Black.png",
+      "sourceQuestionNumber": 21,
+      "sourceImagePath": "tests/k53-beta-test/images/Bold Red X on Black.png",
+      "sourceDiagramImages": []
+    },
+    {
+      "number": 22,
+      "text": "This sign indicates…",
+      "options": {
+        "A": "A toll road and an alternative for a toll road.",
+        "B": "Which way will all vehicles have to go.",
+        "C": "How much toll you will have to pay."
+      },
+      "image": "./images/Harrismith Highway Direction Sign.png",
+      "sourceQuestionNumber": 22,
+      "sourceImagePath": "tests/k53-beta-test/images/Harrismith Highway Direction Sign.png",
+      "sourceDiagramImages": []
+    },
+    {
+      "number": 23,
+      "text": "This sign indicates… \\",
+      "options": {
+        "A": "A roadblock ahead.",
+        "B": "Where to find the civic centre.",
+        "C": "The sequence of turnoffs leading to various service centres."
+      },
+      "image": "./images/Heidelberg Road Services Sign.png",
+      "sourceQuestionNumber": 23,
+      "sourceImagePath": "tests/k53-beta-test/images/Heidelberg Road Services Sign.png",
+      "sourceDiagramImages": []
+    },
+    {
+      "number": 24,
+      "text": "This sign indicates that the driver of a vehicle must …",
+      "options": {
+        "A": "Stop.",
+        "B": "Be on the lookout for loose stones.",
+        "C": "Drive on the verge to avoid the loose stones."
+      },
+      "image": "./images/Loose Stones Warning Sign.png",
+      "sourceQuestionNumber": 24,
+      "sourceImagePath": "tests/k53-beta-test/images/Loose Stones Warning Sign.png",
+      "sourceDiagramImages": []
+    },
+    {
+      "number": 25,
+      "text": "Which of the following statements is correct? A silencer ….",
+      "options": {
+        "A": "With a small hole is acceptable",
+        "B": "Must be fitted to a vehicle to restrict engine noise to acceptable levels",
+        "C": "Need to be fitted"
+      },
+      "sourceQuestionNumber": 25,
+      "sourceImagePath": null,
+      "sourceDiagramImages": []
+    },
+    {
+      "number": 26,
+      "text": "The use of a temporary sign implies that for some reason ….",
+      "options": {
+        "A": "Traffic has to move slowly.",
+        "B": "Circumstances on the roadway are not normal.",
+        "C": "The rules of the road do not apply."
+      },
+      "sourceQuestionNumber": 26,
+      "sourceImagePath": null,
+      "sourceDiagramImages": []
+    },
+    {
+      "number": 27,
+      "text": "Your vehicle’s headlights must be switched on…",
+      "options": {
+        "A": "(i) and (ii) only are correct.",
+        "B": "All of the above are correct.",
+        "C": "(ii) only is correct."
+      },
+      "statements": [
+        "At any time of the day when you cannot see persons and vehicles 150 m in front of you.",
+        "From sunset to sunrise.",
+        "When it rains and you cannot see vehicles 100 m in front of you."
+      ],
+      "instruction": "SELECT THE CORRECT COMBINATION",
+      "sourceQuestionNumber": 27,
+      "sourceImagePath": null,
+      "sourceDiagramImages": []
+    },
+    {
+      "number": 28,
+      "text": "When may a vehicle designed or adapted for a disabled person be driven on a freeway?",
+      "options": {
+        "A": "All specially designed or adapted vehicles for a disabled person are permitted on a freeway.",
+        "B": "Only if such a vehicle can exceed 80 km per hour.",
+        "C": "When such vehicles exceeds 230 kilograms and specially designed, constructed or adapted may not be driven on a freeway."
+      },
+      "sourceQuestionNumber": 28,
+      "sourceImagePath": null,
+      "sourceDiagramImages": []
+    },
+    {
+      "number": 29,
+      "text": "The correct identification of this sign is…",
+      "options": {
+        "A": "Midibus and minibus lane reservation",
+        "B": "Bus and minibus lane reservation",
+        "C": "Bus and taxi lane reservation."
+      },
+      "image": "./images/Bus, Van and R Parking Sign.png",
+      "sourceQuestionNumber": 29,
+      "sourceImagePath": "tests/k53-beta-test/images/Bus, Van and R Parking Sign.png",
+      "sourceDiagramImages": []
+    },
+    {
+      "number": 30,
+      "text": "If you are driving towards a mini-circle and there are also vehicles arriving from the other three sides, you..",
+      "options": {
+        "A": "Must stop with all the vehicles and only drive on when it is safe.",
+        "B": "May drive on if you were the first vehicle to arrive at the intersection.",
+        "C": "Should disregard the other vehicles and drive on."
+      },
+      "image": "./images/Four-Way Roundabout Diagram.png",
+      "sourceQuestionNumber": 30,
+      "sourceImagePath": "tests/k53-beta-test/images/Four-Way Roundabout Diagram.png",
+      "sourceDiagramImages": []
+    },
+    {
+      "number": 31,
+      "text": "This sign is correctly identified as…",
+      "options": {
+        "A": "A steep descent.",
+        "B": "A warning of frequent accidents",
+        "C": "slow moving heavy vehicles."
+      },
+      "image": "./images/Steep Descent Truck Warning Sign.png",
+      "sourceQuestionNumber": 31,
+      "sourceImagePath": "tests/k53-beta-test/images/Steep Descent Truck Warning Sign.png",
+      "sourceDiagramImages": []
+    },
+    {
+      "number": 32,
+      "text": "This sign indicates to the driver that there …",
+      "options": {
+        "A": "Are road works within 1 km.",
+        "B": "Are obstructions in the road for 1 km.",
+        "C": "Are obstructions to the road 1km ahead that affect the traffic movement."
+      },
+      "image": "./images/Roadwork Lane Diversion Ahead.png",
+      "sourceQuestionNumber": 32,
+      "sourceImagePath": "tests/k53-beta-test/images/Roadwork Lane Diversion Ahead.png",
+      "sourceDiagramImages": []
+    },
+    {
+      "number": 33,
+      "text": "Indicate the correct statement: A driver may not stop his/her vehicle on the roadway of a public road:",
+      "options": {
+        "A": "In contravention of any traffic sign.",
+        "B": "In an intersection.",
+        "C": "When indicated by a traffic officer."
+      },
+      "sourceQuestionNumber": 33,
+      "sourceImagePath": null,
+      "sourceDiagramImages": []
+    },
+    {
+      "number": 34,
+      "text": "No person driving a vehicle on a public may ….",
+      "options": {
+        "A": "Leave a vehicle unattended without applying it parking brake to prevent it from moving further than 30cm from the position in which it was left.",
+        "B": "Leave a vehicle unattended without applying its parking brake to prevent it from moving from the position in which it was left.",
+        "C": "Leave a vehicle unattended without applying its service brake to prevent it from moving."
+      },
+      "sourceQuestionNumber": 34,
+      "sourceImagePath": null,
+      "sourceDiagramImages": []
+    },
+    {
+      "number": 35,
+      "text": "The driver of a motor vehicle shall not cross a public road unless…",
+      "options": {
+        "A": "The road is clear of moving traffic for a sufficient distance to allow him/her to cross the road without obstructing or endangering any traffic.",
+        "B": "He/she looks and signals his /her intentions and then moves onto the roadway.",
+        "C": "He/she looks into the rear view mirror, engages gears and accelerates so that he/she can enter the road."
+      },
+      "sourceQuestionNumber": 35,
+      "sourceImagePath": null,
+      "sourceDiagramImages": []
+    },
+    {
+      "number": 36,
+      "text": "What type of heavy vehicle or combination of motor vehicles are restricted to travel at a maximum speed of 80km/h?",
+      "options": {
+        "A": "Only vehicles carrying goods which belong to the government and traffic police.",
+        "B": "An articulated motor vehicle of which the gross combination mass of truck tractor exceeds 9000 kg.",
+        "C": "Any heavy motor vehicle carrying goods."
+      },
+      "sourceQuestionNumber": 36,
+      "sourceImagePath": null,
+      "sourceDiagramImages": []
+    },
+    {
+      "number": 37,
+      "text": "This sign warns a driver that…",
+      "options": {
+        "A": "A skew T-junction is ahead.",
+        "B": "A side road junction from the right is ahead.",
+        "C": "A T-junction is ahead."
+      },
+      "image": "./images/Red Triangle T-Junction Warning Sign.png",
+      "sourceQuestionNumber": 37,
+      "sourceImagePath": "tests/k53-beta-test/images/Red Triangle T-Junction Warning Sign.png",
+      "sourceDiagramImages": []
+    },
+    {
+      "number": 38,
+      "text": "This sign indicates that you may not enter the junction until…",
+      "options": {
+        "A": "Every other vehicle which has stopped at any other stop line before you, has cleared the intersection.",
+        "B": "Every other vehicle which has stopped at the stop line to your right, and which would cross your path has cleared the intersection.",
+        "C": "Every other vehicle which has stopped at the stop line to your left, and which would cross your path has cleared the intersection."
+      },
+      "image": "./images/STOP 4 Sign.png",
+      "sourceQuestionNumber": 38,
+      "sourceImagePath": "tests/k53-beta-test/images/STOP 4 Sign.png",
+      "sourceDiagramImages": []
+    },
+    {
+      "number": 39,
+      "text": "This sign indicates to the driver of the vehicle that…",
+      "options": {
+        "A": "she /he is entering a highway.",
+        "B": "there are heavy vehicles entering the road from the left.",
+        "C": "two additional lanes are added to the road, without reduction in the total number of lanes."
+      },
+      "image": "./images/Four-Lane Upward Traffic Sign.png",
+      "sourceQuestionNumber": 39,
+      "sourceImagePath": "tests/k53-beta-test/images/Four-Lane Upward Traffic Sign.png",
+      "sourceDiagramImages": []
+    },
+    {
+      "number": 40,
+      "text": "The driver will not sound the vehicle’s warning device/hooter for …",
+      "options": {
+        "A": "200 m after passing this sign.",
+        "B": "100 m after passing this sign.",
+        "C": "100 m on both sides of this sign."
+      },
+      "image": "./images/No Horn Traffic Sign.png",
+      "sourceQuestionNumber": 40,
+      "sourceImagePath": "tests/k53-beta-test/images/No Horn Traffic Sign.png",
+      "sourceDiagramImages": []
+    },
+    {
+      "number": 41,
+      "text": "In order to draw attention, the background of temporary signs is usually…",
+      "options": {
+        "A": "White",
+        "B": "Yellow.",
+        "C": "Red"
+      },
+      "sourceQuestionNumber": 41,
+      "sourceImagePath": null,
+      "sourceDiagramImages": []
+    },
+    {
+      "number": 42,
+      "text": "On a public road you may…",
+      "options": {
+        "A": "Pass another vehicle turning right, on the left-hand side without driving on the shoulder of the road.",
+        "B": "Not pass any vehicle on the left-hand side under any circumstances.",
+        "C": "Pass another vehicle at any place on the left-hand side if it is turning right."
+      },
+      "sourceQuestionNumber": 42,
+      "sourceImagePath": null,
+      "sourceDiagramImages": []
+    },
+    {
+      "number": 43,
+      "text": "The use of a temporary sign implies that for some reason ….",
+      "options": {
+        "A": "Traffic has to move slowly.",
+        "B": "Circumstances on the roadway are not normal.",
+        "C": "The rules of the road do not apply."
+      },
+      "sourceQuestionNumber": 43,
+      "sourceImagePath": null,
+      "sourceDiagramImages": []
+    },
+    {
+      "number": 44,
+      "text": "A safe following distance is, when the vehicle in front of you suddenly stops, you can…",
+      "options": {
+        "A": "Swerve and pass.",
+        "B": "Swerve or stop next to it.",
+        "C": "Stop without swerving."
+      },
+      "sourceQuestionNumber": 44,
+      "sourceImagePath": null,
+      "sourceDiagramImages": []
+    },
+    {
+      "number": 45,
+      "text": "when you encounter this road marking, the correct reaction would be to….",
+      "options": {
+        "A": "Stop over the line and then proceed when it is safe to do so.",
+        "B": "Yield only to traffic from the right.",
+        "C": "Yield right of way to any vehicle, which crosses any yield line before you."
+      },
+      "sourceQuestionNumber": 45,
+      "sourceImagePath": null,
+      "sourceDiagramImages": []
+    },
+    {
+      "number": 46,
+      "text": "This road marking warns the road user that…",
+      "options": {
+        "A": "no overtaking.",
+        "B": "the right lane is a reversible lane.",
+        "C": "the right lane is a one-way."
+      },
+      "sourceQuestionNumber": 46,
+      "sourceImagePath": null,
+      "sourceDiagramImages": []
+    },
+    {
+      "number": 47,
+      "text": "This signal indicates that …",
+      "options": {
+        "A": "You may drive there.",
+        "B": "This lane is for slow moving traffic only.",
+        "C": "This lane is for fast moving traffic only."
+      },
+      "image": "./images/Neon Green Downward Arrow Panel.png",
+      "sourceQuestionNumber": 47,
+      "sourceImagePath": "tests/k53-beta-test/images/Neon Green Downward Arrow Panel.png",
+      "sourceDiagramImages": []
+    },
+    {
+      "number": 48,
+      "text": "This sign shows drivers of vehicles that…",
+      "options": {
+        "A": "Only vehicles with trailers may pass that point.",
+        "B": "No towed vehicles are allowed past this sign.",
+        "C": "Trailers may be parked in that area."
+      },
+      "image": "./images/No Trailer Sign.png",
+      "sourceQuestionNumber": 48,
+      "sourceImagePath": "tests/k53-beta-test/images/No Trailer Sign.png",
+      "sourceDiagramImages": []
+    },
+    {
+      "number": 49,
+      "text": "What is the meaning of the gross vehicle mass (GVM)?",
+      "options": {
+        "A": "The maximum load on a vehicle.",
+        "B": "The maximum mass of a vehicle including the load.",
+        "C": "The weight of vehicle when empty.."
+      },
+      "sourceQuestionNumber": 49,
+      "sourceImagePath": null,
+      "sourceDiagramImages": []
+    },
+    {
+      "number": 50,
+      "text": "Trailers of which the gross vehicle mass does not exceed 10000 kg …",
+      "options": {
+        "A": "Shall be fitted with yellow reflective material to the sides and the rear of the vehicle.",
+        "B": "Shall be fitted with yellow reflective material to the sides of the vehicle only.",
+        "C": "Are not required to fit yellow reflective to the vehicle."
+      },
+      "sourceQuestionNumber": 50,
+      "sourceImagePath": null,
+      "sourceDiagramImages": []
+    },
+    {
+      "number": 51,
+      "text": "No person shall…",
+      "options": {
+        "A": "Be on foot when hitch-hiking.",
+        "B": "Be on foot if he/she is waiting for a taxi.",
+        "C": "Be on foot on a freeway under normal circumstances."
+      },
+      "sourceQuestionNumber": 51,
+      "sourceImagePath": null,
+      "sourceDiagramImages": []
+    },
+    {
+      "number": 52,
+      "text": "What type of requirement is compulsory regarding triangles on motor vehicles?",
+      "options": {
+        "A": "Every heavy motor vehicle with GVM exceeding 3500kg must carry emergency warning signs (triangles).",
+        "B": "Triangles are not compulsory.",
+        "C": "Only vehicles carrying passengers for reward must carry triangles."
+      },
+      "sourceQuestionNumber": 52,
+      "sourceImagePath": null,
+      "sourceDiagramImages": []
+    },
+    {
+      "number": 53,
+      "text": "What does this sign show you?",
+      "options": {
+        "A": "Only (i) and (iii) are correct",
+        "B": "Only (i) is correct",
+        "C": "Only (ii) and (iii) are correct"
+      },
+      "statements": [
+        "You may not turn left at the intersection ahead.",
+        "there is no sharp curve to the left.",
+        "There is a one-way to the right ahead."
+      ],
+      "instruction": "SELECT THE CORRECT COMBINATION",
+      "image": "./images/No Left Turn Traffic Sign.png",
+      "sourceQuestionNumber": 53,
+      "sourceImagePath": "tests/k53-beta-test/images/No Left Turn Traffic Sign.png",
+      "sourceDiagramImages": []
+    },
+    {
+      "number": 54,
+      "text": "This sign shows you that …",
+      "options": {
+        "A": "The road turning to the left, ends ahead.",
+        "B": "There is a T-junction to the left.",
+        "C": "You are not allowed to turn left there."
+      },
+      "image": "./images/Green Dead-End Road Sign.png",
+      "sourceQuestionNumber": 54,
+      "sourceImagePath": "tests/k53-beta-test/images/Green Dead-End Road Sign.png",
+      "sourceDiagramImages": []
+    },
+    {
+      "number": 55,
+      "text": "Which of the road signs, means TURN RIGHT?",
+      "options": {
+        "A": "Sign A",
+        "B": "Sign B",
+        "C": "Sign C"
+      },
+      "optionImages": {
+        "A": "../assets/test-images/question-image-27.webp",
+        "B": "../assets/test-images/question-image-28.webp",
+        "C": "../assets/test-images/question-image-29.webp"
+      },
+      "sourceQuestionNumber": 55,
+      "sourceImagePath": null,
+      "sourceDiagramImages": []
+    },
+    {
+      "number": 56,
+      "text": "For what distance shall this sign apply ? …",
+      "options": {
+        "A": "150m",
+        "B": "200 m",
+        "C": "100 m"
+      },
+      "sourceQuestionNumber": 56,
+      "sourceImagePath": null,
+      "sourceDiagramImages": []
+    },
+    {
+      "number": 57,
+      "text": "Where may you legally stop with your vehicle?",
+      "options": {
+        "A": "6 m from a railway crossing reserve.",
+        "B": "5 m from a pedestrian crossing.",
+        "C": "4 m from a tunnel."
+      },
+      "sourceQuestionNumber": 57,
+      "sourceImagePath": null,
+      "sourceDiagramImages": []
+    },
+    {
+      "number": 58,
+      "text": "What types or systems of brakes are compulsory on a heavy motor vehicle?",
+      "options": {
+        "A": "Only a service brake.",
+        "B": "A service brake, parking brake and an emergency brake.",
+        "C": "Parking brake and service brake."
+      },
+      "sourceQuestionNumber": 58,
+      "sourceImagePath": null,
+      "sourceDiagramImages": []
+    },
+    {
+      "number": 59,
+      "text": "When is overtaking prohibited?",
+      "options": {
+        "A": "When driving on a multilane roadway.",
+        "B": "When driving at night.",
+        "C": "When approaching any place where visibility is poor."
+      },
+      "sourceQuestionNumber": 59,
+      "sourceImagePath": null,
+      "sourceDiagramImages": []
+    },
+    {
+      "number": 60,
+      "text": "What should a driver consider when following another vehicle?",
+      "options": {
+        "A": "The driver should follow another vehicle keeping three car lengths behind.",
+        "B": "The driver should be able to see the rear tyres of the vehicle in front.",
+        "C": "The driver should follow at a safe distance to stop the vehicle safely in an emergency or should the vehicle in front slow down or stop."
+      },
+      "sourceQuestionNumber": 60,
+      "sourceImagePath": null,
+      "sourceDiagramImages": []
+    },
+    {
+      "number": 61,
+      "text": "This sign advises drivers of heavy vehicles ….",
+      "options": {
+        "A": "To engage the lower gear to keep to a lower constant speed and to prevent brake overheating",
+        "B": "That learner drivers should not drive there as it is too dangerous.",
+        "C": "That they should be travelling at the lowest gear."
+      },
+      "image": "./images/Steep Hill Shift to Low Gear Sign.png",
+      "sourceQuestionNumber": 61,
+      "sourceImagePath": "tests/k53-beta-test/images/Steep Hill Shift to Low Gear Sign.png",
+      "sourceDiagramImages": []
+    },
+    {
+      "number": 62,
+      "text": "This sign indicates to driver that a high speed exit is …ahead?",
+      "options": {
+        "A": "300 meters.",
+        "B": "3 km.",
+        "C": "30 meters."
+      },
+      "sourceQuestionNumber": 62,
+      "sourceImagePath": null,
+      "sourceDiagramImages": []
+    },
+    {
+      "number": 63,
+      "text": "This shows you that…",
+      "options": {
+        "A": "The PDF labels this option B: The taking of photographs is not permitted.",
+        "B": "There is a photographic studio",
+        "C": "There is a camera monitoring the intersection at the traffic light"
+      },
+      "sourceQuestionNumber": 63,
+      "sourceImagePath": null,
+      "sourceDiagramImages": []
+    },
+    {
+      "number": 64,
+      "text": "When you see this sign, it means … must use that portion.",
+      "options": {
+        "A": "Only animal drawn vehicles.",
+        "B": "All two wheeled vehicles.",
+        "C": "Only horse drawn vehicles."
+      },
+      "sourceQuestionNumber": 64,
+      "sourceImagePath": null,
+      "sourceDiagramImages": []
+    },
+    {
+      "number": 65,
+      "text": "A temporary sign ….",
+      "options": {
+        "A": "Need not to be taken seriously at all times of the day.",
+        "B": "Has the same legal significance as a permanent sign.",
+        "C": "Is of less consequences to the road users than permanent sign."
+      },
+      "sourceQuestionNumber": 65,
+      "sourceImagePath": null,
+      "sourceDiagramImages": []
+    },
+    {
+      "number": 66,
+      "text": "Which one of the following statements is correct? ….",
+      "options": {
+        "A": "The driver of a vehicle may not willfully allow any fuel, oil, grease or other flammable or offensive matter to be deposited onto the roadway.",
+        "B": "The driver is not responsible for any liquids or grease which may spill onto the roadway.",
+        "C": "The driver must only ensure that fuel does not spill onto the roadway."
+      },
+      "sourceQuestionNumber": 66,
+      "sourceImagePath": null,
+      "sourceDiagramImages": []
+    },
+    {
+      "number": 67,
+      "text": "What is the requirement of a driver entering a public road?",
+      "options": {
+        "A": "The driver does not always have to slow down before entering or crossing a public road.",
+        "B": "The driver shall not enter a public road unless it can be done safely to him/herself and other traffic.",
+        "C": "The driver must always stop before entering or crossing a public road."
+      },
+      "sourceQuestionNumber": 67,
+      "sourceImagePath": null,
+      "sourceDiagramImages": []
+    },
+    {
+      "number": 68,
+      "text": "Which of the following statements is correct?",
+      "options": {
+        "A": "Oil may not drip onto the exhaust silencer.",
+        "B": "There are no restrictions regarding exhaust silencers.",
+        "C": "Providing that oil, other flammable liquid or material is not excessive, it may drip onto the exhaust silencers."
+      },
+      "sourceQuestionNumber": 68,
+      "sourceImagePath": null,
+      "sourceDiagramImages": []
+    },
+    {
+      "number": 69,
+      "text": "This road marking indicates .",
+      "options": {
+        "A": "An edge line.",
+        "B": "No stopping.",
+        "C": "No overtaking."
+      },
+      "image": "./images/Minimalist Road Markings Diagram.png",
+      "sourceQuestionNumber": 69,
+      "sourceImagePath": "tests/k53-beta-test/images/Minimalist Road Markings Diagram.png",
+      "sourceDiagramImages": []
+    },
+    {
+      "number": 70,
+      "text": "This sign shows drivers of vehicles that…",
+      "options": {
+        "A": "The width of a bridge is 2.1m",
+        "B": "Access is restricted to vehicles less than 2.1m.",
+        "C": "They should not procced if the width of their vehicles exceeds 2.1m or more."
+      },
+      "sourceQuestionNumber": 70,
+      "sourceImagePath": null,
+      "sourceDiagramImages": []
+    },
+    {
+      "number": 71,
+      "text": "When seeing this sign the driver is informed that…",
+      "options": {
+        "A": "There are no cellphone reception for 500 meters.",
+        "B": "There is an emergency phone 500 meters ahead in the road.",
+        "C": "There is a public pay phone ahead."
+      },
+      "image": "./images/SOS Telephone Sign — 500 m.png",
+      "sourceQuestionNumber": 71,
+      "sourceImagePath": "tests/k53-beta-test/images/SOS Telephone Sign — 500 m.png",
+      "sourceDiagramImages": []
+    },
+    {
+      "number": 72,
+      "text": "This sign indicates to the driver that…",
+      "options": {
+        "A": "Buses get priority on that road.",
+        "B": "He/she is approaching a taxi rank.",
+        "C": "Only buses, mid-buses and minibuses may use that road."
+      },
+      "image": "./images/Blue Circular Public Transport Sign.png",
+      "sourceQuestionNumber": 72,
+      "sourceImagePath": "tests/k53-beta-test/images/Blue Circular Public Transport Sign.png",
+      "sourceDiagramImages": []
+    },
+    {
+      "number": 73,
+      "text": "You may not…",
+      "options": {
+        "A": "Only (i) and (ii) are not allowed.",
+        "B": "Only (ii) is not allowed.",
+        "C": "None of the above are allowed"
+      },
+      "statements": [
+        "Run the engine of your vehicle unattended.",
+        "Use your vehicle without a cap on the fuel tank.",
+        "Spin the wheels of your vehicle when pulling off."
+      ],
+      "instruction": "SELECT THE CORRECT COMBINATION",
+      "sourceQuestionNumber": 73,
+      "sourceImagePath": null,
+      "sourceDiagramImages": []
+    },
+    {
+      "number": 74,
+      "text": "What is the requirement for exhaust silencers?",
+      "options": {
+        "A": "Exhaust silencers must be professionally checked once a year.",
+        "B": "It must not allow the exhaust gas to be emitted to the rear of the vehicle.",
+        "C": "All exhaust gas must emit through the silencer"
+      },
+      "sourceQuestionNumber": 74,
+      "sourceImagePath": null,
+      "sourceDiagramImages": []
+    },
+    {
+      "number": 75,
+      "text": "A vehicle is considered abandoned outside an urban area when such a vehicle is…",
+      "options": {
+        "A": "Left for 24 hours in the same place.",
+        "B": "Left for 12 hours in the same place.",
+        "C": "Left for seven days in the same place."
+      },
+      "sourceQuestionNumber": 75,
+      "sourceImagePath": null,
+      "sourceDiagramImages": []
+    },
+    {
+      "number": 76,
+      "text": "Where a goods vehicle is temporarily stationary next to the roadway it is required that the driver must…",
+      "options": {
+        "A": "Display one emergency warning sign in the front and one at the back of the vehicle.",
+        "B": "Put out a fire extinguisher to warn traffic.",
+        "C": "Display at least one emergency warning sign at the back of the vehicle."
+      },
+      "sourceQuestionNumber": 76,
+      "sourceImagePath": null,
+      "sourceDiagramImages": []
+    },
+    {
+      "number": 77,
+      "text": "When seeing this sign the driver knows that he must…",
+      "options": {
+        "A": "Proceed on the right side of the road.",
+        "B": "Pass to the right of the obstacle on which the sign has been placed.",
+        "C": "Keep in the right lane only."
+      },
+      "image": "./images/Blue Circular Down-Right Arrow Sign.png",
+      "sourceQuestionNumber": 77,
+      "sourceImagePath": "tests/k53-beta-test/images/Blue Circular Down-Right Arrow Sign.png",
+      "sourceDiagramImages": []
+    },
+    {
+      "number": 78,
+      "text": "This sign indicates that…",
+      "options": {
+        "A": "Delivery vehicles may use the road between 6.00 pm and 9:00 pm only .",
+        "B": "Delivery vehicles may use the road between 6.00 am and 9:00 am only",
+        "C": "Delivery vehicles may not use the road between 6.00 am and 9:00 pm."
+      },
+      "image": "./images/Blue Truck Sign with Time Plate.png",
+      "sourceQuestionNumber": 78,
+      "sourceImagePath": "tests/k53-beta-test/images/Blue Truck Sign with Time Plate.png",
+      "sourceDiagramImages": []
+    },
+    {
+      "number": 79,
+      "text": "When the vehicle is travelling in the right hand lane, as shown in this sign, the driver must...",
+      "options": {
+        "A": "Drive slower than 60 km/h.",
+        "B": "Drive faster than or drive 60 km/h.",
+        "C": "Overtake other in the right lane that are travelling slower than 60km/h."
+      },
+      "image": "./images/Dual Lanes with 60 Speed Marker.png",
+      "sourceQuestionNumber": 79,
+      "sourceImagePath": "tests/k53-beta-test/images/Dual Lanes with 60 Speed Marker.png",
+      "sourceDiagramImages": []
+    },
+    {
+      "number": 80,
+      "text": "This sign indicates that …",
+      "options": {
+        "A": "Goods vehicles should not exceed 40 km/h",
+        "B": "Vehicles should not exceed 4o km/h.",
+        "C": "Vehicles conveying dangerous goods should drive carefully."
+      },
+      "image": "./images/Vibrant 40 Speed Limit Truck Sign.png",
+      "sourceQuestionNumber": 80,
+      "sourceImagePath": "tests/k53-beta-test/images/Vibrant 40 Speed Limit Truck Sign.png",
+      "sourceDiagramImages": []
+    },
+    {
+      "number": 81,
+      "text": "If you are driving a vehicle and you have a learner’s licence, where should the original of the learner’s licence be?",
+      "options": {
+        "A": "In the possession of your caregiver.",
+        "B": "At the driving school.",
+        "C": "With you in the vehicle."
+      },
+      "sourceQuestionNumber": 81,
+      "sourceImagePath": null,
+      "sourceDiagramImages": []
+    },
+    {
+      "number": 82,
+      "text": "When is overtaking prohibited?",
+      "options": {
+        "A": "When driving at night.",
+        "B": "When passing a school.",
+        "C": "When approaching any place where passing could cause a hazard to traffic approaching from the opposite direction."
+      },
+      "sourceQuestionNumber": 82,
+      "sourceImagePath": null,
+      "sourceDiagramImages": []
+    },
+    {
+      "number": 83,
+      "text": "You may cross or enter a public road…",
+      "options": {
+        "A": "if the road is clear of traffic for a safe distance and it can be done without obstructing traffic.",
+        "B": "only when instructed by a traffic officer.",
+        "C": "In any manner as long as you use your indicator in time."
+      },
+      "sourceQuestionNumber": 83,
+      "sourceImagePath": null,
+      "sourceDiagramImages": []
+    },
+    {
+      "number": 84,
+      "text": "When is it permissible to allow a portion of the body to protrude beyond a vehicle?",
+      "options": {
+        "A": "Only for the driver to give hand signal.",
+        "B": "Only passengers may have a portion of their body protruding.",
+        "C": "When it is hot and the driver’s window is open."
+      },
+      "sourceQuestionNumber": 84,
+      "sourceImagePath": null,
+      "sourceDiagramImages": []
+    },
+    {
+      "number": 85,
+      "text": "Drivers entering the roundabout shall…",
+      "options": {
+        "A": "Yield right-of-way to traffic approaching from the left.",
+        "B": "Option B is missing from the supplied PDF.",
+        "C": "Yield right-of-way to traffic approaching from the right."
+      },
+      "image": "./images/Clockwise Roundabout Traffic Sign.png",
+      "sourceQuestionNumber": 85,
+      "sourceImagePath": "tests/k53-beta-test/images/Clockwise Roundabout Traffic Sign.png",
+      "sourceDiagramImages": []
+    },
+    {
+      "number": 86,
+      "text": "This sign shows you that…",
+      "options": {
+        "A": "There is a two-way traffic at the following road that crosses the road you are on.",
+        "B": "There is a freeway ahead in different directions.",
+        "C": "The one-way road you are travelling on will be changing to two-way traffic ahead."
+      },
+      "image": "./images/Two-Way Traffic Warning Sign.png",
+      "sourceQuestionNumber": 86,
+      "sourceImagePath": "tests/k53-beta-test/images/Two-Way Traffic Warning Sign.png",
+      "sourceDiagramImages": []
+    },
+    {
+      "number": 87,
+      "text": "This sign indicates …",
+      "options": {
+        "A": "Mini circle.",
+        "B": "Roundabout.",
+        "C": "Traffic circle."
+      },
+      "image": "./images/Red Yield Sign with Roundabout Symbol.png",
+      "sourceQuestionNumber": 87,
+      "sourceImagePath": "tests/k53-beta-test/images/Red Yield Sign with Roundabout Symbol.png",
+      "sourceDiagramImages": []
+    },
+    {
+      "number": 88,
+      "text": "This road marking indicates….........",
+      "options": {
+        "A": "That the driver should be on the lookout for persons in wheelchairs.",
+        "B": "That no disabled persons are allowed there.",
+        "C": "An area set aside for use by disabled persons"
+      },
+      "image": "./images/Accessible Roadway Lane Marking.png",
+      "sourceQuestionNumber": 88,
+      "sourceImagePath": "tests/k53-beta-test/images/Accessible Roadway Lane Marking.png",
+      "sourceDiagramImages": []
+    },
+    {
+      "number": 89,
+      "text": "On which side of the roadway may you drive if the roadway is wide enough without endangering other traffic?",
+      "options": {
+        "A": "A driver shall drive on the left side of the roadway.",
+        "B": "A driver may drive on the right side provided there is no traffic.",
+        "C": "A driver may encroach or drive on the right-hand of the roadway if the car in front of is driving slowly."
+      },
+      "sourceQuestionNumber": 89,
+      "sourceImagePath": null,
+      "sourceDiagramImages": []
+    },
+    {
+      "number": 90,
+      "text": "What is the maximum period that a vehicle may be parked in one place on a road outside urban areas?",
+      "options": {
+        "A": "48 hours.",
+        "B": "24 hours.",
+        "C": "Seven days."
+      },
+      "sourceQuestionNumber": 90,
+      "sourceImagePath": null,
+      "sourceDiagramImages": []
+    },
+    {
+      "number": 91,
+      "text": "When is overtaking prohibited?",
+      "options": {
+        "A": "When driving at night.",
+        "B": "When passing a school.",
+        "C": "When approaching any place where passing could cause a hazard to traffic approaching from the opposite direction."
+      },
+      "sourceQuestionNumber": 91,
+      "sourceImagePath": null,
+      "sourceDiagramImages": []
+    },
+    {
+      "number": 92,
+      "text": "Where should the exhaust silencer be positioned on a motor vehicle?",
+      "options": {
+        "A": "The exhaust silencer must be positioned under the right rear of the vehicle.",
+        "B": "The exhaust silencer must always be positioned beneath the engine compartment of the vehicle.",
+        "C": "The exhaust silencer must be positioned in such a manner that flammable liquid or material cannot drip or fall on it."
+      },
+      "sourceQuestionNumber": 92,
+      "sourceImagePath": null,
+      "sourceDiagramImages": []
+    },
+    {
+      "number": 93,
+      "text": "A flashing light tells the driver to…",
+      "options": {
+        "A": "Look both left and right before proceeding .",
+        "B": "Stop",
+        "C": "Give the right of way to any incoming traffic"
+      },
+      "image": "./images/Stop, Signals, and Crossing Symbols.png",
+      "sourceQuestionNumber": 93,
+      "sourceImagePath": "tests/k53-beta-test/images/Stop, Signals, and Crossing Symbols.png",
+      "sourceDiagramImages": []
+    },
+    {
+      "number": 94,
+      "text": "The correct identification of this sign is …",
+      "options": {
+        "A": "High occupancy vehicle reservation .",
+        "B": "Minibuses with 12 or more passengers only.",
+        "C": "Minibuses with 12 passengers only."
+      },
+      "image": "./images/Blue Route 12 Road Sign.png",
+      "sourceQuestionNumber": 94,
+      "sourceImagePath": "tests/k53-beta-test/images/Blue Route 12 Road Sign.png",
+      "sourceDiagramImages": []
+    },
+    {
+      "number": 95,
+      "text": "This sign indicates…",
+      "options": {
+        "A": "Proceed to the left at the next intersection.",
+        "B": "Keep left.",
+        "C": "The road you may use to leave the freeway."
+      },
+      "image": "./images/Highway 104 Directional Sign.png",
+      "sourceQuestionNumber": 95,
+      "sourceImagePath": "tests/k53-beta-test/images/Highway 104 Directional Sign.png",
+      "sourceDiagramImages": []
+    },
+    {
+      "number": 96,
+      "text": "When the driver sees this sign, he/she must …",
+      "options": {
+        "A": "Turn left at the next road if he /she drive a delivery vehicle.",
+        "B": "Turn left if he/she drives goods vehicle.",
+        "C": "Turn left at the stop sign."
+      },
+      "diagramImages": [
+        "../assets/test-images/question-image-50.webp",
+        "../assets/test-images/question-image-51.webp"
+      ],
+      "sourceQuestionNumber": 96,
+      "sourceImagePath": null,
+      "sourceDiagramImages": [
+        "../assets/test-images/question-image-50.webp",
+        "../assets/test-images/question-image-51.webp"
+      ]
+    },
+    {
+      "number": 97,
+      "text": "When may a person or animal sit or stand on a roof or running board of a vehicle.",
+      "options": {
+        "A": "Only animals may be carried on the roof of a vehicle.",
+        "B": "Only when there is no space inside the vehicle",
+        "C": "No person or animal may occupy the roof, running board or any other place on top of a vehicle whilst it is in motion."
+      },
+      "sourceQuestionNumber": 97,
+      "sourceImagePath": null,
+      "sourceDiagramImages": []
+    },
+    {
+      "number": 98,
+      "text": "The following vehicle may not be used on a freeway…",
+      "options": {
+        "A": "An abnormal load motor vehicle",
+        "B": "An articulated motor vehicle",
+        "C": "An animal drawn vehicle"
+      },
+      "sourceQuestionNumber": 98,
+      "sourceImagePath": null,
+      "sourceDiagramImages": []
+    },
+    {
+      "number": 99,
+      "text": "When may the driver of a vehicle take intoxicating liquor or drugs?",
+      "options": {
+        "A": "Only when administered by a medical practitioner.",
+        "B": "When he/she requests liquor or drugs.",
+        "C": "Never."
+      },
+      "sourceQuestionNumber": 99,
+      "sourceImagePath": null,
+      "sourceDiagramImages": []
+    },
+    {
+      "number": 100,
+      "text": "What is the duty of a driver when other traffic is approaching from the front.",
+      "options": {
+        "A": "The driver must ensure that his/her vehicle is not steered to the right where it may endanger or obstruct oncoming traffic.",
+        "B": "Slow down and keep as far left as possible.",
+        "C": "Flash headlights to warn oncoming traffic.."
+      },
+      "sourceQuestionNumber": 100,
+      "sourceImagePath": null,
+      "sourceDiagramImages": []
+    },
+    {
+      "number": 101,
+      "text": "This sign warns the road user that…",
+      "options": {
+        "A": "Pedestrians might be present.",
+        "B": "A pedestrian crossing is approaching.",
+        "C": "Children may be present."
+      },
+      "image": "./images/Family Pedestrian Crossing Warning Sign.png",
+      "sourceQuestionNumber": 101,
+      "sourceImagePath": "tests/k53-beta-test/images/Family Pedestrian Crossing Warning Sign.png",
+      "sourceDiagramImages": []
+    },
+    {
+      "number": 102,
+      "text": "This road marking is a …",
+      "options": {
+        "A": "Pedestrian crossing when you must stop for pedestrians.",
+        "B": "Chevron that indicates a curve to the left.",
+        "C": "Painted island where you are not allowed to drive or stop"
+      },
+      "image": "./images/Curved Roadway with Yellow Chevron Markings.png",
+      "sourceQuestionNumber": 102,
+      "sourceImagePath": "tests/k53-beta-test/images/Curved Roadway with Yellow Chevron Markings.png",
+      "sourceDiagramImages": []
+    },
+    {
+      "number": 103,
+      "text": "The vehicles that are travelling in the lane in which this sign appears must …",
+      "options": {
+        "A": "Try to drive slower than 60 km/h.",
+        "B": "Not drive faster than 60 km/h.",
+        "C": "Drive 60km/h or faster."
+      },
+      "image": "./images/60 Speed Limit Sign with Downward Arrow.png",
+      "sourceQuestionNumber": 103,
+      "sourceImagePath": "tests/k53-beta-test/images/60 Speed Limit Sign with Downward Arrow.png",
+      "sourceDiagramImages": []
+    },
+    {
+      "number": 104,
+      "text": "This road marking …",
+      "options": {
+        "A": "Is only found in a parking area.",
+        "B": "Shows that overtaking is not allowed.",
+        "C": "Divides the road into two lanes."
+      },
+      "image": "./images/Flat Vector Road with Green Borders.png",
+      "sourceQuestionNumber": 104,
+      "sourceImagePath": "tests/k53-beta-test/images/Flat Vector Road with Green Borders.png",
+      "sourceDiagramImages": []
+    },
+    {
+      "number": 105,
+      "text": "When may a driver of a motor vehicle use a cell phone on a public road, whilst holding it with any part of his body and whilst such vehicle is in motion?",
+      "options": {
+        "A": "The PDF labels this option D: It is not allowed under any circumstances.",
+        "B": "When driving a sick person to the hospital to inform the doctor that a sick person is coming.",
+        "C": "In an emergency when calling the police."
+      },
+      "sourceQuestionNumber": 105,
+      "sourceImagePath": null,
+      "sourceDiagramImages": []
+    },
+    {
+      "number": 106,
+      "text": "Which statement is correct?",
+      "options": {
+        "A": "Under no circumstances may a driver overtake on the left side.",
+        "B": "A driver of a motor vehicle may overtake on the right hand side if such roadway is a public road in an urban area and the roadway is of sufficient width for two or more lanes of moving vehicles.",
+        "C": "A driver of a motor vehicle may pass or overtake on the right only before"
+      },
+      "sourceQuestionNumber": 106,
+      "sourceImagePath": null,
+      "sourceDiagramImages": []
+    },
+    {
+      "number": 107,
+      "text": "At an intersection…",
+      "options": {
+        "A": "You may stop in the intersection to off- load passengers.",
+        "B": "You can pass another vehicle waiting to turn right on its left side by going off the road.",
+        "C": "Pedestrians, who are already crossing the road when the red man signal starts showing, have the right of way."
+      },
+      "sourceQuestionNumber": 107,
+      "sourceImagePath": null,
+      "sourceDiagramImages": []
+    },
+    {
+      "number": 108,
+      "text": "When it is permissible to park in a “no stopping” area?",
+      "options": {
+        "A": "It is not permissible to park where stopping is not permitted.",
+        "B": "Parking is permissible, however, only stopping is not permissible.",
+        "C": "Only if no other parking area is available."
+      },
+      "sourceQuestionNumber": 108,
+      "sourceImagePath": null,
+      "sourceDiagramImages": []
+    },
+    {
+      "number": 109,
+      "text": "The appropriate reaction to this road marking is to…",
+      "options": {
+        "A": "Slow down and be on the lookout for pedestrians using the pedestrian crossing .",
+        "B": "Be on the lookout for pedal cycles that are crossing the ahead.",
+        "C": "Stop behind the broken line and proceed when it is safe to do so."
+      },
+      "image": "./images/Overhead Roadway Diagram with Crosswalk.png",
+      "sourceQuestionNumber": 109,
+      "sourceImagePath": "tests/k53-beta-test/images/Overhead Roadway Diagram with Crosswalk.png",
+      "sourceDiagramImages": []
+    },
+    {
+      "number": 110,
+      "text": "The flag signal being display ,is instructing the driver to…",
+      "options": {
+        "A": "Stop.",
+        "B": "Proceed to the right and stop.",
+        "C": "proceed slowly and be alert."
+      },
+      "image": "./images/Traffic Flagging Signal Diagrams.png",
+      "sourceQuestionNumber": 110,
+      "sourceImagePath": "tests/k53-beta-test/images/Traffic Flagging Signal Diagrams.png",
+      "sourceDiagramImages": []
+    },
+    {
+      "number": 111,
+      "text": "This sign indicates that the driver of a vehicle must…",
+      "options": {
+        "A": "Beware of people ahead.",
+        "B": "Slow down and stop, if directed to do so.",
+        "C": "Be on the lookout for a scholar patrol."
+      },
+      "image": "./images/Traffic Controller Warning Sign.png",
+      "sourceQuestionNumber": 111,
+      "sourceImagePath": "tests/k53-beta-test/images/Traffic Controller Warning Sign.png",
+      "sourceDiagramImages": []
+    },
+    {
+      "number": 112,
+      "text": "You come to a robot and the red light flashes, you must…",
+      "options": {
+        "A": "Stop and wait for the light to turn green before you go.",
+        "B": "Look out for a roadblock as the light shows you a police stop.",
+        "C": "Stop and go only if it is safe to do so."
+      },
+      "image": "./images/Colorful Vertical Traffic Light.png",
+      "sourceQuestionNumber": 112,
+      "sourceImagePath": "tests/k53-beta-test/images/Colorful Vertical Traffic Light.png",
+      "sourceDiagramImages": []
+    },
+    {
+      "number": 113,
+      "text": "Should a driver wish to stop and rest ,in which areas may a vehicle be stopped or parked on a freeway?",
+      "options": {
+        "A": "Any place which considers safe and would not obstruct other traffic.",
+        "B": "A driver may park on the shoulder of a freeway during the daytime.",
+        "C": "Only in an area reserved for stopping or parking and indicated by an appropriate road traffic sign."
+      },
+      "sourceQuestionNumber": 113,
+      "sourceImagePath": null,
+      "sourceDiagramImages": []
+    },
+    {
+      "number": 114,
+      "text": "What should the driver do before opening the door after having parked in a marked parking space next to the roadway?",
+      "options": {
+        "A": "Check the appropriate blind spot.",
+        "B": "Apply the parking brake",
+        "C": "Allow the passengers to get out"
+      },
+      "sourceQuestionNumber": 114,
+      "sourceImagePath": null,
+      "sourceDiagramImages": []
+    },
+    {
+      "number": 115,
+      "text": "The following vehicles are not allowed on a freeway?",
+      "options": {
+        "A": "A vehicle used for the conveyance of the school children.",
+        "B": "A tractor, except when it is used in connection with the construction or maintenance of the freeway.",
+        "C": "A vehicle driven by a learner driver."
+      },
+      "sourceQuestionNumber": 115,
+      "sourceImagePath": null,
+      "sourceDiagramImages": []
+    },
+    {
+      "number": 116,
+      "text": "If you want to change lanes, you must…",
+      "options": {
+        "A": "Switch on your indicator and change lanes.",
+        "B": "Give the necessary signal and after looking for other traffic, change lanes.",
+        "C": "Apply the brakes lightly and then change lanes."
+      },
+      "sourceQuestionNumber": 116,
+      "sourceImagePath": null,
+      "sourceDiagramImages": []
+    },
+    {
+      "number": 117,
+      "text": "The appropriate reaction to this sign would be to…",
+      "options": {
+        "A": "Keep left.",
+        "B": "Turn right at the next intersection..",
+        "C": "Be on the lookout for vehicles doing lane changes, especially from the left."
+      },
+      "image": "./images/Red-Bordered Merge Lane Sign.png",
+      "sourceQuestionNumber": 117,
+      "sourceImagePath": "tests/k53-beta-test/images/Red-Bordered Merge Lane Sign.png",
+      "sourceDiagramImages": []
+    },
+    {
+      "number": 118,
+      "text": "The correct behaviour of the driver when he/she sees the sign is to…",
+      "options": {
+        "A": "Slow down to the speed limit as indicated on the sign, and maintain that speed for the distance as indicated.",
+        "B": "Make a U-turn because the road is too dangerous to drive on .",
+        "C": "drive at a minimum of 60km/h for 8km."
+      },
+      "image": "./images/Stacked Road Sign Board.png",
+      "sourceQuestionNumber": 118,
+      "sourceImagePath": "tests/k53-beta-test/images/Stacked Road Sign Board.png",
+      "sourceDiagramImages": []
+    },
+    {
+      "number": 119,
+      "text": "This sign restricts…",
+      "options": {
+        "A": "Agricultural vehicles with a weight of 10 ton to drive there.",
+        "B": "Construction vehicles with a weight of less than 10 tons to drive there.",
+        "C": "Construction vehicles with a weight of more than 10 tons to drive there."
+      },
+      "image": "./images/10-Ton Truck Limit Sign.png",
+      "sourceQuestionNumber": 119,
+      "sourceImagePath": "tests/k53-beta-test/images/10-Ton Truck Limit Sign.png",
+      "sourceDiagramImages": []
+    },
+    {
+      "number": 120,
+      "text": "This sign shows the road user that …",
+      "options": {
+        "A": "The two lanes are merging.",
+        "B": "The road is splitting.",
+        "C": "There is an exit to the right."
+      },
+      "image": "./images/Red Merge Lane Traffic Sign.png",
+      "sourceQuestionNumber": 120,
+      "sourceImagePath": "tests/k53-beta-test/images/Red Merge Lane Traffic Sign.png",
+      "sourceDiagramImages": []
+    },
+    {
+      "number": 121,
+      "text": "Which statement is correct?",
+      "options": {
+        "A": "A driver is not allowed to drive a motor vehicle whilst under influence of alcohol.",
+        "B": "You may drive as long as you only drank beers.",
+        "C": "You may drive a vehicle if you have only drunk a bottle of wine."
+      },
+      "sourceQuestionNumber": 121,
+      "sourceImagePath": null,
+      "sourceDiagramImages": []
+    },
+    {
+      "number": 122,
+      "text": "Which one of the following statements is correct?",
+      "options": {
+        "A": "Pedal cycles may only be ridden on the shoulder of the freeway.",
+        "B": "Pedal cycles are not permitted on a freeway.",
+        "C": "Racing cycles may be ridden on a freeway during the day only."
+      },
+      "sourceQuestionNumber": 122,
+      "sourceImagePath": null,
+      "sourceDiagramImages": []
+    },
+    {
+      "number": 123,
+      "text": "The engine of a heavy motor vehicle must be so covered in such a way…",
+      "options": {
+        "A": "So as to prevent it from overheating.",
+        "B": "That the vehicle can move.",
+        "C": "That it is not a source of danger."
+      },
+      "sourceQuestionNumber": 123,
+      "sourceImagePath": null,
+      "sourceDiagramImages": []
+    },
+    {
+      "number": 124,
+      "text": "When see this this sign you know that…",
+      "options": {
+        "A": "You may drive in this lane in a car provided there are at least four occupants.",
+        "B": "You may not drive in this lane with a motor car.",
+        "C": "You have to travel 12 km to the nearest rest rooms."
+      },
+      "image": "./images/Highway Route 12R Sign.png",
+      "sourceQuestionNumber": 124,
+      "sourceImagePath": "tests/k53-beta-test/images/Highway Route 12R Sign.png",
+      "sourceDiagramImages": []
+    },
+    {
+      "number": 125,
+      "text": "This sign indicates that…",
+      "options": {
+        "A": "Pedestrians have priority and only delivery and emergency vehicles allowed.",
+        "B": "Only pedestrians are allowed in this area",
+        "C": "Children may be crossing"
+      },
+      "image": "./images/Red Diamond Hiking Sign.png",
+      "sourceQuestionNumber": 125,
+      "sourceImagePath": "tests/k53-beta-test/images/Red Diamond Hiking Sign.png",
+      "sourceDiagramImages": []
+    },
+    {
+      "number": 126,
+      "text": "This sign is identified as. …",
+      "options": {
+        "A": "Two-way traffic.",
+        "B": "Yield to oncoming traffic",
+        "C": "Left lane is dangerous"
+      },
+      "image": "./images/Give Priority to Oncoming Traffic Sign.png",
+      "sourceQuestionNumber": 126,
+      "sourceImagePath": "tests/k53-beta-test/images/Give Priority to Oncoming Traffic Sign.png",
+      "sourceDiagramImages": []
+    },
+    {
+      "number": 127,
+      "text": "This sign indicates that only …may park there…",
+      "options": {
+        "A": "Taxis",
+        "B": "minibuses.",
+        "C": "motor cars"
+      },
+      "image": "./images/Blue Parking Sign with Taxi Icon.png",
+      "sourceQuestionNumber": 127,
+      "sourceImagePath": "tests/k53-beta-test/images/Blue Parking Sign with Taxi Icon.png",
+      "sourceDiagramImages": []
+    },
+    {
+      "number": 128,
+      "text": "This sign show you that…",
+      "options": {
+        "A": "Goods vehicles have a right of way.",
+        "B": "the road is reserved for goods vehicles.",
+        "C": "You should lookout for goods vehicles."
+      },
+      "image": "./images/Box Truck Route R Sign.png",
+      "sourceQuestionNumber": 128,
+      "sourceImagePath": "tests/k53-beta-test/images/Box Truck Route R Sign.png",
+      "sourceDiagramImages": []
+    }
+  ],
+  "answerKey": {
+    "sourcePath": "tests/k53-beta-test/answer-key.json",
+    "answers": {
+      "1": "A",
+      "2": "C",
+      "3": "A",
+      "4": "A",
+      "5": "C",
+      "6": "C",
+      "7": "C",
+      "8": "B",
+      "9": "A",
+      "10": "C",
+      "11": "B",
+      "12": "B",
+      "13": "C",
+      "14": "B",
+      "15": "A",
+      "16": "C",
+      "17": "A",
+      "18": "C",
+      "19": "B",
+      "20": "A",
+      "21": "C",
+      "22": "A",
+      "23": "C",
+      "24": "B",
+      "25": "B",
+      "26": "B",
+      "27": "B",
+      "28": "C",
+      "29": "B",
+      "30": "B",
+      "31": "C",
+      "32": "C",
+      "33": "C",
+      "34": "B",
+      "35": "A",
+      "36": "B",
+      "37": "C",
+      "38": "A",
+      "39": "C",
+      "40": "B",
+      "41": "B",
+      "42": "A",
+      "43": "B",
+      "44": "C",
+      "45": "C",
+      "46": "B",
+      "47": "A",
+      "48": "B",
+      "49": "B",
+      "50": "A",
+      "51": "C",
+      "52": "A",
+      "53": "B",
+      "54": "A",
+      "55": "A",
+      "56": "C",
+      "57": "A",
+      "58": "B",
+      "59": "C",
+      "60": "C",
+      "61": "A",
+      "62": "A",
+      "63": "C",
+      "64": "A",
+      "65": "B",
+      "66": "A",
+      "67": "B",
+      "68": "A",
+      "69": "C",
+      "70": "C",
+      "71": "B",
+      "72": "C",
+      "73": "C",
+      "74": "C",
+      "75": "A",
+      "76": "C",
+      "77": "B",
+      "78": "B",
+      "79": "B",
+      "80": "A",
+      "81": "C",
+      "82": "C",
+      "83": "A",
+      "84": "A",
+      "85": "C",
+      "86": "C",
+      "87": "B",
+      "88": "C",
+      "89": "A",
+      "90": "B",
+      "91": "C",
+      "92": "C",
+      "93": "B",
+      "94": "A",
+      "95": "C",
+      "96": "A",
+      "97": "C",
+      "98": "C",
+      "99": "C",
+      "100": "A",
+      "101": "C",
+      "102": "C",
+      "103": "C",
+      "104": "C",
+      "105": "A",
+      "106": "B",
+      "107": "C",
+      "108": "A",
+      "109": "A",
+      "110": "C",
+      "111": "B",
+      "112": "C",
+      "113": "C",
+      "114": "A",
+      "115": "B",
+      "116": "B",
+      "117": "C",
+      "118": "A",
+      "119": "C",
+      "120": "A",
+      "121": "A",
+      "122": "A",
+      "123": "C",
+      "124": "B",
+      "125": "A",
+      "126": "B",
+      "127": "A",
+      "128": "B"
+    },
+    "reviewStatus": "source-provided-unverified"
+  },
+  "assetManifest": [
+    "tests/k53-beta-test/images/10-Ton Truck Limit Sign.png",
+    "tests/k53-beta-test/images/10-Ton Truck Limit Sign.webp",
+    "tests/k53-beta-test/images/60 Speed Limit Sign with Downward Arrow.png",
+    "tests/k53-beta-test/images/60 Speed Limit Sign with Downward Arrow.webp",
+    "tests/k53-beta-test/images/Accessible Roadway Lane Marking.png",
+    "tests/k53-beta-test/images/Accessible Roadway Lane Marking.webp",
+    "tests/k53-beta-test/images/Blue Circular Down-Right Arrow Sign.png",
+    "tests/k53-beta-test/images/Blue Circular Down-Right Arrow Sign.webp",
+    "tests/k53-beta-test/images/Blue Circular Public Transport Sign.png",
+    "tests/k53-beta-test/images/Blue Circular Public Transport Sign.webp",
+    "tests/k53-beta-test/images/Blue Parking Sign with 12 Marker.png",
+    "tests/k53-beta-test/images/Blue Parking Sign with 12 Marker.webp",
+    "tests/k53-beta-test/images/Blue Parking Sign with Taxi Icon.png",
+    "tests/k53-beta-test/images/Blue Parking Sign with Taxi Icon.webp",
+    "tests/k53-beta-test/images/Blue Red-Bordered Motorway Sign.png",
+    "tests/k53-beta-test/images/Blue Red-Bordered Motorway Sign.webp",
+    "tests/k53-beta-test/images/Blue Route 12 Road Sign.png",
+    "tests/k53-beta-test/images/Blue Route 12 Road Sign.webp",
+    "tests/k53-beta-test/images/Blue Truck Sign with Time Plate.png",
+    "tests/k53-beta-test/images/Blue Truck Sign with Time Plate.webp",
+    "tests/k53-beta-test/images/Bold Red X on Black.png",
+    "tests/k53-beta-test/images/Bold Red X on Black.webp",
+    "tests/k53-beta-test/images/Box Truck Route R Sign.png",
+    "tests/k53-beta-test/images/Box Truck Route R Sign.webp",
+    "tests/k53-beta-test/images/Bright Yellow Diamond Road Sign.png",
+    "tests/k53-beta-test/images/Bright Yellow Diamond Road Sign.webp",
+    "tests/k53-beta-test/images/Bus, Van and R Parking Sign.png",
+    "tests/k53-beta-test/images/Bus, Van and R Parking Sign.webp",
+    "tests/k53-beta-test/images/Checkerboard Sign with Curved Arrow.png",
+    "tests/k53-beta-test/images/Checkerboard Sign with Curved Arrow.webp",
+    "tests/k53-beta-test/images/Clockwise Roundabout Traffic Sign.png",
+    "tests/k53-beta-test/images/Clockwise Roundabout Traffic Sign.webp",
+    "tests/k53-beta-test/images/Colorful Vertical Traffic Light.png",
+    "tests/k53-beta-test/images/Colorful Vertical Traffic Light.webp",
+    "tests/k53-beta-test/images/Curved Roadway with Yellow Chevron Markings.png",
+    "tests/k53-beta-test/images/Curved Roadway with Yellow Chevron Markings.webp",
+    "tests/k53-beta-test/images/Dead-End Road Sign Illustration.png",
+    "tests/k53-beta-test/images/Dead-End Road Sign Illustration.webp",
+    "tests/k53-beta-test/images/Dual Lanes with 60 Speed Marker.png",
+    "tests/k53-beta-test/images/Dual Lanes with 60 Speed Marker.webp",
+    "tests/k53-beta-test/images/Family Pedestrian Crossing Warning Sign.png",
+    "tests/k53-beta-test/images/Family Pedestrian Crossing Warning Sign.webp",
+    "tests/k53-beta-test/images/Flat Vector Road with Green Borders.png",
+    "tests/k53-beta-test/images/Flat Vector Road with Green Borders.webp",
+    "tests/k53-beta-test/images/Four-Lane Upward Traffic Sign.png",
+    "tests/k53-beta-test/images/Four-Lane Upward Traffic Sign.webp",
+    "tests/k53-beta-test/images/Four-Way Roundabout Diagram.png",
+    "tests/k53-beta-test/images/Four-Way Roundabout Diagram.webp",
+    "tests/k53-beta-test/images/Give Priority to Oncoming Traffic Sign.png",
+    "tests/k53-beta-test/images/Give Priority to Oncoming Traffic Sign.webp",
+    "tests/k53-beta-test/images/Green Dead-End Road Sign.png",
+    "tests/k53-beta-test/images/Green Dead-End Road Sign.webp",
+    "tests/k53-beta-test/images/Harrismith Highway Direction Sign.png",
+    "tests/k53-beta-test/images/Harrismith Highway Direction Sign.webp",
+    "tests/k53-beta-test/images/Heidelberg Road Services Sign.png",
+    "tests/k53-beta-test/images/Heidelberg Road Services Sign.webp",
+    "tests/k53-beta-test/images/Highway 104 Directional Sign.png",
+    "tests/k53-beta-test/images/Highway 104 Directional Sign.webp",
+    "tests/k53-beta-test/images/Highway Route 12R Sign.png",
+    "tests/k53-beta-test/images/Highway Route 12R Sign.webp",
+    "tests/k53-beta-test/images/Loose Stones Warning Sign.png",
+    "tests/k53-beta-test/images/Loose Stones Warning Sign.webp",
+    "tests/k53-beta-test/images/Mandatory Left Turn Cargo Truck Sign.png",
+    "tests/k53-beta-test/images/Mandatory Left Turn Cargo Truck Sign.webp",
+    "tests/k53-beta-test/images/Minimalist Road Markings Diagram.png",
+    "tests/k53-beta-test/images/Minimalist Road Markings Diagram.webp",
+    "tests/k53-beta-test/images/Neon Green Downward Arrow Panel.png",
+    "tests/k53-beta-test/images/Neon Green Downward Arrow Panel.webp",
+    "tests/k53-beta-test/images/No Horn Traffic Sign.png",
+    "tests/k53-beta-test/images/No Horn Traffic Sign.webp",
+    "tests/k53-beta-test/images/No Horns Prohibition Icon.png",
+    "tests/k53-beta-test/images/No Horns Prohibition Icon.webp",
+    "tests/k53-beta-test/images/No Left Turn Traffic Sign.png",
+    "tests/k53-beta-test/images/No Left Turn Traffic Sign.webp",
+    "tests/k53-beta-test/images/No Trailer Sign.png",
+    "tests/k53-beta-test/images/No Trailer Sign.webp",
+    "tests/k53-beta-test/images/Overhead Roadway Diagram with Crosswalk.png",
+    "tests/k53-beta-test/images/Overhead Roadway Diagram with Crosswalk.webp",
+    "tests/k53-beta-test/images/Overhead Roundabout Intersection Diagram.png",
+    "tests/k53-beta-test/images/Overhead Roundabout Intersection Diagram.webp",
+    "tests/k53-beta-test/images/Red Diamond Hiking Sign.png",
+    "tests/k53-beta-test/images/Red Diamond Hiking Sign.webp",
+    "tests/k53-beta-test/images/Red Merge Lane Traffic Sign.png",
+    "tests/k53-beta-test/images/Red Merge Lane Traffic Sign.webp",
+    "tests/k53-beta-test/images/Red Triangle T-Junction Warning Sign.png",
+    "tests/k53-beta-test/images/Red Triangle T-Junction Warning Sign.webp",
+    "tests/k53-beta-test/images/Red Yield Sign with Roundabout Symbol.png",
+    "tests/k53-beta-test/images/Red Yield Sign with Roundabout Symbol.webp",
+    "tests/k53-beta-test/images/Red-Bordered Merge Lane Sign.png",
+    "tests/k53-beta-test/images/Red-Bordered Merge Lane Sign.webp",
+    "tests/k53-beta-test/images/Road Sign Turn Direction Comparison.png",
+    "tests/k53-beta-test/images/Road Sign Turn Direction Comparison.webp",
+    "tests/k53-beta-test/images/Roadwork Lane Diversion Ahead.png",
+    "tests/k53-beta-test/images/Roadwork Lane Diversion Ahead.webp",
+    "tests/k53-beta-test/images/SOS Telephone Sign — 500 m.png",
+    "tests/k53-beta-test/images/SOS Telephone Sign — 500 m.webp",
+    "tests/k53-beta-test/images/STOP 4 Sign.png",
+    "tests/k53-beta-test/images/STOP 4 Sign.webp",
+    "tests/k53-beta-test/images/Stacked Road Sign Board.png",
+    "tests/k53-beta-test/images/Stacked Road Sign Board.webp",
+    "tests/k53-beta-test/images/Steep Descent Truck Warning Sign.png",
+    "tests/k53-beta-test/images/Steep Descent Truck Warning Sign.webp",
+    "tests/k53-beta-test/images/Steep Hill Shift to Low Gear Sign.png",
+    "tests/k53-beta-test/images/Steep Hill Shift to Low Gear Sign.webp",
+    "tests/k53-beta-test/images/Stop, Signals, and Crossing Symbols.png",
+    "tests/k53-beta-test/images/Stop, Signals, and Crossing Symbols.webp",
+    "tests/k53-beta-test/images/Traffic Controller Warning Sign.png",
+    "tests/k53-beta-test/images/Traffic Controller Warning Sign.webp",
+    "tests/k53-beta-test/images/Traffic Flagging Signal Diagrams.png",
+    "tests/k53-beta-test/images/Traffic Flagging Signal Diagrams.webp",
+    "tests/k53-beta-test/images/Traffic Officer Signaling Left.png",
+    "tests/k53-beta-test/images/Traffic Officer Signaling Left.webp",
+    "tests/k53-beta-test/images/Traffic Signal with Green Right Arrow.png",
+    "tests/k53-beta-test/images/Traffic Signal with Green Right Arrow.webp",
+    "tests/k53-beta-test/images/Traffic Warning Sign with Stop Ahead.png",
+    "tests/k53-beta-test/images/Traffic Warning Sign with Stop Ahead.webp",
+    "tests/k53-beta-test/images/Two-Way Traffic Warning Sign.png",
+    "tests/k53-beta-test/images/Two-Way Traffic Warning Sign.webp",
+    "tests/k53-beta-test/images/Vibrant 40 Speed Limit Truck Sign.png",
+    "tests/k53-beta-test/images/Vibrant 40 Speed Limit Truck Sign.webp",
+    "tests/k53-beta-test/images/Warning Triangle with Stop Sign.png",
+    "tests/k53-beta-test/images/Warning Triangle with Stop Sign.webp",
+    "tests/k53-beta-test/images/Yellow Three-Lane Direction Sign with 80 Limit.png",
+    "tests/k53-beta-test/images/Yellow Three-Lane Direction Sign with 80 Limit.webp"
+  ]
+}
