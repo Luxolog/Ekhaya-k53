@@ -89,3 +89,18 @@ test("database template validation preserves approved status, category/version, 
   assert.ok(migration.includes("for update"));
   assert.ok(migration.includes("v_template.status not in ('draft','review')"));
 });
+
+
+test("test paper import supports PDF/DOCX integrity checks, review validation and direct per-question image attachment", async () => {
+  const ui = await read("src/TestPaperImport.jsx");
+  assert.ok(ui.includes("application/pdf,.pdf,.docx"));
+  assert.ok(ui.includes("selected.slice(0, 4).arrayBuffer()"));
+  assert.ok(ui.includes("mammoth.extractRawText"));
+  assert.ok(ui.includes("setExtractionWarnings"));
+  assert.ok(ui.includes("Duplicate question number detected"));
+  assert.ok(ui.includes("Upload image for this question"));
+  assert.ok(ui.includes("selectQuestionImage(q.id, e.target.files?.[0])"));
+  assert.ok(ui.includes("client.storage.from('k53-content').upload(objectPath, image"));
+  assert.ok(ui.includes("client.from('question_media').insert"));
+  assert.ok(ui.includes("p_correct_option_key: null"));
+});
