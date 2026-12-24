@@ -43,7 +43,8 @@ test('school isolation has a disposable PostgreSQL two-tenant negative acceptanc
     'school A owner can read school B test'
   ]) assert.ok(sql.includes(denial), `missing cross-tenant denial: ${denial}`);
   assert.ok(workflow.includes('scripts/k53-ci-postgres-contracts.sh'), 'CI must replay migrations and execute SQL tenant acceptance');
-  const harness = await read('scripts/k53-ci-postgres-contracts.sh');\n  assert.ok(harness.includes('k53_first_school_first_student_test_acceptance.sql'), 'CI harness must include the two-school isolation acceptance');
+  const harness = await read('scripts/k53-ci-postgres-contracts.sh');
+  assert.ok(harness.includes('k53_first_school_first_student_test_acceptance.sql'), 'CI harness must include the two-school isolation acceptance');
 });
 
 test('learner and school workspaces expose core navigation and action controls with disabled/loading safeguards', async () => {
