@@ -20,15 +20,15 @@ begin
     raise exception 'FAIL: manual read policy must require cleared rights, assignment and active same-school membership';
   end if;
   select qual into v_expr from pg_policies where schemaname='public' and tablename='study_manual_chapters' and policyname='study_chapters_assigned_read';
-  if v_expr is null or v_expr not ilike '%rights_status%' or v_expr not ilike '%study_manuals%' or v_expr not ilike '%school_study_manual_assignments%' then
-    raise exception 'FAIL: chapter read policy must be manual-rights and assignment scoped';
+  if v_expr is null or v_expr not ilike '%m.rights_status%' or v_expr not ilike '%study_manuals%' or v_expr not ilike '%school_study_manual_assignments%' then
+    raise exception 'FAIL: chapter read policy must explicitly require cleared manual rights and assignment';
   end if;
   select qual into v_expr from pg_policies where schemaname='public' and tablename='study_manual_assets' and policyname='study_assets_assigned_read';
-  if v_expr is null or v_expr not ilike '%rights_status%' or v_expr not ilike '%study_manual_chapters%' or v_expr not ilike '%school_study_manual_assignments%' then
-    raise exception 'FAIL: asset read policy must be rights and assignment scoped';
+  if v_expr is null or v_expr not ilike '%m.rights_status%' or v_expr not ilike '%study_manual_assets.rights_status%' or v_expr not ilike '%study_manual_chapters%' or v_expr not ilike '%school_study_manual_assignments%' then
+    raise exception 'FAIL: asset read policy must explicitly require cleared manual and asset rights plus assignment';
   end if;
   select with_check into v_check from pg_policies where schemaname='public' and tablename='learner_study_progress' and policyname='learner_study_progress_self_manage';
-  if v_check is null or v_check not ilike '%learner_user_id%' or v_check not ilike '%school_memberships%' or v_check not ilike '%school_study_manual_assignments%' or v_check not ilike '%study_manual_chapters%' then
+  if v_check is null or v_check not ilike '%learner_user_id%' or v_check not ilike '%school_memberships%' or v_check not ilike '%school_study_manual_assignments%' or v_check not ilike '%study_manual_chapters%' or v_check not ilike '%rights_status%' then
     raise exception 'FAIL: learner progress writes must validate learner, school, assignment and published chapter';
   end if;
   if has_table_privilege('anon','public.study_manuals','SELECT') or has_table_privilege('anon','public.study_manual_chapters','SELECT') or has_table_privilege('anon','public.learner_study_progress','SELECT') then
