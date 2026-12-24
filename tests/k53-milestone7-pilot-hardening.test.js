@@ -43,7 +43,7 @@ test('school isolation has a disposable PostgreSQL two-tenant negative acceptanc
     'school A owner can read school B test'
   ]) assert.ok(sql.includes(denial), `missing cross-tenant denial: ${denial}`);
   assert.ok(workflow.includes('scripts/k53-ci-postgres-contracts.sh'), 'CI must replay migrations and execute SQL tenant acceptance');
-  assert.ok(workflow.includes('k53_first_school_first_student_test_acceptance.sql'), 'CI must include the two-school isolation acceptance');
+  const harness = await read('scripts/k53-ci-postgres-contracts.sh');\n  assert.ok(harness.includes('k53_first_school_first_student_test_acceptance.sql'), 'CI harness must include the two-school isolation acceptance');
 });
 
 test('learner and school workspaces expose core navigation and action controls with disabled/loading safeguards', async () => {
@@ -56,7 +56,7 @@ test('learner and school workspaces expose core navigation and action controls w
   for (const control of ['Branding & school settings', 'Refresh', 'Assign learner', 'Recent learner results']) {
     assert.ok(school.includes(control), `missing school control: ${control}`);
   }
-  for (const control of ['Create practice test', 'Publish test', 'Assign published test to learner']) {
+  for (const control of ['Create school test draft', 'Publish & assign', 'Assign published test']) {
     assert.ok(builder.includes(control), `missing test builder control: ${control}`);
   }
   assert.ok(learner.includes('disabled={submitting||savingAnswer||remaining<=0||answered!==orderedQuestions.length}'), 'submit must be blocked until complete and valid');
