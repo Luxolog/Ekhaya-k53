@@ -38,3 +38,19 @@ test("document import draft RPC validates consecutive options and preserves tena
   assert.ok(migration.includes("p_correct_option_key"));
   assert.ok(migration.includes("revoke all on function"));
 });
+
+test("admin can generate and regenerate source-grounded question drafts with revised instructions", async () => {
+  const importer = await read("src/TestPaperImport.jsx");
+  const edge = await read("supabase/functions/k53-ai-import-test/index.ts");
+  assert.ok(importer.includes("const [sourceBody, setSourceBody] = useState(null)"));
+  assert.ok(importer.includes("setSourceBody(body)"));
+  assert.ok(importer.includes("async function generateQuestions()"));
+  assert.ok(importer.includes("Generate questions from source"));
+  assert.ok(importer.includes("Regenerate questions from source"));
+  assert.ok(importer.includes("regeneration_prompt: aiPrompt.trim()"));
+  assert.ok(importer.includes("Save final reviewed draft"));
+  assert.ok(importer.includes("Review/edit the output, then save the final draft"));
+  assert.ok(edge.includes("administrator's task instructions determine whether to extract faithfully or regenerate/rewrite questions"));
+  assert.ok(edge.includes("create new or revised question wording/options that are based on the source"));
+  assert.ok(edge.includes("correct_option must always be null"));
+});
