@@ -15,10 +15,11 @@ export default function TestPaperImport({ client, categories, versions, onImport
   const [message, setMessage] = useState('');
   const [sourceText, setSourceText] = useState('');
   const [extractionWarnings, setExtractionWarnings] = useState([]);
+  const [questionImages, setQuestionImages] = useState({});
   const [aiPrompt, setAiPrompt] = useState('Extract every question faithfully, preserve wording and options, flag unclear text, and do not guess correct answers.');
 
   async function extract(selected) {
-    setFile(selected || null); setRows([]); setImportBatchCode(''); setError(''); setMessage(''); setExtractionWarnings([]);
+    setFile(selected || null); setRows([]); setImportBatchCode(''); setError(''); setMessage(''); setExtractionWarnings([]); setQuestionImages({});
     if (!selected) return;
     const isPdf = selected.type === 'application/pdf' || selected.name.toLowerCase().endsWith('.pdf');
     const isDocx = selected.name.toLowerCase().endsWith('.docx');
@@ -72,6 +73,14 @@ export default function TestPaperImport({ client, categories, versions, onImport
     setRows(old => old.map(q => q.id === id ? { ...q, options: q.options.map(o => o.option_key === key ? { ...o, option_text: value } : o) } : q));
   }
 
+  function selectQuestionImage(id, selected) {
+    if (!selected) return;
+    if (!['image/jpeg','image/png','image/webp'].includes(selected.type)) { setError('Question images must be JPG, PNG or WebP.'); return; }
+    if (selected.size > 10 * 1024 * 1024) { setError('Question images must be 10 MB or smaller.'); return; }
+    setQuestionImages(old => ({ ...old, [id]: selected }));
+    setError('');
+  }
+
   async function save() {
     const selected = rows.filter(q => q.selected);
     if (!selected.length) { setError('Select at least one question.'); return; }
@@ -88,12 +97,25 @@ export default function TestPaperImport({ client, categories, versions, onImport
       if ((duplicate.data || []).length) { failures.push('Question ' + q.question_number + ': possible duplicate of ' + duplicate.data[0].question_code + '.'); continue; }
       const options = q.options.map(o => ({ option_key: o.option_key, option_text: o.option_text.trim(), is_correct: o.option_key === q.correct }));
       const sourceReference = 'Source document: ' + file.name + '; page ' + (q.source_page || 'not identified') + '; answer-key confidence: ' + (q.answer_key_confidence || 'not supplied') + '; review flags: ' + (q.review_flags || []).join(' | ');
-      const { error: createError } = await client.rpc('k53_admin_create_imported_question_draft', {
+      const { data: createdQuestion, error: createError } = await client.rpc('k53_admin_create_imported_question_draft', {
         p_content_version_id: versionId, p_category_id: categoryId, p_question_code: code,
         p_prompt: q.prompt.trim(), p_explanation: q.explanation?.trim() || null,
         p_source_reference: sourceReference, p_options: options, p_correct_option_key: q.correct || null
       });
-      if (createError) failures.push('Question ' + q.question_number + ': ' + createError.message); else saved++;
+      if (createError) { failures.push('Question ' + q.question_number + ': ' + createError.message); continue; }
+      const questionId = typeof createdQuestion === 'string' ? createdQuestion : createdQuestion?.question_id || createdQuestion?.id || createdQuestion?.[0]?.question_id || createdQuestion?.[0]?.id;
+      const image = questionImages[q.id];
+      if (image) {
+        if (!questionId) { failures.push('Question ' + q.question_number + ': saved draft but image could not be attached because RPC did not return a question ID.'); saved++; continue; }
+        const extension = image.name.split('.').pop()?.toLowerCase() || 'png';
+        const objectPath = 'questions/' + questionId + '/import-' + crypto.randomUUID() + '.' + extension;
+        const { error: uploadError } = await client.storage.from('k53-question-media').upload(objectPath, image, { contentType: image.type, upsert: false });
+        if (uploadError) { failures.push('Question ' + q.question_number + ': draft saved, but image upload failed: ' + uploadError.message); saved++; continue; }
+        const { error: mediaError } = await client.from('question_media').insert({ question_id: questionId, storage_path: objectPath, alt_text: image.name, caption: null, media_type: image.type, display_order: 0, display_width: 100, display_height: null });
+        if (mediaError) { failures.push('Question ' + q.question_number + ': draft saved, but image metadata failed to save: ' + mediaError.message); saved++; continue; }
+      }
+      saved++;
+
     }
     if (saved) await onImported?.();
     setMessage(saved + ' question(s) saved as drafts.' + (failures.length ? ' ' + failures.length + ' need attention.' : ''));
@@ -119,7 +141,7 @@ export default function TestPaperImport({ client, categories, versions, onImport
       {rows.map(q => <article className="surface" key={q.id} style={{ marginBottom: 12, padding: 16 }}>
         <div className="section-heading"><label className="correct-choice"><input type="checkbox" checked={q.selected} onChange={e => change(q.id, 'selected', e.target.checked)}/> Question {q.question_number}</label><span className={'tag ' + (q.answer_key_confidence === 'high' ? 'green' : 'amber')}>{q.answer_key_confidence} · PDF page {q.source_page || '?'}</span></div>
         <label>Question<textarea rows="3" value={q.prompt} onChange={e => change(q.id, 'prompt', e.target.value)}/></label>
-        {q.image_description && <p className="muted"><ImagePlus size={14}/> Image/diagram detected: {q.image_description}</p>}<label className="csv-file-picker"><ImagePlus size={16}/> Question image (attach after saving this draft)<input type="file" accept="image/jpeg,image/png,image/webp" disabled/><small>Save this question first, then use Question bank → Images to attach and size the image.</small></label>
+        {q.image_description && <p className="muted"><ImagePlus size={14}/> Image/diagram detected: {q.image_description}</p>}<label className="csv-file-picker"><ImagePlus size={16}/> Upload image for this question<input type="file" accept="image/jpeg,image/png,image/webp" onChange={e => selectQuestionImage(q.id, e.target.files?.[0])}/><small>JPG, PNG or WebP · max 10 MB · image is attached to the saved draft question.</small></label>{questionImages[q.id] && <p className="muted">Selected image: {questionImages[q.id].name}</p>}
         <div className="author-options">{q.options.map(o => <div className="author-option" key={o.option_key}><span className="option-key">{o.option_key}</span><input value={o.option_text} onChange={e => changeOption(q.id, o.option_key, e.target.value)}/></div>)}</div>
         <label>Explanation<textarea rows="2" value={q.explanation || ''} onChange={e => change(q.id, 'explanation', e.target.value)} placeholder="Add an explanation if the source does not provide one."/></label>
         {q.review_flags?.length > 0 && <div className="notice error"><b>Review required</b>{q.review_flags.map((flag, i) => <div key={i}>{flag}</div>)}</div>}
