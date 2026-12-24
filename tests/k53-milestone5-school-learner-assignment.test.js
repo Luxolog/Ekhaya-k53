@@ -25,7 +25,7 @@ test("assignment RPC and RLS bind published tests to same active school learner"
   const migration = await read("supabase/migrations/20261219191000_k53_school_content_individual_assignment_rls.sql");
   assert.ok(migration.includes("learner_user_id=(select auth.uid())"));
   assert.ok(migration.includes("sm.role='learner' and sm.status='active'"));
-  assert.ok(migration.includes("tt.school_id=school_id and tt.id=test_template_id and tt.status='published'"));
+  assert.ok(migration.includes("tt.id=test_template_id and tt.school_id=school_id and tt.status='published'"));
   assert.ok(migration.includes("private.can_manage_school(p_school_id)"));
   assert.ok(migration.includes("Choose an active learner from this school"));
 });
