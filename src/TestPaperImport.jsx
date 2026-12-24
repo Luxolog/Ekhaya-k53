@@ -104,14 +104,15 @@ export default function TestPaperImport({ client, categories, versions, onImport
       });
       if (createError) { failures.push('Question ' + q.question_number + ': ' + createError.message); continue; }
       const questionId = typeof createdQuestion === 'string' ? createdQuestion : createdQuestion?.question_id || createdQuestion?.id || createdQuestion?.[0]?.question_id || createdQuestion?.[0]?.id;
+      if (image && !questionId) { failures.push('Question ' + q.question_number + ': saved as draft, but RPC returned no question ID; image attachment skipped.'); saved++; continue; }
       const image = questionImages[q.id];
       if (image) {
         if (!questionId) { failures.push('Question ' + q.question_number + ': saved draft but image could not be attached because RPC did not return a question ID.'); saved++; continue; }
         const extension = image.name.split('.').pop()?.toLowerCase() || 'png';
         const objectPath = 'questions/' + questionId + '/import-' + crypto.randomUUID() + '.' + extension;
-        const { error: uploadError } = await client.storage.from('k53-question-media').upload(objectPath, image, { contentType: image.type, upsert: false });
+        const { error: uploadError } = await client.storage.from('k53-content').upload(objectPath, image, { contentType: image.type, upsert: false });
         if (uploadError) { failures.push('Question ' + q.question_number + ': draft saved, but image upload failed: ' + uploadError.message); saved++; continue; }
-        const { error: mediaError } = await client.from('question_media').insert({ question_id: questionId, storage_path: objectPath, alt_text: image.name, caption: null, media_type: image.type, display_order: 0, display_width: 100, display_height: null });
+        const { error: mediaError } = await client.from('question_media').insert({ question_id: questionId, storage_path: objectPath, alt_text: image.name, caption: null, media_type: 'image', display_order: 0, option_id: null, display_width: 100, display_height: null });
         if (mediaError) { failures.push('Question ' + q.question_number + ': draft saved, but image metadata failed to save: ' + mediaError.message); saved++; continue; }
       }
       saved++;
