@@ -4,7 +4,7 @@ import { ImagePlus, UploadCloud, X } from 'lucide-react';
 
 export default function TestPaperImport({ client, categories, versions, onImported, onClose, schoolId = null }) {
   const [file, setFile] = useState(null);
-  const [versionId, setVersionId] = useState(versions.find(v => ['draft','review'].includes(v.status))?.id || '');
+  const [versionId, setVersionId] = useState(versions.find(v => v.status === 'draft')?.id || '');
   const [categoryId, setCategoryId] = useState(categories[0]?.id || '');
   const [rows, setRows] = useState([]);
   const [title, setTitle] = useState('');
@@ -187,7 +187,7 @@ export default function TestPaperImport({ client, categories, versions, onImport
     <div className="section-heading"><div><p className="eyebrow">EKHAYA ELEVATE · TEST PAPER IMPORT</p><h2>Upload a K53 test paper</h2><p className="muted">Upload a PDF or DOCX, then use Ekhaya Elevate to generate or regenerate editable questions from the source. DOCX text is extracted in your browser first. Generated answer keys are not treated as verified.</p></div><button className="secondary" type="button" onClick={onClose}><X size={15}/> Close</button></div>
     <div className="csv-format-note"><b>Import rules</b><small>PDF or DOCX · Maximum 15 MB · up to 200 questions · imported answer keys remain blank · all questions stay drafts until independently reviewed and approved.</small></div>
     <div className="form-grid">
-      <label>Content version<select value={versionId} onChange={e => setVersionId(e.target.value)}><option value="">Choose draft version</option>{versions.filter(v => ['draft','review'].includes(v.status)).map(v => <option key={v.id} value={v.id}>{v.title}</option>)}</select></label>
+      <label>Content version<select value={versionId} onChange={e => setVersionId(e.target.value)}><option value="">Choose draft version</option>{versions.filter(v => v.status === 'draft').map(v => <option key={v.id} value={v.id}>{v.title}</option>)}</select></label>
       <label>Question category<select value={categoryId} onChange={e => setCategoryId(e.target.value)}><option value="">Choose category</option>{categories.filter(c => c.is_active).map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
     </div>
     <label>Elevate generation / regeneration instructions<textarea rows="4" value={aiPrompt} onChange={e=>setAiPrompt(e.target.value)} placeholder="Describe question format, difficulty, topics, quantity, and what to preserve or change from the source."/></label><label className="csv-file-picker"><UploadCloud size={18}/> Upload document / Test<input type="file" accept="application/pdf,.pdf,.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" onChange={e => extract(e.target.files?.[0])}/></label>
