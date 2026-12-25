@@ -19,7 +19,6 @@ Deno.serve(async (req: Request) => {
   if (!apiKey) return respond(req, 503, { error: provider === "openai" ? "OpenAI API key is missing from Edge Function secrets." : "Free-tier Gemini API is not configured yet. Add GEMINI_API_KEY to Supabase Edge Function secrets." });
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
-  if (!apiKey) return respond(req, 503, { error: "OpenAI is not configured yet. Add OPENAI_API_KEY to this Supabase project's Edge Function secrets." });
   if (!supabaseUrl || !anonKey) return respond(req, 503, { error: "Supabase function environment is incomplete." });
 
   const authHeader = req.headers.get("Authorization") || "";
@@ -78,12 +77,12 @@ Deno.serve(async (req: Request) => {
       if (!response.ok) return respond(req, 502, { error: "OpenAI could not draft this question.", detail: data?.error?.message || "Upstream request failed." });
       raw = data?.choices?.[0]?.message?.content || "";
     } else if (provider === "gemini") {
-      const model = Deno.env.get("K53_GEMINI_MODEL") || "gemini-3.5-flash-lite";
+      const model = Deno.env.get("K53_GEMINI_MODEL") || "gemini-2.5-flash";
       const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          contents: [{ role: "user", parts: [{ text: systemPrompt + "\\n\\n" + userPrompt }] }],
+          contents: [{ role: "user", parts: [{ text: systemPrompt + "\n\n" + userPrompt }] }],
           generationConfig: { temperature: 0.3, responseMimeType: "application/json" },
         }),
       });
@@ -115,6 +114,5 @@ Deno.serve(async (req: Request) => {
     });
   } catch (_error) {
     return respond(req, 502, { error: provider === "gemini" ? "Unable to reach Gemini. Please try again." : "Unable to reach OpenAI. Please try again." });
-  }
   }
 });
