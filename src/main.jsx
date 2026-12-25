@@ -284,7 +284,7 @@ function App() {
      if(!active)return;
      const statsError=schools.error||profiles.error||questions.error||versions.error;
      if(statsError)setError('Platform overview counts failed: '+[schools.error,profiles.error,questions.error,versions.error].filter(Boolean).map(e=>`${e.code||'API'}: ${e.message}${e.details?' · '+e.details:''}${e.hint?' · Hint: '+e.hint:''}`).join(' || '));
-     setStats({schools:schools.count||0,learners:profiles.count||0,questions:questions.count||0,versions:versions.count||0});
+     setStats({schools:schools.error?'—':schools.count??0,learners:profiles.error?'—':profiles.count??0,questions:questions.error?'—':questions.count??0,versions:versions.error?'—':versions.count??0});
      setWorkspaceResolved(true);
    })().catch(e=>{if(active){setError(e.message||'Unable to resolve workspace access.');setWorkspaceResolved(true);}});
    return ()=>{active=false};
