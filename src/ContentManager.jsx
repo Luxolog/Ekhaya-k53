@@ -13,7 +13,7 @@ export default function ContentManager({client}) {
  const [categoryCode,setCategoryCode]=useState(''),[categoryName,setCategoryName]=useState('');
  const [versionId,setVersionId]=useState(''),[categoryId,setCategoryId]=useState('');
  const [questionCode,setQuestionCode]=useState(''),[prompt,setPrompt]=useState(''),[explanation,setExplanation]=useState('');
- const [hasImage,setHasImage]=useState(false);
+ const [hasImage,setHasImage]=useState(false),[inlineImage,setInlineImage]=useState(null),[inlineImagePreview,setInlineImagePreview]=useState('');
  const [options,setOptions]=useState(blankOptions),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');
  const [aiTopic,setAiTopic]=useState(''),[aiInstruction,setAiInstruction]=useState(''),[aiBusy,setAiBusy]=useState(false),[aiNote,setAiNote]=useState('');
  const [batchCount,setBatchCount]=useState(5),[batchDrafts,setBatchDrafts]=useState([]),[batchProgress,setBatchProgress]=useState('');
@@ -184,6 +184,25 @@ export default function ContentManager({client}) {
    return data||[];
   }finally{setDuplicateBusy(false)}
  }
+ async function chooseInlineQuestionImage(file){
+  if(!file){setInlineImage(null);setInlineImagePreview('');return}
+  if(!IMAGE_TYPES.includes(file.type)||file.size>MAX_IMAGE_BYTES){setError('Question image must be JPG, PNG or WebP, up to 10 MB.');return}
+  const sig=new Uint8Array(await file.slice(0,12).arrayBuffer());
+  const valid=file.type==='image/jpeg'?sig[0]===255&&sig[1]===216&&sig[2]===255:file.type==='image/png'?sig[0]===137&&sig[1]===80&&sig[2]===78&&sig[3]===71:sig[0]===82&&sig[1]===73&&sig[2]===70&&sig[3]===70&&sig[8]===87&&sig[9]===69&&sig[10]===66&&sig[11]===80;
+  if(!valid){setError('Image file signature does not match its type.');return}
+  setInlineImage(file);setHasImage(true);setInlineImagePreview(await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result||''));reader.onerror=()=>reject(new Error('Image preview failed'));reader.readAsDataURL(file)}));setError('');
+ }
+ async function saveInlineQuestionImage(questionId){
+  if(!inlineImage||!questionId)return;
+  const ext=inlineImage.type==='image/jpeg'?'jpg':inlineImage.type==='image/png'?'png':'webp';
+  const path='questions/'+questionId+'/author-'+crypto.randomUUID()+'.'+ext;
+  const {error:up}=await client.storage.from('k53-content').upload(path,inlineImage,{contentType:inlineImage.type,upsert:false});
+  if(up)throw new Error('Question saved but image upload failed: '+up.message);
+  const {error:meta}=await client.from('question_media').insert({question_id:questionId,storage_path:path,alt_text:inlineImage.name,caption:imageCaption.trim()||null,media_type:'image',display_order:0,option_id:null,display_width:100,display_height:null});
+  if(meta)throw new Error('Question saved but image attachment record failed: '+meta.message);
+  const {data:check,error:verify}=await client.from('question_media').select('id,storage_path').eq('question_id',questionId).eq('storage_path',path).maybeSingle();
+  if(verify||!check)throw new Error('Question saved but image attachment verification failed.');
+ }
  async function addQuestion(e){
   e.preventDefault();setBusy(true);setError('');setNotice('');
   try{
@@ -205,7 +224,7 @@ export default function ContentManager({client}) {
    if(error)throw new Error('Question save failed: '+error.message);
    if(!createdQuestionId)throw new Error('The database did not return a saved question ID. Please refresh and check the draft list.');
    setNotice(needsImage?'Question saved as draft. Opening image attachment now.':'Question saved as draft.');
-   setQuestionCode('');setPrompt('');setExplanation('');setOptions(blankOptions());setHasImage(false);setAiTopic('');setAiInstruction('');setAiNote('');setShowQuestion(false);
+   if(inlineImage)await saveInlineQuestionImage(createdQuestionId);setQuestionCode('');setPrompt('');setExplanation('');setOptions(blankOptions());setHasImage(false);setInlineImage(null);setInlineImagePreview('');setAiTopic('');setAiInstruction('');setAiNote('');setShowQuestion(false);
    // Open media panel before refreshing the list, so a slow/failing list refresh
    // cannot prevent the newly saved question from receiving its requested image.
    if(needsImage)await openMedia({id:createdQuestionId,question_code:questionCodeToSave,prompt:promptToSave,question_media:[]});
@@ -351,7 +370,7 @@ export default function ContentManager({client}) {
    <section className="ai-draft-panel"><div className="ai-panel-title"><span className="ai-icon"><Sparkles size={17}/></span><div><b>Draft with Google Gemini</b><small>Use your uploaded K53 source document to generate a test draft. Verify every answer before approval.</small></div></div><label>Topic<input value={aiTopic} onChange={e=>setAiTopic(e.target.value)} placeholder="e.g. Rules of the Road — generate Test 1 from uploaded source"/></label><label>Extra instructions<textarea rows="2" value={aiInstruction} onChange={e=>setAiInstruction(e.target.value)} placeholder="Generate Test 1 using only the uploaded PDF/Word source. Keep source meaning, show the correct answer for owner review in red, and flag anything uncertain."/></label><div className="button-row"><button type="button" className="secondary" disabled={aiBusy||!categoryId} onClick={generateWithAI}>{aiBusy?'Generating…':<><Sparkles size={15}/> Generate one draft</>}</button><label className="batch-count-label">Batch size<input type="number" min="1" max="100" value={batchCount} onChange={e=>setBatchCount(e.target.value)}/></label><button type="button" className="primary" disabled={aiBusy||!categoryId} onClick={generateBatch}>{aiBusy?(batchProgress||'Generating…'):<><Sparkles size={15}/> Generate batch</>}</button></div>{batchDrafts.length>0&&<div className="batch-draft-list"><div className="options-heading"><b>Generated draft queue</b><small>{batchDrafts.length} waiting for review · generation makes one API request per question; free-tier limits may pause large batches. Each question must be reviewed and saved.</small></div>{batchDrafts.map((d,i)=><div className="batch-draft-item" key={d.batchId}><div><b>Draft {i+1}</b><p>{d.prompt}</p></div><button type="button" className="mini-approve" onClick={()=>loadBatchDraft(d)}>Load into editor</button></div>)}</div>}{aiNote&&<p className="ai-review-note"><ShieldCheck size={14}/>{aiNote}</p>}</section>
    <div className="form-grid">{!editingQuestion&&<><label>Content version<select required value={versionId} onChange={e=>setVersionId(e.target.value)}><option value="">Choose a draft version</option>{versions.filter(v=>['draft','review'].includes(v.status)).map(v=><option key={v.id} value={v.id}>{v.title} · {v.version_code}</option>)}</select></label><label>Category<select required value={categoryId} onChange={e=>setCategoryId(e.target.value)}><option value="">Choose category</option>{categories.filter(c=>c.is_active).map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label></>}<label>Question reference<input required value={questionCode} onChange={e=>setQuestionCode(e.target.value)} placeholder="RS-001"/></label><label className="span-two">Question text<textarea required rows="3" value={prompt} onChange={e=>setPrompt(e.target.value)} placeholder="Enter the question exactly as it should appear to learners."/></label><label className="span-two">Explanation<textarea rows="2" value={explanation} onChange={e=>setExplanation(e.target.value)} placeholder="Explain why the correct answer is correct."/></label></div>
    <div className="form-grid"><label className="correct-choice"><input type="checkbox" checked={hasImage} onChange={e=>setHasImage(e.target.checked)}/> This question has an image</label></div>
-   {hasImage&&<div className="notice">{editingQuestion?'This question is marked as image-based. Add or manage its illustration here.':'Image required for this question. Save the question first; the image attachment panel will open immediately so you can choose the picture from your computer.'}{editingQuestion&&<button type="button" className="mini-approve" onClick={()=>openMedia(editingQuestion)}><ImagePlus size={14}/> Add / manage image</button>}</div>}
+   {<div className="inline-question-image"><label className="csv-file-picker"><ImagePlus size={16}/> Add road sign / vehicle control / diagram<input type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>chooseInlineQuestionImage(e.target.files?.[0])}/><small>Optional · JPG, PNG or WebP · up to 10 MB · attached when you save this question</small></label>{inlineImagePreview&&<div><img src={inlineImagePreview} alt="Selected question diagram preview" style={{maxWidth:'100%',maxHeight:300,objectFit:'contain',display:'block',margin:'12px 0'}}/><p>{inlineImage?.name}</p><button type="button" className="secondary" onClick={()=>chooseInlineQuestionImage(null)}>Remove selected image</button></div>}{editingQuestion&&<button type="button" className="secondary" onClick={()=>openMedia(editingQuestion)}><ImagePlus size={14}/> Manage existing images</button>}</div>}
    <div className="options-heading"><b>Answer options</b><small>Enter each answer and tick the checkbox beside the one correct answer. Only one can be selected.</small></div>
    <div className="author-options">{options.map((o,i)=><div className="author-option" key={o.option_key}><span className="option-key">{o.option_key}</span><input required value={o.option_text} onChange={e=>updateOption(i,'option_text',e.target.value)} placeholder={'Option '+o.option_key}/><label className="correct-choice"><input type="checkbox" checked={o.is_correct} onChange={()=>setOptions(old=>old.map((v,index)=>({...v,is_correct:index===i})))}/> Correct</label><button type="button" className="mini-reject" disabled={options.length<=2} onClick={()=>removeOption(i)}><Trash2 size={13}/> Remove</button></div>)}</div>
    <div className="button-row"><button type="button" className="secondary" disabled={options.length>=6} onClick={addOption}><Plus size={14}/> Add option</button>{!options.some(o=>o.is_correct)&&<small className="muted">Select the verified correct answer before saving.</small>}</div>
