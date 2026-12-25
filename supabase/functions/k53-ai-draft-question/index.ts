@@ -62,21 +62,37 @@ Deno.serve(async (req: Request) => {
   ].filter(Boolean).join("\n");
 
   try {
-    const response = await fetch("https://api.openai.com/v1/chat/completions", {
-      method: "POST",
-      headers: { "Authorization": `Bearer ${apiKey}`, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        model: "gpt-4.1-mini",
-        temperature: 0.3,
-        response_format: { type: "json_object" },
-        messages: [{ role: "system", content: systemPrompt }, { role: "user", content: userPrompt }],
-      }),
-    });
-    const data = await response.json();
-    if (!response.ok) {
-      return respond(req, 502, { error: "OpenAI could not draft this question.", detail: data?.error?.message || "Upstream request failed." });
+    let raw = "";
+    if (provider === "openai") {
+      const response = await fetch("https://api.openai.com/v1/chat/completions", {
+        method: "POST",
+        headers: { "Authorization": `Bearer ${apiKey}`, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          model: Deno.env.get("K53_OPENAI_MODEL") || "gpt-4.1-mini",
+          temperature: 0.3,
+          response_format: { type: "json_object" },
+          messages: [{ role: "system", content: systemPrompt }, { role: "user", content: userPrompt }],
+        }),
+      });
+      const data = await response.json();
+      if (!response.ok) return respond(req, 502, { error: "OpenAI could not draft this question.", detail: data?.error?.message || "Upstream request failed." });
+      raw = data?.choices?.[0]?.message?.content || "";
+    } else if (provider === "gemini") {
+      const model = Deno.env.get("K53_GEMINI_MODEL") || "gemini-3.5-flash-lite";
+      const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [{ role: "user", parts: [{ text: systemPrompt + "\\n\\n" + userPrompt }] }],
+          generationConfig: { temperature: 0.3, responseMimeType: "application/json" },
+        }),
+      });
+      const data = await response.json();
+      if (!response.ok) return respond(req, 502, { error: "Gemini could not draft this question.", detail: data?.error?.message || "Upstream request failed." });
+      raw = data?.candidates?.[0]?.content?.parts?.map((p: { text?: string }) => p.text || "").join("") || "";
+    } else {
+      return respond(req, 400, { error: "Unsupported K53 AI provider. Set K53_AI_PROVIDER to gemini or openai." });
     }
-    const raw = data?.choices?.[0]?.message?.content;
     const draft = JSON.parse(raw || "{}");
     const options = Array.isArray(draft.options) ? draft.options : [];
     const correctCount = options.filter((o: { is_correct?: boolean }) => o.is_correct === true).length;
@@ -98,6 +114,7 @@ Deno.serve(async (req: Request) => {
       },
     });
   } catch (_error) {
-    return respond(req, 502, { error: "Unable to reach OpenAI. Please try again." });
+    return respond(req, 502, { error: provider === "gemini" ? "Unable to reach Gemini. Please try again." : "Unable to reach OpenAI. Please try again." });
+  }
   }
 });
