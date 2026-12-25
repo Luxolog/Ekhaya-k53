@@ -294,26 +294,32 @@ export default function ContentManager({client}) {
  async function uploadImage(e){
   e.preventDefault();if(!mediaQuestion)return;
   const files=imageFiles.length?imageFiles:(imageFile?[imageFile]:[]);
-  if(!files.length)return;
+  if(!files.length){setError('Choose an image file first.');return}
   for(const file of files){
    if(!IMAGE_TYPES.includes(file.type)){setError(file.name+': use JPG, PNG or WebP.');return}
    if(file.size>MAX_IMAGE_BYTES){setError(file.name+': image must be 10 MB or smaller.');return}
   }
-  setMediaBusy(true);setError('');const added=[];
+  setMediaBusy(true);setError('');setNotice('');const added=[];let failedFile='';
   let nextOrder=media.length?Math.max(...media.map(m=>m.display_order||0))+1:1;
-  for(const file of files){
-   const ext=file.type==='image/jpeg'?'jpg':file.type==='image/png'?'png':'webp';
-   const path='questions/'+mediaQuestion.id+'/'+crypto.randomUUID()+'.'+ext;
-   const uploaded=await client.storage.from('k53-content').upload(path,file,{contentType:file.type,upsert:false});
-   if(uploaded.error){setError(file.name+': '+uploaded.error.message);break}
-   const fallbackAlt=file.name.replace(/\\.[^.]+$/,'').replace(/[_-]+/g,' ').trim();
-   const inserted=await client.from('question_media').insert({question_id:mediaQuestion.id,storage_path:path,alt_text:imageAlt.trim()||fallbackAlt||'Question illustration',caption:imageCaption.trim()||null,media_type:'image',display_order:nextOrder++,option_id:mediaOptionId||null,display_width:Number(imageWidth)||100,display_height:imageHeight?Number(imageHeight):null}).select('id,storage_path,alt_text,caption,media_type,display_order,option_id,display_width,display_height').single();
-   if(inserted.error){await client.storage.from('k53-content').remove([path]);setError(file.name+': '+inserted.error.message);break}
-   const {data:signed}=await client.storage.from('k53-content').createSignedUrl(path,3600);
-   added.push({...inserted.data,previewUrl:signed?.signedUrl||null});
-  }
-  if(added.length){setMedia(old=>[...old,...added]);setNotice(added.length+' image(s) uploaded and attached.');await load()}
-  setImageFile(null);setImageFiles([]);setImageAlt('');setImageWidth(100);setImageHeight('');e.target.reset?.();setMediaBusy(false);
+  try{
+   for(const file of files){
+    failedFile=file.name;
+    const ext=file.type==='image/jpeg'?'jpg':file.type==='image/png'?'png':'webp';
+    const path='questions/'+mediaQuestion.id+'/'+crypto.randomUUID()+'.'+ext;
+    const uploaded=await client.storage.from('k53-content').upload(path,file,{contentType:file.type,upsert:false});
+    if(uploaded.error)throw new Error(uploaded.error.message);
+    const fallbackAlt=file.name.replace(/\\.[^.]+$/,'').replace(/[_-]+/g,' ').trim();
+    const inserted=await client.from('question_media').insert({question_id:mediaQuestion.id,storage_path:path,alt_text:imageAlt.trim()||fallbackAlt||'Question illustration',caption:imageCaption.trim()||null,media_type:'image',display_order:nextOrder++,option_id:mediaOptionId||null,display_width:Number(imageWidth)||100,display_height:imageHeight?Number(imageHeight):null}).select('id,storage_path,alt_text,caption,media_type,display_order,option_id,display_width,display_height').single();
+    if(inserted.error){const cleanup=await client.storage.from('k53-content').remove([path]);throw new Error(inserted.error.message+(cleanup.error?' (Uploaded file cleanup also failed: '+cleanup.error.message+')':''));}
+    const {data:signed,error:signedError}=await client.storage.from('k53-content').createSignedUrl(path,3600);
+    if(signedError)throw new Error('Image was attached but preview link failed: '+signedError.message);
+    added.push({...inserted.data,previewUrl:signed?.signedUrl||null});
+   }
+   if(added.length){setMedia(old=>[...old,...added]);setNotice(added.length+' image(s) uploaded and attached.');}
+   setImageFile(null);setImageFiles([]);setImageAlt('');setImageWidth(100);setImageHeight('');e.target.reset?.();
+   try{await load()}catch(refreshError){setError('Image attached, but question list refresh failed: '+(refreshError?.message||'unknown error')+'. Reopen the question to verify it.');}
+  }catch(err){setError(failedFile+': image attachment failed — '+(err?.message||'unknown error'));}
+  finally{setMediaBusy(false)}
  }
  async function deleteMedia(item){
   if(!confirm('Remove this image from the question?'))return;
