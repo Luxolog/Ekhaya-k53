@@ -29,7 +29,8 @@ export default function ContentManager({client}) {
  function downloadQuestionsCsv(rows){
   const esc=value=>'"'+String(value??'').replace(/"/g,'""')+'"';
   const headers=['question_code','prompt','category','status','option_a','option_b','option_c','option_d','option_e','option_f'];
-  const csv=[headers.join(','),...rows.map(q=>{const opts=(q.question_options||[]).slice().sort((a,b)=>a.option_key.localeCompare(b.option_key));return [q.question_code,q.prompt,q.content_categories?.name,q.status,...['A','B','C','D','E','F'].map(k=>opts.find(o=>o.option_key===k)?.option_text||'')].map(esc).join(',')})].join('\\r\\n');
+  const csv=[headers.join(','),...rows.map(q=>{const opts=(q.question_options||[]).slice().sort((a,b)=>a.option_key.localeCompare(b.option_key));return [q.question_code,q.prompt,q.content_categories?.name,q.status,...['A','B','C','D','E','F'].map(k=>opts.find(o=>o.option_key===k)?.option_text||'')].map(esc).join(',')})].join('
+');
   const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='ekhaya-k53-question-bank.csv';a.click();URL.revokeObjectURL(url);
  }
  async function load(){
@@ -61,12 +62,14 @@ export default function ContentManager({client}) {
    if(ch==='"'&&quoted&&next==='"'){field+='"';i++}
    else if(ch==='"'){quoted=!quoted}
    else if(ch===','&&!quoted){row.push(field);field=''}
-   else if((ch==='\\n'||ch==='\\r')&&!quoted){if(ch==='\\r'&&next==='\\n')i++;row.push(field);if(row.some(v=>v.trim()))rows.push(row);row=[];field=''}
+   else if((ch==='
+'||ch==='')&&!quoted){if(ch===''&&next==='
+')i++;row.push(field);if(row.some(v=>v.trim()))rows.push(row);row=[];field=''}
    else field+=ch;
   }
   row.push(field);if(row.some(v=>v.trim()))rows.push(row);
   if(!rows.length)return [];
-  const headers=rows.shift().map(h=>h.trim().toLowerCase().replace(/^\\uFEFF/,''));
+  const headers=rows.shift().map(h=>h.trim().toLowerCase().replace(/^﻿/,''));
   return rows.map((cells,index)=>{const obj={};headers.forEach((h,i)=>obj[h]=(cells[i]||'').trim());return {...obj,_row:index+2}});
  }
  function validateImportRows(rows){
