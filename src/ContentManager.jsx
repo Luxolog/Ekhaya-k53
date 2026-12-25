@@ -235,7 +235,7 @@ export default function ContentManager({client}) {
  async function startEditQuestion(q){
   const rows=(q.question_options||[]).slice().sort((a,b)=>a.option_key.localeCompare(b.option_key));
   if(rows.length<2||rows.length>6){setError('This question does not have 2–6 editable options.');return}
-  setEditingQuestion(q);setShowQuestion(true);setQuestionCode(q.question_code||'');setPrompt(q.prompt||'');setExplanation(q.explanation||'');setHasImage((q.question_media||[]).length>0);
+  setEditingQuestion(q);setInlineImage(null);setInlineImagePreview('');setShowQuestion(true);setQuestionCode(q.question_code||'');setPrompt(q.prompt||'');setExplanation(q.explanation||'');setHasImage((q.question_media||[]).length>0);
   setOptions(rows.map(o=>({option_key:o.option_key,option_text:o.option_text,is_correct:false})));
   const {data,error}=await client.rpc('k53_admin_get_question_answer_key',{p_question_id:q.id});
   if(error&&!error.message?.includes('No verified correct answer'))setError(error.message);
@@ -248,6 +248,7 @@ export default function ContentManager({client}) {
   const desiredOptions=options.map(o=>({...o,option_text:o.option_text.trim()}));
   const {error}=await client.rpc('k53_admin_update_question',{p_question_id:editingQuestion.id,p_question_code:questionCode.trim(),p_prompt:prompt.trim(),p_explanation:explanation.trim(),p_options:desiredOptions});
   if(error)setError(error.message);else{
+   try{if(inlineImage)await saveInlineQuestionImage(editingQuestion.id)}catch(mediaError){setError(mediaError.message||'Question updated but image attachment failed.');setBusy(false);return}
    const cleanup=await processPendingOptionMediaCleanup(client,editingQuestion.id);
    if(cleanup.failed.length){
     const pending=await client.rpc('k53_admin_list_pending_option_media_cleanup',{p_question_id:editingQuestion.id});
