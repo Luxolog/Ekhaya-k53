@@ -30,6 +30,28 @@ export default function LearnerPortal({ client, user, onSignOut, branding, membe
   const [profileSaving,setProfileSaving]=useState(false);
   const [profileMessage,setProfileMessage]=useState('');
 
+  // Record one learner-dashboard login event per authenticated session.
+  // sessionStorage prevents React remounts or tab switches from creating duplicate login rows.
+  useEffect(()=>{
+    if(!user?.id)return;
+    const sessionKey='k53-learner-login-'+user.id+'-'+(client.auth?.getSession? 'session':'auth');
+    let alreadyLogged=false;
+    try{alreadyLogged=sessionStorage.getItem(sessionKey)==='logged'}catch{}
+    if(alreadyLogged)return;
+    let active=true;
+    (async()=>{
+      const {data:authData}=await client.auth.getSession();
+      const token=authData?.session?.access_token;
+      const key='k53-learner-login-'+user.id+'-'+(token||'session');
+      try{if(sessionStorage.getItem(key)==='logged')return}catch{}
+      const {error:activityError}=await client.rpc('k53_record_learner_login',{p_school_id:branding?.school_id||null});
+      if(!active)return;
+      if(activityError)setError('Your learning dashboard opened, but login activity could not be recorded: '+activityError.message);
+      else try{sessionStorage.setItem(key,'logged')}catch{}
+    })();
+    return()=>{active=false};
+  },[user?.id,branding?.school_id,client]);
+
   async function refresh() {
     setBusy(true);setError('');
     // Existing active memberships are already authenticated and scoped by the parent
