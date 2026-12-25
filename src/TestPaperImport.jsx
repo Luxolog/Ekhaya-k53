@@ -182,7 +182,7 @@ export default function TestPaperImport({ client, categories, versions, onImport
     try { prerequisites = await ensureImportPrerequisites(); } catch (e) { setMessage(''); setError(e.message || 'Could not prepare draft import.'); return; }
     setBusy(true); setError(''); setMessage('');
     try {
-      const { data, error: invokeError } = await client.functions.invoke('k53-ai-draft-question', {
+      const { data, error: invokeError } = await client.functions.invoke('k53-ai-generate-test-staging', {
         body: {
           mode: 'document_test',
           topic: title || file?.name || 'K53 source test',
@@ -265,7 +265,7 @@ export default function TestPaperImport({ client, categories, versions, onImport
         : await client.rpc('k53_admin_create_imported_question_draft', {
             p_content_version_id: versionId, p_category_id: categoryId, p_question_code: code,
             p_prompt: q.prompt.trim(), p_explanation: q.explanation?.trim() || null,
-            p_source_reference: sourceReference, p_options: options, p_correct_option_key: null
+            p_source_reference: sourceReference, p_options: options, p_correct_option_key: q.correct_option_key || null
           });
       if (createError) { failures.push('Question ' + q.question_number + ': ' + createError.message); continue; }
       const questionId = typeof createdQuestion === 'string' ? createdQuestion : createdQuestion?.question_id || createdQuestion?.id || createdQuestion?.[0]?.question_id || createdQuestion?.[0]?.id;
