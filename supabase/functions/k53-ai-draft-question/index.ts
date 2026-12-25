@@ -1,12 +1,12 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 function allowedOrigins() {
-  return (Deno.env.get("K53_ALLOWED_ORIGINS") ?? "").split(",").map((v) => v.trim().replace(/\\/$/, "")).filter(Boolean);
+  return (Deno.env.get("K53_ALLOWED_ORIGINS") ?? "").split(",").map((v) => v.trim()).filter(Boolean);
 }
 function rejectDisallowedOrigin(req: Request): boolean {
   const origin = req.headers.get("Origin");
   if (!origin) return false;
-  const normalized = origin.replace(/\\/$/, "");
+  const normalized = origin;
   try {
     const url = new URL(normalized);
     const local = (url.hostname === "localhost" || url.hostname === "127.0.0.1") && (url.protocol === "http:" || url.protocol === "https:");
