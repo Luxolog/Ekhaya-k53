@@ -58,13 +58,47 @@ Deno.serve(async (req: Request) => {
   const allowed = (roleRows || []).some((r) => ["platform_owner", "content_admin", "support_admin"].includes(r.role));
   if (!allowed) return respond(req, 403, { error: "Only approved Ekhaya content administrators can draft questions." });
 
-  let body: { topic?: string; instruction?: string; category?: string; question_type?: string; difficulty?: string };
+  let body: { topic?: string; instruction?: string; category?: string; question_type?: string; difficulty?: string; mode?: string; source_text?: string; document_title?: string; question_count?: number };
   try { body = await req.json(); } catch { return respond(req, 400, { error: "Request body must be valid JSON." }); }
   const topic = String(body.topic || "").trim();
   const instruction = String(body.instruction || "").trim();
   const category = String(body.category || "K53 learner driver preparation").trim();
   if (!topic || topic.length > 300 || instruction.length > 1200 || category.length > 120) {
     return respond(req, 400, { error: "Provide a topic (max 300 characters) and a concise instruction (max 1,200 characters)." });
+  }
+
+  if (body.mode === "document_test") {
+    const sourceText = String(body.source_text || "").trim();
+    const count = Math.min(100, Math.max(1, Number(body.question_count) || 72));
+    if (!sourceText || sourceText.length > 90000) return respond(req, 400, { error: "A readable source document up to 90,000 characters is required." });
+    const testPrompt = `You are creating a draft K53 multiple-choice test for a South African learner-driver education platform. Use the supplied source document as the primary basis. Extract and faithfully preserve source questions where possible; where the owner asks for generation, create clear source-grounded questions. Never invent a legal rule or pretend an answer is in the source if it is not. Return JSON only: { "title": string, "questions": [ { "question_number": number, "prompt": string, "options": [ {"option_key":"A","option_text":string}, {"option_key":"B","option_text":string}, {"option_key":"C","option_text":string}, {"option_key":"D","option_text":string} ], "correct_option_key":"A|B|C|D|null", "explanation":string, "source_page":number|null, "review_note":string } ] }. Make exactly ${count} distinct questions if the source supports them; if not, return only the supported count and flag gaps. Correct answer must be source-supported; otherwise set null and explain uncertainty. `;
+    const userPrompt = `Test title/topic: ${topic || body.document_title || "K53 source test"}\nCategory: ${category}\nOwner instructions: ${instruction}\n\nSOURCE DOCUMENT TEXT:\n${sourceText}`;
+    try {
+      let raw = "";
+      if (provider === "gemini") {
+        const model = Deno.env.get("K53_GEMINI_MODEL") || "gemini-2.5-flash";
+        const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`, {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: testPrompt + "\\n\\n" + userPrompt }] }], generationConfig: { temperature: 0.2, responseMimeType: "application/json" } }),
+        });
+        const data = await response.json();
+        if (!response.ok) return respond(req, 502, { error: "Gemini could not generate this source-based test.", detail: data?.error?.message || "Upstream request failed." });
+        raw = data?.candidates?.[0]?.content?.parts?.map((p: { text?: string }) => p.text || "").join("") || "";
+      } else return respond(req, 400, { error: "Document-based test generation currently requires the configured Gemini provider." });
+      const generated = JSON.parse(raw || "{}");
+      const questions = Array.isArray(generated.questions) ? generated.questions : [];
+      if (!questions.length) return respond(req, 502, { error: "Gemini returned no test questions. Try a shorter source or smaller test." });
+      const cleaned = questions.slice(0, count).map((q: any, i: number) => {
+        const options = Array.isArray(q.options) ? q.options.slice(0, 4) : [];
+        const key = String(q.correct_option_key || "").toUpperCase();
+        return { question_number: Number(q.question_number) || i + 1, prompt: String(q.prompt || "").slice(0, 2000),
+          options: options.map((o: any, j: number) => ({ option_key: ["A","B","C","D"][j], option_text: String(o.option_text || "").slice(0, 500) })),
+          correct_option_key: ["A","B","C","D"].includes(key) ? key : "", explanation: String(q.explanation || "").slice(0, 2000),
+          source_page: Number(q.source_page) || null, answer_key_confidence: key ? "gemini_source_based_review_required" : "not_found",
+          review_flags: [String(q.review_note || "Verify this question and answer against the source before approval."), "Gemini-generated/extracted draft; owner verification required."] };
+      }).filter((q: any) => q.prompt && q.options.length >= 2 && q.options.every((o: any) => o.option_text));
+      return respond(req, 200, { document_title: String(generated.title || topic || body.document_title || "K53 source test"), questions: cleaned, requested_count: count, returned_count: cleaned.length, warning: cleaned.length < count ? "Source did not support the requested number of questions; review coverage." : "All generated answers require owner verification." });
+    } catch (_error) { return respond(req, 502, { error: "Gemini document test generation failed. Retry with a shorter source document." }); }
   }
 
   const systemPrompt = `You are an assessment-writing assistant for Ekhaya K53, a South African learner-driver education platform. Draft one original multiple-choice practice question in clear South African English. Do not claim that the question is an official exam question. Do not reproduce copyrighted manual text or claim legal certainty where road rules may need verification. If a rule or sign interpretation is uncertain, say so in the review_note. Return ONLY valid JSON with keys: prompt, explanation, difficulty, question_type, options, review_note. options must be an array of exactly four objects with option_key A/B/C/D, option_text, is_correct boolean. Exactly one is_correct must be true. Keep distractors plausible but unambiguous. The explanation must explain the correct choice and why it matters. Never invent a source citation.`;
