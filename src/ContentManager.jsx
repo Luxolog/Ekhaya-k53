@@ -56,14 +56,12 @@ export default function ContentManager({client}) {
    if(ch==='"'&&quoted&&next==='"'){field+='"';i++}
    else if(ch==='"'){quoted=!quoted}
    else if(ch===','&&!quoted){row.push(field);field=''}
-   else if((ch==='
-'||ch==='')&&!quoted){if(ch===''&&next==='
-')i++;row.push(field);if(row.some(v=>v.trim()))rows.push(row);row=[];field=''}
+   else if((ch===String.fromCharCode(10)||ch===String.fromCharCode(13))&&!quoted){if(ch===String.fromCharCode(13)&&next===String.fromCharCode(10))i++;row.push(field);if(row.some(v=>v.trim()))rows.push(row);row=[];field=''}
    else field+=ch;
   }
   row.push(field);if(row.some(v=>v.trim()))rows.push(row);
   if(!rows.length)return [];
-  const headers=rows.shift().map(h=>h.trim().toLowerCase().replace(/^﻿/,''));
+  const headers=rows.shift().map(h=>h.trim().toLowerCase().replace(/^\\uFEFF/,''));
   return rows.map((cells,index)=>{const obj={};headers.forEach((h,i)=>obj[h]=(cells[i]||'').trim());return {...obj,_row:index+2}});
  }
  function validateImportRows(rows){
