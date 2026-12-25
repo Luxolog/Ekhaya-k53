@@ -110,7 +110,8 @@ export default function TestPaperImport({ client, categories, versions, onImport
   }
 
   function parseSourceQuestions(text) {
-    const cleanText = String(text || '').replace(/\\r/g, '').replace(/\\[PAGE \\d+\\]/g, '').replace(/\\s+/g, ' ').trim();\n    const lines = cleanText.split(/(?=\\b\\d{1,3}\\s*[.)]\\s+)/).map(line => line.trim()).filter(Boolean);
+    const cleanText = String(text || '').replace(/\\r/g, '').replace(/\\[PAGE \\d+\\]/g, '').replace(/\\s+/g, ' ').trim();
+    const lines = cleanText.split(/(?=\\b\\d{1,3}\\s*[.)]\\s+)/).map(line => line.trim()).filter(Boolean);
     const questions = [];
     let current = null;
     const optionPattern = /^([A-F])\\s*[).:\\-]\\s*(.+)$/i;
