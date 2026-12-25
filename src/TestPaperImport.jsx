@@ -128,45 +128,52 @@ export default function TestPaperImport({ client, categories, versions, onImport
   }
 
   function parseSourceQuestions(text) {
-    // PDF/DOCX extractors may flatten layout into a single text stream.
-    // Parse question and option markers in-stream rather than requiring each
-    // marker to begin a separate line.
-    const cleanText = String(text || '').replace(/\\r/g, '').replace(/\\[PAGE \\d+\\]/g, ' ').replace(/\\s+/g, ' ').trim();
-    const questionStart = /(?:^|\\s)(?:Q(?:uestion)?\\s*)?(\\d{1,3})\\s*[.)]\\s+/gi;
+    // pdf.js and Mammoth flatten document layout. Normalize whitespace, then
+    // split on explicit numbered question markers and A–F option markers.
+    const cleanText = String(text || '').replace(/\r/g, '').replace(/\[PAGE \d+\]/g, ' ').replace(/\s+/g, ' ').trim();
+    const questionStart = /(?:^|\s)(?:Q(?:uestion)?\s*)?(\d{1,3})\s*[.)]\s+/gi;
     const starts = [];
     let match;
     while ((match = questionStart.exec(cleanText)) !== null) {
-      const number = match[1];
+      const number = Number(match[1]);
       const markerStart = match.index + match[0].length - match[0].trimStart().length;
       const promptStart = match.index + match[0].length;
-      // Ignore unlikely numbered fragments inside common numeric expressions.
-      if (Number(number) >= 1 && Number(number) <= 200) starts.push({ number, start: markerStart, promptStart });
+      if (number >= 1 && number <= 200) starts.push({ number, start: markerStart, promptStart });
     }
     const questions = [];
     for (let i = 0; i < starts.length; i++) {
       const current = starts[i];
       const segmentEnd = i + 1 < starts.length ? starts[i + 1].start : cleanText.length;
       const segment = cleanText.slice(current.promptStart, segmentEnd).trim();
-      const optionPattern = /(?:^|\\s)([A-F])\\s*[).:\\-]\\s+/gi;
+      const optionPattern = /(?:^|\s)([A-F])\s*[).:\-]\s+/gi;
       const optionStarts = [];
       let optionMatch;
       while ((optionMatch = optionPattern.exec(segment)) !== null) {
-        optionStarts.push({ key: optionMatch[1].toUpperCase(), start: optionMatch.index + optionMatch[0].length - optionMatch[0].trimStart().length, textStart: optionMatch.index + optionMatch[0].length });
+        optionStarts.push({
+          key: optionMatch[1].toUpperCase(),
+          start: optionMatch.index + optionMatch[0].length - optionMatch[0].trimStart().length,
+          textStart: optionMatch.index + optionMatch[0].length
+        });
       }
       if (optionStarts.length < 2) continue;
-      const prompt = segment.slice(0, optionStarts[0].start).replace(/\\s+/g, ' ').trim();
-      const options = optionStarts.map((o, oi) => ({
-        option_key: o.key,
-        option_text: segment.slice(o.textStart, oi + 1 < optionStarts.length ? optionStarts[oi + 1].start : segment.length).replace(/\\s+/g, ' ').trim().replace(/\\s+(?:SELECT|CHOOSE)\\s+THE\\s+CORRECT\\s+COMBINATION\\s*$/i, '')
-      })).filter(o => o.option_text);
-      // Keep normal A/B/C (and occasionally D-F) options; reject repeated
-      // markers and option text that is clearly another question number.
-      const unique = new Set(options.map(o => o.option_key));
-      if (prompt && options.length >= 2 && unique.size === options.length) {
-        questions.push({ question_number: current.number, prompt, options, correct_option_key: '', explanation: '', source_page: null, answer_key_confidence: 'not_found', review_flags: ['Extracted locally from source text; verify wording/options against original.', 'Answer key omitted—verify independently.'] });
+      const prompt = segment.slice(0, optionStarts[0].start).replace(/\s+/g, ' ').trim();
+      const options = optionStarts.map((option, optionIndex) => ({
+        option_key: option.key,
+        option_text: segment.slice(option.textStart, optionIndex + 1 < optionStarts.length ? optionStarts[optionIndex + 1].start : segment.length)
+          .replace(/\s+/g, ' ').trim()
+          .replace(/\s+(?:SELECT|CHOOSE)\s+THE\s+CORRECT\s+COMBINATION\s*$/i, '')
+      })).filter(option => option.option_text);
+      const uniqueKeys = new Set(options.map(option => option.option_key));
+      if (prompt && options.length >= 2 && uniqueKeys.size === options.length) {
+        questions.push({
+          question_number: String(current.number), prompt, options,
+          correct_option_key: '', explanation: '', source_page: null,
+          answer_key_confidence: 'not_found',
+          review_flags: ['Extracted from source text; compare wording/options against original.', 'No answer key found—verify independently.']
+        });
       }
     }
-    return questions.slice(0, 200).map((q, i) => ({ ...q, id: 'local-' + i, selected: true }));
+    return questions.slice(0, 200).map((question, index) => ({ ...question, id: 'local-' + index, selected: true }));
   }
 
   async function generateQuestions() {
