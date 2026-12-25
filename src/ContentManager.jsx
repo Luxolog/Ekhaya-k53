@@ -23,7 +23,8 @@ export default function ContentManager({client}) {
  const [searchText,setSearchText]=useState(''),[statusFilter,setStatusFilter]=useState('all'),[categoryFilter,setCategoryFilter]=useState('all'),[selectedQuestions,setSelectedQuestions]=useState([]),[editingQuestion,setEditingQuestion]=useState(null);
  const [importHistory,setImportHistory]=useState([]),[categoryStats,setCategoryStats]=useState([]);
  const [hasMoreQuestions,setHasMoreQuestions]=useState(false),[questionsLoadingMore,setQuestionsLoadingMore]=useState(false);
- const [previewOpen,setPreviewOpen]=useState(false),[duplicateMatches,setDuplicateMatches]=useState([]),[duplicateBusy,setDuplicateBusy]=useState(false);\n const [activeBankTab,setActiveBankTab]=useState('generate');
+ const [previewOpen,setPreviewOpen]=useState(false),[duplicateMatches,setDuplicateMatches]=useState([]),[duplicateBusy,setDuplicateBusy]=useState(false);
+ const [activeBankTab,setActiveBankTab]=useState('generate');
 
  function downloadQuestionsCsv(rows){
   const esc=value=>'"'+String(value??'').replace(/"/g,'""')+'"';
