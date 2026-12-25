@@ -85,11 +85,29 @@ export default function TestPaperImport({ client, categories, versions, onImport
       const existing = categories.find(item => item.is_active !== false);
       if (existing) nextCategoryId = existing.id;
       else {
-        const { data, error } = await client.from('content_categories').insert({
-          code: 'K53_GENERAL', name: 'K53 General', description: 'Automatically created for imported K53 test papers.'
-        }).select('id,code,name,is_active').single();
-        if (error) throw new Error('Could not create the default K53 category: ' + error.message);
-        nextCategoryId = data.id;
+        // The categories prop can be stale or filtered while the database already
+        // contains this default. Look up by unique code before attempting insert.
+        const { data: existingDefault, error: lookupError } = await client
+          .from('content_categories')
+          .select('id,code,name,is_active')
+          .eq('code', 'K53_GENERAL')
+          .maybeSingle();
+        if (lookupError) throw new Error('Could not look up the default K53 category: ' + lookupError.message);
+        if (existingDefault && existingDefault.is_active !== false) {
+          nextCategoryId = existingDefault.id;
+        } else {
+          const { data, error } = await client.from('content_categories').insert({
+            code: 'K53_GENERAL', name: 'K53 General', description: 'Automatically created for imported K53 test papers.'
+          }).select('id,code,name,is_active').single();
+          if (error) {
+            // Recover from a concurrent creation: the unique code may have been
+            // inserted between our lookup and insert.
+            const { data: racedDefault } = await client.from('content_categories')
+              .select('id,code,name,is_active').eq('code', 'K53_GENERAL').maybeSingle();
+            if (racedDefault && racedDefault.is_active !== false) nextCategoryId = racedDefault.id;
+            else throw new Error('Could not create the default K53 category: ' + error.message);
+          } else nextCategoryId = data.id;
+        }
       }
     }
     if (!nextVersionId || !versions.some(item => item.id === nextVersionId && item.status === 'draft')) {
@@ -135,7 +153,7 @@ export default function TestPaperImport({ client, categories, versions, onImport
   async function generateQuestions() {
     if (!sourceBody?.source_text) { setError('Upload a readable PDF or DOCX source first.'); return; }
     let prerequisites;
-    try { prerequisites = await ensureImportPrerequisites(); } catch (e) { setError(e.message || 'Could not prepare draft import.'); return; }
+    try { prerequisites = await ensureImportPrerequisites(); } catch (e) { setMessage(''); setError(e.message || 'Could not prepare draft import.'); return; }
     setBusy(true); setError(''); setMessage('');
     try {
       const data = { document_title: file?.name || 'Imported K53 questions', questions: parseSourceQuestions(sourceBody.source_text) };
