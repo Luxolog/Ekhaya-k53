@@ -135,3 +135,16 @@
 @media(max-width:650px){.kb-builder{padding:12px}.kb-page-head{flex-wrap:wrap}.kb-gemini-status{margin-left:0;width:100%}.kb-tabs{grid-template-columns:1fr 1fr}.kb-tabs button:first-child{grid-column:1/-1}.kb-form-grid{grid-template-columns:1fr}.kb-steps{flex-direction:column;align-items:stretch}.kb-steps>i{transform:rotate(90deg);text-align:center}.kb-side{grid-template-columns:1fr}.kb-side .kb-quick{grid-column:auto}.kb-generate{flex:1}.kb-actions{flex-wrap:wrap}}
 
 .kb-admin-reports{margin:18px 0;border:1px solid #dfe5ee;background:#fff;border-radius:13px;padding:0 16px}.kb-admin-reports>summary{cursor:pointer;list-style:none;padding:16px 2px;font-size:12px;font-weight:800;color:#58677d}.kb-admin-reports>summary::-webkit-details-marker{display:none}.kb-admin-reports>summary:before{content:'＋';display:inline-grid;place-items:center;width:23px;height:23px;margin-right:10px;border-radius:7px;background:#f0edfa;color:#6439c6}.kb-admin-reports[open]>summary:before{content:'−'}.kb-admin-reports-body{padding:0 0 14px}.kb-admin-reports-body>.surface{margin-top:12px}
+
+/* Question Bank workspace layout */
+.kb-tabs{display:flex;gap:6px;flex-wrap:wrap;background:#fff;border:1px solid #e5eaf0;border-radius:14px;padding:8px;margin:18px 0}
+.kb-tabs button{display:flex;align-items:center;gap:9px;border:0;background:transparent;color:#475569;padding:12px 16px;border-radius:10px;font-weight:600;cursor:pointer}
+.kb-tabs button.active{background:#e8f7f2;color:#087f62;box-shadow:inset 0 -2px #0b9b73}
+.kb-overview-grid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(260px,1fr);gap:18px;margin:16px 0 22px}
+.kb-overview{padding:20px}
+.kb-overview h3{margin:0 0 14px;font-size:18px}
+.kb-overview>div{display:flex;align-items:center;justify-content:space-between;padding:11px 12px;border-top:1px solid #edf1f5}
+.kb-overview>div span{color:#536174}
+.kb-overview>div b{font-size:18px;color:#17243a}
+.kb-overview p{color:#68768a;margin:9px 0}
+@media(max-width:900px){.kb-overview-grid{grid-template-columns:1fr}.kb-tabs button{padding:10px 12px}}
