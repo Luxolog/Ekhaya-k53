@@ -128,26 +128,45 @@ export default function TestPaperImport({ client, categories, versions, onImport
   }
 
   function parseSourceQuestions(text) {
-    const cleanText = String(text || '').replace(/\r/g, '').replace(/\[PAGE \d+\]/g, '').replace(/\s+/g, ' ').trim();
-    const lines = cleanText.split(/(?=\b\d{1,3}\s*[.)]\s+)/).map(line => line.trim()).filter(Boolean);
+    // PDF/DOCX extractors may flatten layout into a single text stream.
+    // Parse question and option markers in-stream rather than requiring each
+    // marker to begin a separate line.
+    const cleanText = String(text || '').replace(/\\r/g, '').replace(/\\[PAGE \\d+\\]/g, ' ').replace(/\\s+/g, ' ').trim();
+    const questionStart = /(?:^|\\s)(?:Q(?:uestion)?\\s*)?(\\d{1,3})\\s*[.)]\\s+/gi;
+    const starts = [];
+    let match;
+    while ((match = questionStart.exec(cleanText)) !== null) {
+      const number = match[1];
+      const markerStart = match.index + match[0].length - match[0].trimStart().length;
+      const promptStart = match.index + match[0].length;
+      // Ignore unlikely numbered fragments inside common numeric expressions.
+      if (Number(number) >= 1 && Number(number) <= 200) starts.push({ number, start: markerStart, promptStart });
+    }
     const questions = [];
-    let current = null;
-    const optionPattern = /^([A-F])\s*[).:\-]\s*(.+)$/i;
-    const questionPattern = /^(?:Q(?:uestion)?\s*)?(\d{1,3})\s*[.)]\s*(.+)$/i;
-    for (const line of lines) {
-      const option = line.match(optionPattern);
-      if (option && current) { current.options.push({ option_key: option[1].toUpperCase(), option_text: option[2].trim() }); continue; }
-      const match = line.match(questionPattern);
-      if (match) {
-        if (current && current.options.length >= 2) questions.push(current);
-        current = { question_number: match[1], prompt: match[2].trim(), options: [], correct_option_key: '', explanation: '', source_page: (line.match(/\[PAGE (\d+)\]/)||[])[1] || null, answer_key_confidence: 'not_found', review_flags: [] };
-      } else if (current && !option && line.length) {
-        if (current.options.length) current.options[current.options.length - 1].option_text += ' ' + line;
-        else current.prompt += ' ' + line;
+    for (let i = 0; i < starts.length; i++) {
+      const current = starts[i];
+      const segmentEnd = i + 1 < starts.length ? starts[i + 1].start : cleanText.length;
+      const segment = cleanText.slice(current.promptStart, segmentEnd).trim();
+      const optionPattern = /(?:^|\\s)([A-F])\\s*[).:\\-]\\s+/gi;
+      const optionStarts = [];
+      let optionMatch;
+      while ((optionMatch = optionPattern.exec(segment)) !== null) {
+        optionStarts.push({ key: optionMatch[1].toUpperCase(), start: optionMatch.index + optionMatch[0].length - optionMatch[0].trimStart().length, textStart: optionMatch.index + optionMatch[0].length });
+      }
+      if (optionStarts.length < 2) continue;
+      const prompt = segment.slice(0, optionStarts[0].start).replace(/\\s+/g, ' ').trim();
+      const options = optionStarts.map((o, oi) => ({
+        option_key: o.key,
+        option_text: segment.slice(o.textStart, oi + 1 < optionStarts.length ? optionStarts[oi + 1].start : segment.length).replace(/\\s+/g, ' ').trim().replace(/\\s+(?:SELECT|CHOOSE)\\s+THE\\s+CORRECT\\s+COMBINATION\\s*$/i, '')
+      })).filter(o => o.option_text);
+      // Keep normal A/B/C (and occasionally D-F) options; reject repeated
+      // markers and option text that is clearly another question number.
+      const unique = new Set(options.map(o => o.option_key));
+      if (prompt && options.length >= 2 && unique.size === options.length) {
+        questions.push({ question_number: current.number, prompt, options, correct_option_key: '', explanation: '', source_page: null, answer_key_confidence: 'not_found', review_flags: ['Extracted locally from source text; verify wording/options against original.', 'Answer key omitted—verify independently.'] });
       }
     }
-    if (current && current.options.length >= 2) questions.push(current);
-    return questions.slice(0, 200).map((q, i) => ({ ...q, id: 'local-' + i, selected: true, review_flags: q.options.length < 2 ? ['Options could not be fully extracted; review source.'] : ['Extracted locally from source text; verify wording and options against original.','Answer key omitted—verify independently.'] }));
+    return questions.slice(0, 200).map((q, i) => ({ ...q, id: 'local-' + i, selected: true }));
   }
 
   async function generateQuestions() {
