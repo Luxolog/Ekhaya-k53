@@ -53,8 +53,8 @@ export default function ContentManager({client}) {
  function parseCsv(text){
   const rows=[];let row=[],field='',quoted=false;
   for(let i=0;i<text.length;i++){const ch=text[i],next=text[i+1];
-   if(ch==='"'&&quoted&&next==='"'){field+='"';i++}
-   else if(ch==='"'){quoted=!quoted}
+   if(ch==='\"'&&quoted&&next==='\"'){field+='\"';i++}
+   else if(ch==='\"'){quoted=!quoted}
    else if(ch===','&&!quoted){row.push(field);field=''}
    else if((ch===String.fromCharCode(10)||ch===String.fromCharCode(13))&&!quoted){if(ch===String.fromCharCode(13)&&next===String.fromCharCode(10))i++;row.push(field);if(row.some(v=>v.trim()))rows.push(row);row=[];field=''}
    else field+=ch;
