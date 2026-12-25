@@ -182,24 +182,34 @@ export default function TestPaperImport({ client, categories, versions, onImport
     try { prerequisites = await ensureImportPrerequisites(); } catch (e) { setMessage(''); setError(e.message || 'Could not prepare draft import.'); return; }
     setBusy(true); setError(''); setMessage('');
     try {
-      const data = { document_title: file?.name || 'Imported K53 questions', questions: parseSourceQuestions(sourceBody.source_text) };
-      if (!data.questions.length) throw new Error('No numbered multiple-choice questions with A–F options were detected. Check the source text layout or enter questions manually. No paid API was called.');
-      setTitle(data.document_title);
-      if (!importBatchCode) setImportBatchCode('IMP-' + crypto.randomUUID().replace(/-/g, '').slice(0, 8).toUpperCase());
+      const { data, error: invokeError } = await client.functions.invoke('k53-ai-draft-question', {
+        body: {
+          mode: 'document_test',
+          topic: title || file?.name || 'K53 source test',
+          document_title: file?.name || 'K53 source test',
+          instruction: aiPrompt.trim(),
+          category: categories.find(c => c.id === prerequisites.categoryId)?.name || 'K53',
+          source_text: sourceBody.source_text,
+          question_count: 72
+        }
+      });
+      if (invokeError) throw invokeError;
+      if (!Array.isArray(data?.questions) || !data.questions.length) throw new Error(data?.error || 'Gemini did not return a question set from the source document.');
+      setTitle(data.document_title || file?.name || 'K53 source test');
+      if (!importBatchCode) setImportBatchCode('GEM-' + crypto.randomUUID().replace(/-/g, '').slice(0, 8).toUpperCase());
       const seenNumbers = new Set();
       const reviewedQuestions = data.questions.map((q, i) => {
         const number = String(q.question_number || i + 1).trim();
-        const flags = [...(q.review_flags || [])];
+        const flags = [...(q.review_flags || []), 'Verify question wording and correct answer against the uploaded source before approval.'];
         if (!String(q.prompt || '').trim()) flags.push('Question text is empty; correct it before saving.');
-        if (!Array.isArray(q.options) || q.options.length < 2) flags.push('Fewer than two answer options were generated; review the source.');
-        if (seenNumbers.has(number)) flags.push('Duplicate question number detected in the generated document.');
+        if (!Array.isArray(q.options) || q.options.length < 2) flags.push('Fewer than two answer options; review source.');
+        if (seenNumbers.has(number)) flags.push('Duplicate question number detected.');
         seenNumbers.add(number);
-        return { ...q, question_number: number, review_flags: [...new Set(flags)], id: 'generated-' + i, selected: true, correct_option_key: q.correct_option_key || q.correct_answer || '', options: q.options || [] };
+        return { ...q, question_number: number, review_flags: [...new Set(flags)], id: 'gemini-' + i, selected: true, correct_option_key: q.correct_option_key || '', options: q.options || [] };
       });
       setRows(reviewedQuestions); setQuestionImages({}); setQuestionImageDetails({}); setQuestionImagePreview({});
-      if (data.truncated || Number(data.total_question_count || data.questions.length) > data.questions.length) setExtractionWarnings(old => [...old, 'Generation reached the 200-question limit. Review the source and generate remaining content separately.']);
-      setMessage('Local extraction found ' + data.questions.length + ' question(s) from the source text. Review/edit the output, then save the final draft. Correct answers remain blank for independent verification.');
-    } catch (e) { setError(e.message || 'Question generation failed.'); }
+      setMessage('Gemini generated ' + reviewedQuestions.length + ' question(s) using the uploaded source. ' + (data.warning || 'Review and edit each question; correct answers are marked red. Save only after owner verification.'));
+    } catch (e) { setError(e.message || 'Gemini document test generation failed.'); }
     finally { setBusy(false); }
   }
 
@@ -285,7 +295,7 @@ export default function TestPaperImport({ client, categories, versions, onImport
   }
 
   return <section className="surface csv-import-panel">
-    <div className="section-heading"><div><p className="eyebrow">EKHAYA ELEVATE · TEST PAPER IMPORT</p><h2>Upload a K53 test paper</h2><p className="muted">Upload a PDF or DOCX, then extract numbered questions and answer options locally from the source, without an external API. PDF and DOCX text is extracted in your browser. Imported answer keys are not treated as verified.</p></div><button className="secondary" type="button" onClick={onClose}><X size={15}/> Close</button></div>
+    <div className="section-heading"><div><p className="eyebrow">EKHAYA ELEVATE · TEST PAPER IMPORT</p><h2>Upload a K53 test paper</h2><p className="muted">Upload a PDF or DOCX source and use the connected Google Gemini service to generate a complete source-based test. Review and edit every question and answer; nothing is approved automatically.</p></div><button className="secondary" type="button" onClick={onClose}><X size={15}/> Close</button></div>
     <div className="csv-format-note"><b>Import rules</b><small>PDF or DOCX · Maximum 15 MB · up to 200 questions · imported answer keys remain blank · all questions stay drafts until independently reviewed and approved.</small></div>
     <div className="form-grid">
       <label>Content version<select value={versionId} onChange={e => setVersionId(e.target.value)}><option value="">{versions.some(v => v.status === 'draft') ? 'Choose draft version' : 'No draft versions available — create one in Content Versions'}</option>{versions.filter(v => v.status === 'draft').map(v => <option key={v.id} value={v.id}>{v.title} · Draft</option>)}</select></label>
@@ -293,8 +303,8 @@ export default function TestPaperImport({ client, categories, versions, onImport
     </div>
     <label className="elevate-instructions-label">Import review instructions<textarea rows="5" value={aiPrompt} onChange={e=>setAiPrompt(e.target.value)} style={{width:"100%",minHeight:140,boxSizing:"border-box",resize:"vertical"}} placeholder="Optional notes for reviewing the extracted source questions. Local import preserves source wording; it does not rewrite or invent questions."/></label><label className="csv-file-picker"><UploadCloud size={18}/> Upload document / Test<input type="file" accept="application/pdf,.pdf,.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" onChange={e => extract(e.target.files?.[0])}/></label>
     {file && <p className="muted">Selected source: {file.name}. Revise the instructions and regenerate from this same source.</p>}
-    <div className="form-actions"><button className="primary" type="button" disabled={busy || !sourceBody || !aiPrompt.trim()} onClick={generateQuestions}>{busy ? 'Generating…' : rows.length ? 'Re-extract questions from source' : 'Extract questions from source'}</button></div>
-    {busy && <div className="notice">Extracting source text and detecting numbered questions locally. Keep this panel open until the operation completes.</div>}
+    <div className="form-actions"><button className="primary" type="button" disabled={busy || !sourceBody || !aiPrompt.trim()} onClick={generateQuestions}>{busy ? 'Generating…' : rows.length ? 'Regenerate Test 1 with Gemini' : 'Generate Test 1 with Gemini'}</button></div>
+    {busy && <div className="notice">Sending extracted document text to Gemini to generate source-based test questions. Keep this panel open until generation completes.</div>}
     {extractionWarnings.length > 0 && <div className="notice error"><b>DOCX extraction warnings</b>{extractionWarnings.map((warning, i) => <div key={i}>{warning}</div>)}Review the source document to ensure formatting or content was not lost.</div>}
     {error && <div className="notice error">{error}</div>}
     {message && <div className="notice success">{message}</div>}
