@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import mammoth from 'mammoth';
+import * as pdfjsLib from 'pdfjs-dist';
 import { ImagePlus, UploadCloud, X } from 'lucide-react';
 
 export default function TestPaperImport({ client, categories, versions, onImported, onClose, schoolId = null }) {
@@ -47,11 +48,18 @@ export default function TestPaperImport({ client, categories, versions, onImport
       if (isDocx && !(signature[0] === 0x50 && signature[1] === 0x4b && signature[2] === 0x03 && signature[3] === 0x04)) throw new Error('This file does not appear to be a valid DOCX package. Please save it as .docx and retry.');
       let body;
       if (isPdf) {
-        const dataUrl = await new Promise((resolve, reject) => {
-          const reader = new FileReader(); reader.onload = () => resolve(String(reader.result || ''));
-          reader.onerror = () => reject(new Error('Could not read this PDF.')); reader.readAsDataURL(selected);
-        });
-        body = { file_name: selected.name, mime_type: 'application/pdf', file_base64: String(dataUrl).split(',')[1] || '', category: categories.find(c => c.id === categoryId)?.name || 'K53', regeneration_prompt: aiPrompt.trim() };
+        const pdf = await pdfjsLib.getDocument({ data: await selected.arrayBuffer() }).promise;
+        const pages = [];
+        for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber++) {
+          const page = await pdf.getPage(pageNumber);
+          const textContent = await page.getTextContent();
+          const pageText = textContent.items.map(item => item.str || '').join(' ').replace(/\\s+/g, ' ').trim();
+          if (pageText) pages.push(`[PAGE ${pageNumber}] ${pageText}`);
+        }
+        const text = pages.join('\\n').trim();
+        if (text.length < 80) throw new Error('This PDF appears to be scanned or image-only. Local text extraction found too little text. Please use a text-based PDF or add OCR separately; no paid API is called.');
+        if (text.length > 90000) throw new Error('PDF extracted text exceeds the 90,000-character limit. Split the paper and upload it in parts.');
+        body = { file_name: selected.name, mime_type: 'text/plain', source_text: text, category: categories.find(c => c.id === categoryId)?.name || 'K53' };
       } else {
         const arrayBuffer = await selected.arrayBuffer();
         const result = await mammoth.extractRawText({ arrayBuffer });
@@ -100,32 +108,37 @@ export default function TestPaperImport({ client, categories, versions, onImport
     return { categoryId: nextCategoryId, versionId: nextVersionId };
   }
 
+  function parseSourceQuestions(text) {
+    const lines = String(text || '').replace(/\\r/g, '').split(/\\n|(?=\\[PAGE \\d+\\])/).flatMap(line => line.split(/(?=\\b\\d{1,3}\\s*[.)]\\s+)/)).map(line => line.trim()).filter(Boolean);
+    const questions = [];
+    let current = null;
+    const optionPattern = /^([A-F])\\s*[).:\\-]\\s*(.+)$/i;
+    const questionPattern = /^(?:Q(?:uestion)?\\s*)?(\\d{1,3})\\s*[.)]\\s*(.+)$/i;
+    for (const line of lines) {
+      const option = line.match(optionPattern);
+      if (option && current) { current.options.push({ option_key: option[1].toUpperCase(), option_text: option[2].trim() }); continue; }
+      const match = line.match(questionPattern);
+      if (match) {
+        if (current && current.options.length >= 2) questions.push(current);
+        current = { question_number: match[1], prompt: match[2].trim(), options: [], correct_option_key: '', explanation: '', source_page: (line.match(/\\[PAGE (\\d+)\\]/)||[])[1] || null, answer_key_confidence: 'not_found', review_flags: [] };
+      } else if (current && !option && line.length) {
+        if (current.options.length) current.options[current.options.length - 1].option_text += ' ' + line;
+        else current.prompt += ' ' + line;
+      }
+    }
+    if (current && current.options.length >= 2) questions.push(current);
+    return questions.slice(0, 200).map((q, i) => ({ ...q, id: 'local-' + i, selected: true, review_flags: q.options.length < 2 ? ['Options could not be fully extracted; review source.'] : ['Extracted locally from source text; verify wording and options against original.','Answer key omitted—verify independently.'] }));
+  }
+
   async function generateQuestions() {
-    if (!sourceBody) { setError('Upload a source document first.'); return; }
+    if (!sourceBody?.source_text) { setError('Upload a readable PDF or DOCX source first.'); return; }
     let prerequisites;
     try { prerequisites = await ensureImportPrerequisites(); } catch (e) { setError(e.message || 'Could not prepare draft import.'); return; }
-    if (!aiPrompt.trim()) { setError('Enter instructions for question generation.'); return; }
     setBusy(true); setError(''); setMessage('');
     try {
-      const body = { ...sourceBody, school_id: schoolId, content_version_id: prerequisites.versionId, category_id: prerequisites.categoryId, regeneration_prompt: aiPrompt.trim() };
-      const { data, error: invokeError } = await client.functions.invoke('k53-ai-import-test', { body });
-      if (invokeError) {
-        // Supabase FunctionsHttpError keeps the Edge Function response in context.
-        // Surface the server's actionable message (401/403/config/upstream/CORS)
-        // instead of the unhelpful generic "failed to send a request" text.
-        let detail = invokeError.message || 'Elevate request failed.';
-        try {
-          const response = invokeError.context;
-          if (response && typeof response.json === 'function') {
-            const payload = await response.clone().json();
-            detail = payload?.error || payload?.message || detail;
-            if (payload?.detail) detail += ' ' + payload.detail;
-          }
-        } catch (_) { /* retain the SDK message when the response is not JSON */ }
-        throw new Error(detail);
-      }
-      if (!data?.questions?.length) throw new Error(data?.error || 'No questions were generated from the source.');
-      setTitle(data.document_title || file?.name || 'Generated K53 questions');
+      const data = { document_title: file?.name || 'Imported K53 questions', questions: parseSourceQuestions(sourceBody.source_text) };
+      if (!data.questions.length) throw new Error('No numbered multiple-choice questions with A–F options were detected. Check the source text layout or enter questions manually. No paid API was called.');
+      setTitle(data.document_title);
       if (!importBatchCode) setImportBatchCode('IMP-' + crypto.randomUUID().replace(/-/g, '').slice(0, 8).toUpperCase());
       const seenNumbers = new Set();
       const reviewedQuestions = data.questions.map((q, i) => {
@@ -139,7 +152,7 @@ export default function TestPaperImport({ client, categories, versions, onImport
       });
       setRows(reviewedQuestions); setQuestionImages({}); setQuestionImageDetails({}); setQuestionImagePreview({});
       if (data.truncated || Number(data.total_question_count || data.questions.length) > data.questions.length) setExtractionWarnings(old => [...old, 'Generation reached the 200-question limit. Review the source and generate remaining content separately.']);
-      setMessage('Elevate generated ' + data.questions.length + ' question(s) using your instructions. Review/edit the output, then save the final draft. Correct answers remain blank for independent verification.');
+      setMessage('Local extraction found ' + data.questions.length + ' question(s) from the source text. Review/edit the output, then save the final draft. Correct answers remain blank for independent verification.');
     } catch (e) { setError(e.message || 'Question generation failed.'); }
     finally { setBusy(false); }
   }
@@ -226,16 +239,16 @@ export default function TestPaperImport({ client, categories, versions, onImport
   }
 
   return <section className="surface csv-import-panel">
-    <div className="section-heading"><div><p className="eyebrow">EKHAYA ELEVATE · TEST PAPER IMPORT</p><h2>Upload a K53 test paper</h2><p className="muted">Upload a PDF or DOCX, then use Ekhaya Elevate to generate or regenerate editable questions from the source. DOCX text is extracted in your browser first. Generated answer keys are not treated as verified.</p></div><button className="secondary" type="button" onClick={onClose}><X size={15}/> Close</button></div>
+    <div className="section-heading"><div><p className="eyebrow">EKHAYA ELEVATE · TEST PAPER IMPORT</p><h2>Upload a K53 test paper</h2><p className="muted">Upload a PDF or DOCX, then extract numbered questions and answer options locally from the source, without an external API. PDF and DOCX text is extracted in your browser. Imported answer keys are not treated as verified.</p></div><button className="secondary" type="button" onClick={onClose}><X size={15}/> Close</button></div>
     <div className="csv-format-note"><b>Import rules</b><small>PDF or DOCX · Maximum 15 MB · up to 200 questions · imported answer keys remain blank · all questions stay drafts until independently reviewed and approved.</small></div>
     <div className="form-grid">
       <label>Content version<select value={versionId} onChange={e => setVersionId(e.target.value)}><option value="">{versions.some(v => v.status === 'draft') ? 'Choose draft version' : 'No draft versions available — create one in Content Versions'}</option>{versions.filter(v => v.status === 'draft').map(v => <option key={v.id} value={v.id}>{v.title} · Draft</option>)}</select></label>
       <label>Question category<select value={categoryId} onChange={e => setCategoryId(e.target.value)}><option value="">Choose category</option>{categories.filter(c => c.is_active).map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
     </div>
-    <label className="elevate-instructions-label">Elevate generation / regeneration instructions<textarea rows="5" value={aiPrompt} onChange={e=>setAiPrompt(e.target.value)} style={{width:"100%",minHeight:140,boxSizing:"border-box",resize:"vertical"}} placeholder="Describe question format, difficulty, topics, quantity, and what to preserve or change from the source."/></label><label className="csv-file-picker"><UploadCloud size={18}/> Upload document / Test<input type="file" accept="application/pdf,.pdf,.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" onChange={e => extract(e.target.files?.[0])}/></label>
+    <label className="elevate-instructions-label">Import review instructions<textarea rows="5" value={aiPrompt} onChange={e=>setAiPrompt(e.target.value)} style={{width:"100%",minHeight:140,boxSizing:"border-box",resize:"vertical"}} placeholder="Optional notes for reviewing the extracted source questions. Local import preserves source wording; it does not rewrite or invent questions."/></label><label className="csv-file-picker"><UploadCloud size={18}/> Upload document / Test<input type="file" accept="application/pdf,.pdf,.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" onChange={e => extract(e.target.files?.[0])}/></label>
     {file && <p className="muted">Selected source: {file.name}. Revise the instructions and regenerate from this same source.</p>}
-    <div className="form-actions"><button className="primary" type="button" disabled={busy || !sourceBody || !aiPrompt.trim()} onClick={generateQuestions}>{busy ? 'Generating…' : rows.length ? 'Regenerate questions from source' : 'Generate questions from source'}</button></div>
-    {busy && <div className="notice">Reading the source document or generating questions from your instructions. Keep this panel open until the operation completes.</div>}
+    <div className="form-actions"><button className="primary" type="button" disabled={busy || !sourceBody || !aiPrompt.trim()} onClick={generateQuestions}>{busy ? 'Generating…' : rows.length ? 'Re-extract questions from source' : 'Extract questions from source'}</button></div>
+    {busy && <div className="notice">Extracting source text and detecting numbered questions locally. Keep this panel open until the operation completes.</div>}
     {extractionWarnings.length > 0 && <div className="notice error"><b>DOCX extraction warnings</b>{extractionWarnings.map((warning, i) => <div key={i}>{warning}</div>)}Review the source document to ensure formatting or content was not lost.</div>}
     {error && <div className="notice error">{error}</div>}
     {message && <div className="notice success">{message}</div>}
