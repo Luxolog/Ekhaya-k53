@@ -8,7 +8,7 @@ import SchoolStudyManualAssignments from './SchoolStudyManualAssignments';
 
 export default function SchoolDashboard({client,school}){
  const [showSettings,setShowSettings]=useState(false),[schoolRecord,setSchoolRecord]=useState(school);
- const [members,setMembers]=useState([]),[submissions,setSubmissions]=useState([]),[tests,setTests]=useState([]),[assignments,setAssignments]=useState([]),[loading,setLoading]=useState(true),[error,setError]=useState(''),[message,setMessage]=useState(''),[filter,setFilter]=useState('all'),[assigning,setAssigning]=useState(false),[instructor,setInstructor]=useState(''),[learner,setLearner]=useState('');
+ const [members,setMembers]=useState([]),[submissions,setSubmissions]=useState([]),[tests,setTests]=useState([]),[assignments,setAssignments]=useState([]),[loginActivity,setLoginActivity]=useState([]),[loading,setLoading]=useState(true),[error,setError]=useState(''),[message,setMessage]=useState(''),[filter,setFilter]=useState('all'),[assigning,setAssigning]=useState(false),[instructor,setInstructor]=useState(''),[learner,setLearner]=useState('');
  const [categories,setCategories]=useState([]),[versions,setVersions]=useState([]),[questions,setQuestions]=useState([]),[authorTitle,setAuthorTitle]=useState('School practice questions'),[versionId,setVersionId]=useState(''),[categoryId,setCategoryId]=useState(''),[questionCode,setQuestionCode]=useState(''),[prompt,setPrompt]=useState(''),[explanation,setExplanation]=useState(''),[optionTexts,setOptionTexts]=useState(['','','','']),[correctKey,setCorrectKey]=useState('A'),[authorBusy,setAuthorBusy]=useState(false);
  const canManage=['school_owner','school_admin'].includes(school.my_role);
  const canOperate=canManage&&school.status==='active';
@@ -22,6 +22,13 @@ export default function SchoolDashboard({client,school}){
    const rows=m||[];const userIds=rows.map(x=>x.user_id);
    if(userIds.length){const {data:profiles,error:pe}=await client.from('profiles').select('id,full_name').in('id',userIds);if(pe)throw pe;const names=new Map((profiles||[]).map(p=>[p.id,p.full_name]));rows.forEach(x=>{x.full_name=names.get(x.user_id)||null})}
    setMembers(rows);
+   const learnerIdsForActivity=rows.filter(x=>x.role==='learner').map(x=>x.user_id);
+   if(learnerIdsForActivity.length){
+    const {data:activity,error:activityError}=await client.from('learner_activity_events').select('id,learner_user_id,event_type,event_at,metadata').eq('school_id',school.id).in('learner_user_id',learnerIdsForActivity).order('event_at',{ascending:false}).limit(100);
+    if(activityError)throw activityError;
+    const activityNames=new Map(rows.map(x=>[x.user_id,x.full_name||x.user_id]));
+    setLoginActivity((activity||[]).map(x=>({...x,learner_name:activityNames.get(x.learner_user_id)||'Learner'})));
+   }else setLoginActivity([]);
    const [{data:cats,error:ce},{data:vers,error:ve},{data:qs,error:qe}]=await Promise.all([client.from('content_categories').select('id,name').eq('is_active',true).order('name'),client.from('content_versions').select('id,title,status,version_code,notes').like('notes','School-scoped practice content; school_id='+school.id).order('created_at',{ascending:false}),client.from('questions').select('id,question_code,prompt,status,category_id,content_version_id').eq('school_id',school.id).order('created_at',{ascending:false})]);
    if(ce||ve||qe)throw ce||ve||qe;setCategories(cats||[]);setVersions(vers||[]);setQuestions(qs||[]);if(!categoryId&&cats?.length)setCategoryId(cats[0].id);if(!versionId&&vers?.length)setVersionId(vers[0].id);
    const {data:assigned,error:ae}=await client.from('school_instructor_learners').select('id,instructor_user_id,learner_user_id').eq('school_id',school.id);if(ae)throw ae;setAssignments(assigned||[]);
@@ -94,6 +101,9 @@ export default function SchoolDashboard({client,school}){
   </section>}
   <section className="surface table-surface"><div className="section-heading"><div><h2>Recent learner results</h2><p className="muted">Completed test submissions for active school learners.</p></div><span className="tag">{submissions.length} results</span></div>
    {recent.length===0?<p className="muted">No completed learner tests have been recorded for this school yet.</p>:<div className="table-wrap"><table><thead><tr><th>Completed</th><th>Learner</th><th>Score</th><th>Correct</th><th>Outcome</th></tr></thead><tbody>{recent.map(r=>{const member=members.find(m=>m.user_id===r.learner_user_id);return <tr key={r.id}><td>{new Date(r.completed_at).toLocaleString()}</td><td>{member?.full_name||'Learner'}</td><td><b>{Number(r.score_percent).toFixed(0)}%</b></td><td>{r.correct_answers}/{r.total_questions}</td><td><span className={'tag '+(r.passed?'green':'amber')}>{r.passed?'Passed':'Not passed'}</span></td></tr>})}</tbody></table></div>}
+  </section>
+  <section className="surface table-surface"><div className="section-heading"><div><h2>Learner login activity</h2><p className="muted">Recent learner dashboard sign-ins recorded for this school.</p></div><span className="tag">{loginActivity.length} events</span></div>
+   {loginActivity.length===0?<p className="muted">No learner logins recorded yet. Activity appears after the login migration is applied and learners sign in.</p>:<div className="table-wrap"><table><thead><tr><th>Learner</th><th>Activity</th><th>Login time</th></tr></thead><tbody>{loginActivity.map(a=><tr key={a.id}><td>{a.learner_name}</td><td>{a.event_type.replaceAll('_',' ')}</td><td>{new Date(a.event_at).toLocaleString()}</td></tr>)}</tbody></table></div>}
   </section>
  </div>;
 }
