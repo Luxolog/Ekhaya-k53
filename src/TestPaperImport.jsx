@@ -69,13 +69,44 @@ export default function TestPaperImport({ client, categories, versions, onImport
   }
 
 
+  async function ensureImportPrerequisites() {
+    let nextCategoryId = categoryId;
+    let nextVersionId = versionId;
+    if (!nextCategoryId || !categories.some(item => item.id === nextCategoryId && item.is_active !== false)) {
+      const existing = categories.find(item => item.is_active !== false);
+      if (existing) nextCategoryId = existing.id;
+      else {
+        const { data, error } = await client.from('content_categories').insert({
+          code: 'K53_GENERAL', name: 'K53 General', description: 'Automatically created for imported K53 test papers.'
+        }).select('id,code,name,is_active').single();
+        if (error) throw new Error('Could not create the default K53 category: ' + error.message);
+        nextCategoryId = data.id;
+      }
+    }
+    if (!nextVersionId || !versions.some(item => item.id === nextVersionId && item.status === 'draft')) {
+      const existing = versions.find(item => item.status === 'draft');
+      if (existing) nextVersionId = existing.id;
+      else {
+        const base = (file?.name || 'Imported K53 Test').replace(/\\.(pdf|docx)$/i, '').trim() || 'Imported K53 Test';
+        const code = 'IMP-' + Date.now().toString(36).toUpperCase();
+        const { data, error } = await client.from('content_versions').insert({
+          version_code: code, title: base + ' — Import Draft', status: 'draft', notes: 'Created automatically during document import.'
+        }).select('id,version_code,title,status').single();
+        if (error) throw new Error('Could not create a draft content version: ' + error.message);
+        nextVersionId = data.id;
+      }
+    }
+    setCategoryId(nextCategoryId); setVersionId(nextVersionId);
+    return { categoryId: nextCategoryId, versionId: nextVersionId };
+  }
+
   async function generateQuestions() {
     if (!sourceBody) { setError('Upload a source document first.'); return; }
-    if (!versionId || !categoryId) { setError('Select a draft content version and active question category above. If the lists are empty, create them in Content Versions and Question Bank, then reopen this panel.'); return; }
+    let prerequisites;\n    try { prerequisites = await ensureImportPrerequisites(); } catch (e) { setError(e.message || 'Could not prepare draft import.'); return; }
     if (!aiPrompt.trim()) { setError('Enter instructions for question generation.'); return; }
     setBusy(true); setError(''); setMessage('');
     try {
-      const body = { ...sourceBody, school_id: schoolId, content_version_id: versionId, category_id: categoryId, regeneration_prompt: aiPrompt.trim() };
+      const body = { ...sourceBody, school_id: schoolId, content_version_id: prerequisites.versionId, category_id: prerequisites.categoryId, regeneration_prompt: aiPrompt.trim() };
       const { data, error: invokeError } = await client.functions.invoke('k53-ai-import-test', { body });
       if (invokeError) {
         // Supabase FunctionsHttpError keeps the Edge Function response in context.
@@ -138,7 +169,7 @@ export default function TestPaperImport({ client, categories, versions, onImport
 
   async function save() {
     const selected = rows.filter(q => q.selected);
-    if (!versionId || !categoryId) { setError('Select a draft content version and active question category before saving generated questions.'); return; }
+    let prerequisites; try { prerequisites = await ensureImportPrerequisites(); } catch (e) { setError(e.message || 'Could not prepare draft import.'); return; }
     if (!selected.length) { setError('Select at least one question.'); return; }
     setSaving(true); setError(''); let saved = 0; const failures = [];
     try{for (const q of selected) {
@@ -157,7 +188,7 @@ export default function TestPaperImport({ client, categories, versions, onImport
       const sourceReference = 'Source document: ' + file.name + '; page ' + (q.source_page || 'not identified') + '; answer-key confidence: ' + (q.answer_key_confidence || 'not supplied') + '; review flags: ' + (q.review_flags || []).join(' | ');
       const { data: createdQuestion, error: createError } = schoolId
         ? await client.rpc('k53_school_create_imported_question_draft', {
-            p_school_id: schoolId, p_content_version_id: versionId, p_category_id: categoryId,
+            p_school_id: schoolId, p_content_version_id: prerequisites.versionId, p_category_id: prerequisites.categoryId,
             p_question_code: code, p_prompt: q.prompt.trim(), p_explanation: q.explanation?.trim() || null,
             p_source_reference: sourceReference, p_options: options
           })
