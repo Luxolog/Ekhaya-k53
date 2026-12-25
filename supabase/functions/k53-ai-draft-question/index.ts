@@ -14,7 +14,9 @@ Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeadersFor(req) });
   if (req.method !== "POST") return respond(req, 405, { error: "Method not allowed" });
 
-  const apiKey = Deno.env.get("OPENAI_API_KEY");
+  const provider = (Deno.env.get("K53_AI_PROVIDER") || "gemini").toLowerCase();
+  const apiKey = provider === "openai" ? Deno.env.get("OPENAI_API_KEY") : Deno.env.get("GEMINI_API_KEY");
+  if (!apiKey) return respond(req, 503, { error: provider === "openai" ? "OpenAI API key is missing from Edge Function secrets." : "Free-tier Gemini API is not configured yet. Add GEMINI_API_KEY to Supabase Edge Function secrets." });
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
   if (!apiKey) return respond(req, 503, { error: "OpenAI is not configured yet. Add OPENAI_API_KEY to this Supabase project's Edge Function secrets." });
