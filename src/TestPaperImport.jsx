@@ -102,7 +102,8 @@ export default function TestPaperImport({ client, categories, versions, onImport
 
   async function generateQuestions() {
     if (!sourceBody) { setError('Upload a source document first.'); return; }
-    let prerequisites;\n    try { prerequisites = await ensureImportPrerequisites(); } catch (e) { setError(e.message || 'Could not prepare draft import.'); return; }
+    let prerequisites;
+    try { prerequisites = await ensureImportPrerequisites(); } catch (e) { setError(e.message || 'Could not prepare draft import.'); return; }
     if (!aiPrompt.trim()) { setError('Enter instructions for question generation.'); return; }
     setBusy(true); setError(''); setMessage('');
     try {
