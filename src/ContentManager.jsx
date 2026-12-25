@@ -136,16 +136,16 @@ export default function ContentManager({client}) {
  function addOption(){setOptions(old=>old.length>=6?old:[...old,{option_key:String.fromCharCode(65+old.length),option_text:'',is_correct:false}])}
  function removeOption(i){setOptions(old=>{if(old.length<=2)return old;const removedCorrect=old[i]?.is_correct;return old.filter((_,index)=>index!==i).map((o,index)=>({...o,option_key:String.fromCharCode(65+index),is_correct:removedCorrect?false:o.is_correct}))})}
  async function generateWithAI(){
-  if(!aiTopic.trim()){setError('Enter a topic for OpenAI to draft.');return}
+  if(!aiTopic.trim()){setError('Enter a topic for Elevate to draft.');return}
   setAiBusy(true);setError('');setAiNote('');
   try{
    const {data,error}=await client.functions.invoke('k53-ai-draft-question',{body:{topic:aiTopic.trim(),instruction:aiInstruction.trim(),category:categories.find(c=>c.id===categoryId)?.name||'K53'}})
    if(error)throw error;
-   if(!data?.draft)throw new Error(data?.error||'OpenAI did not return a question draft.');
+   if(!data?.draft)throw new Error(data?.error||'Gemini did not return a question draft.');
    const d=data.draft;
    setPrompt(d.prompt||'');setExplanation(d.explanation||'');setOptions(d.options||blankOptions());
    setQuestionCode('AI-'+Date.now().toString().slice(-8));setAiNote(d.review_note||'AI-generated draft: verify every road rule and answer before approval.');
-   setNotice('OpenAI draft loaded into the editor. Review and edit it before saving.');
+   setNotice('Gemini draft loaded into the editor. Review and edit it before saving.');
   }catch(e){setError(e.message||'Unable to generate a draft.')}
   finally{setAiBusy(false)}
  }
@@ -159,7 +159,7 @@ export default function ContentManager({client}) {
     setBatchProgress('Generating draft '+(i+1)+' of '+total+'…');
     const {data,error}=await client.functions.invoke('k53-ai-draft-question',{body:{topic:aiTopic.trim(),instruction:aiInstruction.trim()+' Create a distinct question. Avoid repeating earlier questions in this batch. This is item '+(i+1)+' of '+total+'.',category:categories.find(c=>c.id===categoryId)?.name||'K53'}});
     if(error)throw error;
-    if(!data?.draft)throw new Error(data?.error||'OpenAI did not return draft '+(i+1)+'.');
+    if(!data?.draft)throw new Error(data?.error||'Gemini did not return draft '+(i+1)+'.');
     drafts.push({...data.draft,batchId:'batch-'+Date.now()+'-'+i,sourceTopic:aiTopic.trim()});
     setBatchDrafts([...drafts]);
    }
