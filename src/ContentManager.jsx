@@ -36,7 +36,10 @@ export default function ContentManager({client}) {
   ]);
   if(c.error||v.error||q.error)setError(c.error?.message||v.error?.message||q.error?.message);
   setCategories(c.data||[]);setVersions(v.data||[]);setQuestions(q.data||[]);setHasMoreQuestions((q.data||[]).length===100);setImportHistory(h.data||[]);
-  // Avoid firing four count queries for every category at once. Surface count errors\n  // explicitly: failed counts must not masquerade as a real zero-question bank.\n  const stats=[];const statuses=['draft','review','approved','rejected'];\n  for(const cat of (c.data||[])){const counts=[];for(const status of statuses){const result=await client.from('questions').select('id',{count:'exact',head:true}).eq('category_id',cat.id).eq('status',status);counts.push(result);}const countError=counts.find(item=>item.error);if(countError){setError('Question Bank counts unavailable for '+cat.name+': '+countError.error.message);stats.push({id:cat.id,name:cat.name,draft:null,review:null,approved:null,rejected:null,total:null,countError:countError.error.message});continue;}stats.push({id:cat.id,name:cat.name,draft:counts[0].count??0,review:counts[1].count??0,approved:counts[2].count??0,rejected:counts[3].count??0,total:counts.reduce((sum,item)=>sum+(item.count??0),0)});}setCategoryStats(stats);
+  // Avoid firing four count queries for every category at once. Surface count errors
+  // explicitly: failed counts must not masquerade as a real zero-question bank.
+  const stats=[];const statuses=['draft','review','approved','rejected'];
+  for(const cat of (c.data||[])){const counts=[];for(const status of statuses){const result=await client.from('questions').select('id',{count:'exact',head:true}).eq('category_id',cat.id).eq('status',status);counts.push(result);}const countError=counts.find(item=>item.error);if(countError){setError('Question Bank counts unavailable for '+cat.name+': '+countError.error.message);stats.push({id:cat.id,name:cat.name,draft:null,review:null,approved:null,rejected:null,total:null,countError:countError.error.message});continue;}stats.push({id:cat.id,name:cat.name,draft:counts[0].count??0,review:counts[1].count??0,approved:counts[2].count??0,rejected:counts[3].count??0,total:counts.reduce((sum,item)=>sum+(item.count??0),0)});}setCategoryStats(stats);
   if(!versionId&&v.data?.length)setVersionId(v.data.find(x=>x.status==='draft'||x.status==='review')?.id||'');
   const {data:manualRows,error:manualError}=await client.from('study_manuals').select('id,code,title,description,status,version,rights_status,audience_codes').order('created_at',{ascending:false});if(manualError)setError(manualError.message);setManuals(manualRows||[]);if(!chapterManual&&manualRows?.length)setChapterManual(manualRows[0].id);
   if(!categoryId&&c.data?.length)setCategoryId(c.data[0].id);
@@ -70,7 +73,9 @@ export default function ContentManager({client}) {
    if(ch==='"'&&quoted&&next==='"'){field+='"';i++}
    else if(ch==='"'){quoted=!quoted}
    else if(ch===','&&!quoted){row.push(field);field=''}
-   else if((ch==='\\n'||ch==='\\r')&&!quoted){if(ch==='\\r'&&next==='\\n')i++;row.push(field);if(row.some(v=>v.trim()))rows.push(row);row=[];field=''}
+   else if((ch==='\
+'||ch==='\\r')&&!quoted){if(ch==='\\r'&&next==='\
+')i++;row.push(field);if(row.some(v=>v.trim()))rows.push(row);row=[];field=''}
    else field+=ch;
   }
   row.push(field);if(row.some(v=>v.trim()))rows.push(row);
@@ -326,7 +331,8 @@ export default function ContentManager({client}) {
   <div className="mini-stats"><div><b>{categories.length}</b><span>Categories</span></div><div><b>{questions.length}</b><span>Questions shown</span></div><div><b>{versions.length}</b><span>Content versions</span></div></div>
   {error&&<div className="notice error">{error}</div>}{notice&&<div className="notice success">{notice}</div>}
   
-  {showTestImport&&<TestPaperImport client={client} categories={categories} versions={versions} onImported={load} onClose={()=>setShowTestImport(false)}/>}\n  {showImport&&<section className="surface csv-import-panel"><div className="section-heading"><div><p className="eyebrow">BULK QUESTION INTAKE</p><h2>Import question bank CSV</h2><p className="muted">Upload a CSV, validate every row and import approved-format content as drafts only.</p></div><button className="secondary" onClick={()=>{setShowImport(false);setImportRows([]);setImportReport('')}}>Close</button></div>
+  {showTestImport&&<TestPaperImport client={client} categories={categories} versions={versions} onImported={load} onClose={()=>setShowTestImport(false)}/>}
+  {showImport&&<section className="surface csv-import-panel"><div className="section-heading"><div><p className="eyebrow">BULK QUESTION INTAKE</p><h2>Import question bank CSV</h2><p className="muted">Upload a CSV, validate every row and import approved-format content as drafts only.</p></div><button className="secondary" onClick={()=>{setShowImport(false);setImportRows([]);setImportReport('')}}>Close</button></div>
    <div className="csv-format-note"><b>Required columns</b><code>question_code,prompt,option_a,option_b</code><small>Use option_c through option_f only when the source has them. correct_option is optional (A–F); quote CSV fields containing commas or line breaks.</small></div>
    <p className="muted">Required columns: question_code, prompt, option_a, option_b. Add option_c through option_f only when present. Optional columns: explanation, correct_option, source_reference, source_page. Leave correct_option blank when the source does not clearly identify the answer; the question will remain a draft without an answer key.</p>
    <label className="csv-file-picker">Choose CSV file<input type="file" accept=".csv,text/csv" onChange={e=>{const file=e.target.files?.[0];if(file)readImportFile(file)}}/></label>
