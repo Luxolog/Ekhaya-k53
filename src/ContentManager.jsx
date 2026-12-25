@@ -139,7 +139,7 @@ export default function ContentManager({client}) {
   if(!aiTopic.trim()){setError('Enter a topic for Elevate to draft.');return}
   setAiBusy(true);setError('');setAiNote('');
   try{
-   const {data,error}=await client.functions.invoke('k53-ai-draft-question',{body:{topic:aiTopic.trim(),instruction:aiInstruction.trim(),category:categories.find(c=>c.id===categoryId)?.name||'K53'}})
+   const {data,error}=await client.functions.invoke('k53-ai-draft-question-staging',{body:{topic:aiTopic.trim(),instruction:aiInstruction.trim(),category:categories.find(c=>c.id===categoryId)?.name||'K53'}})
    if(error)throw error;
    if(!data?.draft)throw new Error(data?.error||'Gemini did not return a question draft.');
    const d=data.draft;
@@ -157,7 +157,7 @@ export default function ContentManager({client}) {
   try{
    for(let i=0;i<total;i++){
     setBatchProgress('Generating draft '+(i+1)+' of '+total+'…');
-    const {data,error}=await client.functions.invoke('k53-ai-draft-question',{body:{topic:aiTopic.trim(),instruction:aiInstruction.trim()+' Create a distinct question. Avoid repeating earlier questions in this batch. This is item '+(i+1)+' of '+total+'.',category:categories.find(c=>c.id===categoryId)?.name||'K53'}});
+    const {data,error}=await client.functions.invoke('k53-ai-draft-question-staging',{body:{topic:aiTopic.trim(),instruction:aiInstruction.trim()+' Create a distinct question. Avoid repeating earlier questions in this batch. This is item '+(i+1)+' of '+total+'.',category:categories.find(c=>c.id===categoryId)?.name||'K53'}});
     if(error)throw error;
     if(!data?.draft)throw new Error(data?.error||'Gemini did not return draft '+(i+1)+'.');
     drafts.push({...data.draft,batchId:'batch-'+Date.now()+'-'+i,sourceTopic:aiTopic.trim()});
