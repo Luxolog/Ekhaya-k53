@@ -27,13 +27,7 @@ export default function ContentManager({client}) {
  const [activeBankTab,setActiveBankTab]=useState('generate');
 
  function downloadQuestionsCsv(rows){
-  const esc=value=>'"'+String(value??'').replace(/"/g,'""')+'"';
-  const headers=['question_code','prompt','category','status','option_a','option_b','option_c','option_d','option_e','option_f'];
-  const csv=[headers.join(','),...rows.map(q=>{const opts=(q.question_options||[]).slice().sort((a,b)=>a.option_key.localeCompare(b.option_key));return [q.question_code,q.prompt,q.content_categories?.name,q.status,...['A','B','C','D','E','F'].map(k=>opts.find(o=>o.option_key===k)?.option_text||'')].map(esc).join(',')})].join('
-');
-  const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='ekhaya-k53-question-bank.csv';a.click();URL.revokeObjectURL(url);
- }
- async function load(){
+  async function load(){
   setError('');
   const [c,v,q,h]=await Promise.all([
    client.from('content_categories').select('id,code,name,is_active').order('name'),
