@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import mammoth from 'mammoth';
 import * as pdfjsLib from 'pdfjs-dist';
+pdfjsLib.GlobalWorkerOptions.workerSrc = new URL('pdfjs-dist/build/pdf.worker.min.mjs', import.meta.url).toString();
 import { ImagePlus, UploadCloud, X } from 'lucide-react';
 
 export default function TestPaperImport({ client, categories, versions, onImported, onClose, schoolId = null }) {
@@ -109,7 +110,7 @@ export default function TestPaperImport({ client, categories, versions, onImport
   }
 
   function parseSourceQuestions(text) {
-    const lines = String(text || '').replace(/\\r/g, '').split(/\\n|(?=\\[PAGE \\d+\\])/).flatMap(line => line.split(/(?=\\b\\d{1,3}\\s*[.)]\\s+)/)).map(line => line.trim()).filter(Boolean);
+    const cleanText = String(text || '').replace(/\\r/g, '').replace(/\\[PAGE \\d+\\]/g, '').replace(/\\s+/g, ' ').trim();\n    const lines = cleanText.split(/(?=\\b\\d{1,3}\\s*[.)]\\s+)/).map(line => line.trim()).filter(Boolean);
     const questions = [];
     let current = null;
     const optionPattern = /^([A-F])\\s*[).:\\-]\\s*(.+)$/i;
