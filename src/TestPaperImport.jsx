@@ -110,19 +110,19 @@ export default function TestPaperImport({ client, categories, versions, onImport
   }
 
   function parseSourceQuestions(text) {
-    const cleanText = String(text || '').replace(/\\r/g, '').replace(/\\[PAGE \\d+\\]/g, '').replace(/\\s+/g, ' ').trim();
-    const lines = cleanText.split(/(?=\\b\\d{1,3}\\s*[.)]\\s+)/).map(line => line.trim()).filter(Boolean);
+    const cleanText = String(text || '').replace(/\r/g, '').replace(/\[PAGE \d+\]/g, '').replace(/\s+/g, ' ').trim();
+    const lines = cleanText.split(/(?=\b\d{1,3}\s*[.)]\s+)/).map(line => line.trim()).filter(Boolean);
     const questions = [];
     let current = null;
-    const optionPattern = /^([A-F])\\s*[).:\\-]\\s*(.+)$/i;
-    const questionPattern = /^(?:Q(?:uestion)?\\s*)?(\\d{1,3})\\s*[.)]\\s*(.+)$/i;
+    const optionPattern = /^([A-F])\s*[).:\-]\s*(.+)$/i;
+    const questionPattern = /^(?:Q(?:uestion)?\s*)?(\d{1,3})\s*[.)]\s*(.+)$/i;
     for (const line of lines) {
       const option = line.match(optionPattern);
       if (option && current) { current.options.push({ option_key: option[1].toUpperCase(), option_text: option[2].trim() }); continue; }
       const match = line.match(questionPattern);
       if (match) {
         if (current && current.options.length >= 2) questions.push(current);
-        current = { question_number: match[1], prompt: match[2].trim(), options: [], correct_option_key: '', explanation: '', source_page: (line.match(/\\[PAGE (\\d+)\\]/)||[])[1] || null, answer_key_confidence: 'not_found', review_flags: [] };
+        current = { question_number: match[1], prompt: match[2].trim(), options: [], correct_option_key: '', explanation: '', source_page: (line.match(/\[PAGE (\d+)\]/)||[])[1] || null, answer_key_confidence: 'not_found', review_flags: [] };
       } else if (current && !option && line.length) {
         if (current.options.length) current.options[current.options.length - 1].option_text += ' ' + line;
         else current.prompt += ' ' + line;
