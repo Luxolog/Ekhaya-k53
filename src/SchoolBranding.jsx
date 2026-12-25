@@ -2,7 +2,7 @@ import React,{useEffect,useState} from 'react';
 import {ArrowLeft,CheckCircle2,Globe,Palette,Save,ShieldCheck,UploadCloud} from 'lucide-react';
 import SchoolEmailSettings from './SchoolEmailSettings';
 
-const DEFAULTS={primary_color:'#0b1726',secondary_color:'#16a477',accent_color:'#e4f6ef',logo_url:''};
+const DEFAULTS={primary_color:'#0b1726',secondary_color:'#16a477',accent_color:'#e4f6ef',logo_url:'',favicon_url:'',answer_feedback_mode:'end'};
 const HEX=/^#[0-9a-fA-F]{6}$/;
 
 export default function SchoolBranding({client,school,onSaved,onBack}){
@@ -39,14 +39,14 @@ export default function SchoolBranding({client,school,onSaved,onBack}){
   if(!HEX.test(branding.primary_color)||!HEX.test(branding.secondary_color)||!HEX.test(branding.accent_color)){setError('Enter valid six-digit hex colours.');setBusy(false);return}
   try{const {error}=await client.from('schools').update({branding:{...branding,school_name:school.name},contact_email:contactEmail.trim()||null,contact_phone:contactPhone.trim()||null}).eq('id',school.id);if(error)throw error;setMessage('School branding saved.');onSaved?.({...school,branding,contact_email:contactEmail.trim()||null,contact_phone:contactPhone.trim()||null})}catch(e){setError(e?.message||'Could not save school branding. Please retry.')}finally{setBusy(false)}
  }
- async function uploadLogo(file){
+ async function uploadLogo(file,asset='logo'){
   if(!file)return;
-  if(!['image/png','image/jpeg','image/webp','image/svg+xml'].includes(file.type)){setError('Upload a PNG, JPG, WebP or SVG logo.');return}
+  if(!['image/png','image/jpeg','image/webp','image/svg+xml','image/x-icon','image/vnd.microsoft.icon'].includes(file.type)){setError('Upload a PNG, JPG, WebP, SVG or ICO image.');return}
   if(file.size>2*1024*1024){setError('Logo must be 2 MB or smaller.');return}
   setLogoBusy(true);setError('');setMessage('');
   const ext=file.name.split('.').pop().toLowerCase();
-  const path=school.id+'/logo-'+Date.now()+'.'+ext;
-  try{const {error:uploadError}=await client.storage.from('k53-school-branding').upload(path,file,{upsert:true,contentType:file.type});if(uploadError)throw uploadError;const {data}=client.storage.from('k53-school-branding').getPublicUrl(path);update('logo_url',data.publicUrl);setMessage('Logo uploaded. Save branding to publish it to the school workspace.')}catch(e){setError(e?.message||'Could not upload school logo. Please retry.')}finally{setLogoBusy(false)}
+  const path=school.id+'/'+asset+'-'+Date.now()+'.'+ext;
+  try{const {error:uploadError}=await client.storage.from('k53-school-branding').upload(path,file,{upsert:true,contentType:file.type});if(uploadError)throw uploadError;const {data}=client.storage.from('k53-school-branding').getPublicUrl(path);update(asset+'_url',data.publicUrl);setMessage((asset==='logo'?'Logo':'Favicon')+' uploaded. Save branding to publish it to the school workspace.')}catch(e){setError(e?.message||'Could not upload school logo. Please retry.')}finally{setLogoBusy(false)}
  }
  async function addDomain(e){
   e.preventDefault();setError('');setMessage('');
@@ -65,7 +65,9 @@ export default function SchoolBranding({client,school,onSaved,onBack}){
     <button type="button">Continue learning</button>
    </div>
    <div className="school-brand-fields">\n    <label>School contact email<input type="email" value={contactEmail} onChange={e=>setContactEmail(e.target.value)} placeholder="info@yourdrivingschool.co.za"/></label>\n    <label>School contact phone<input type="tel" value={contactPhone} onChange={e=>setContactPhone(e.target.value)} placeholder="+27 ..."/></label>
-    <label>School logo <span className="muted">PNG, JPG, WebP or SVG · max 2 MB</span><div className="logo-upload">{branding.logo_url&&<img src={branding.logo_url} alt="Current school logo"/>}<label className="secondary upload-label"><UploadCloud size={16}/>{logoBusy?'Uploading…':'Upload logo'}<input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" disabled={logoBusy} onChange={e=>uploadLogo(e.target.files?.[0])}/></label></div></label>
+    <label>School logo <span className="muted">PNG, JPG, WebP or SVG · max 2 MB</span><div className="logo-upload">{branding.logo_url&&<img src={branding.logo_url} alt="Current school logo"/>}<label className="secondary upload-label"><UploadCloud size={16}/>{logoBusy?'Uploading…':'Upload logo'}<input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" disabled={logoBusy} onChange={e=>uploadLogo(e.target.files?.[0],'logo')}/></label></div></label>
+    <label>School favicon <span className="muted">Browser tab icon · PNG, ICO, WebP or SVG · max 2 MB</span><div className="logo-upload">{branding.favicon_url&&<img src={branding.favicon_url} alt="Current favicon"/>}<label className="secondary upload-label"><UploadCloud size={16}/>{logoBusy?'Uploading…':'Upload favicon'}<input type="file" accept="image/png,image/x-icon,image/vnd.microsoft.icon,image/webp,image/svg+xml" disabled={logoBusy} onChange={e=>uploadLogo(e.target.files?.[0],'favicon')}/></label></div></label>
+    <label>Answer feedback behaviour <select value={branding.answer_feedback_mode||'end'} onChange={e=>update('answer_feedback_mode',e.target.value)}><option value="end">Show correct answers and explanations at the end</option><option value="immediate">Show right/wrong feedback after each answer</option></select><small className="muted">School-specific preference. Immediate feedback needs secure server-side answer validation before being activated for learners.</small></label>
     {['primary_color','secondary_color','accent_color'].map((key,i)=><label key={key}>{['Primary colour','Secondary colour','Accent colour'][i]}<div className="color-input"><input type="color" value={HEX.test(branding[key]||'')?branding[key]:DEFAULTS[key]} onChange={e=>update(key,e.target.value)}/><input value={branding[key]||''} onChange={e=>update(key,e.target.value)} placeholder="#123456"/></div></label>)}
    </div>
    <div className="form-actions"><button className="primary" disabled={busy}><Save size={16}/>{busy?'Saving…':'Save branding'}</button></div>

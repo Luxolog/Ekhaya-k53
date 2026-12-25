@@ -143,11 +143,12 @@ test("school email sender trigger uses valid dollar quoting and schema-qualified
 });
 
 
-test("PDF import Edge Function uses the shared exact-origin CORS allowlist", async () => {
+test("PDF import Edge Function bundles the exact-origin CORS allowlist for deployment", async () => {
   const edge = await read("supabase/functions/k53-ai-import-test/index.ts");
-  assert.ok(edge.includes("../_shared/cors.ts"));
+  assert.ok(edge.includes("K53_ALLOWED_ORIGINS"));
   assert.ok(edge.includes("rejectDisallowedOrigin(req)"));
   assert.ok(edge.includes("corsHeadersFor(req)"));
+  assert.ok(edge.includes("allowedOrigins().includes(normalized)"));
   assert.ok(!edge.includes('Access-Control-Allow-Origin": "*"'));
 });
 
@@ -167,7 +168,7 @@ test("PDF imports use unique batch-scoped codes and preserve source page provena
   assert.ok(ui.includes("p_source_reference: sourceReference"));
   assert.ok(ui.includes("answer-key confidence: ' + (q.answer_key_confidence || 'not supplied')"));
   assert.ok(ui.includes("review flags: ' + (q.review_flags || []).join(' | ')"));
-  assert.ok(ui.includes("p_correct_option_key: q.correct || null"));
+  assert.ok(ui.includes("p_correct_option_key: null"), "document import must leave extracted answer keys unverified until admin review");
 });
 
 test("imported question drafts permit an unverified answer key but never auto-approve", async () => {
@@ -297,14 +298,17 @@ test("question illustrations can be attached to individual answer options", asyn
   assert.ok(admin.includes("option_id:mediaOptionId||null"));
   assert.ok(admin.includes("Attach image to<select"));
   assert.ok(learner.includes("option-illustrations"));
-  assert.ok(learner.includes("question_media!question_media_question_option_fkey"));
+  assert.ok(learner.includes("question_media(id,storage_path,alt_text,caption,media_type,display_order,option_id,display_width,display_height)"));
+  assert.ok(learner.includes("optionMediaResult"));
+  assert.ok(learner.includes(".in('option_id',optionIds)"));
+  assert.ok(learner.includes("createSignedUrl(item.storage_path,3600)"));
 });
 
 test("learner assessments show one question at a time with image media and explicit next navigation", async () => {
   const learner = await read("src/LearnerPortal.jsx");
   assert.ok(learner.includes("currentQuestionIndex"));
   assert.ok(learner.includes("Question {currentQuestionIndex+1} of"));
-  assert.ok(learner.includes("question_media(id,storage_path,alt_text,caption,media_type,display_order,option_id)"));
+  assert.ok(learner.includes("question_media(id,storage_path,alt_text,caption,media_type,display_order,option_id,display_width,display_height)"));
   assert.ok(learner.includes("createSignedUrl(item.storage_path,3600)"));
   assert.ok(learner.includes("className=\"question-illustrations\""));
   assert.ok(learner.includes(">Next question"));
@@ -324,7 +328,7 @@ test("practice tests allow 1–70 questions and reject counts outside that range
   const manager = await read("src/TestTemplateManager.jsx");
   const migration = await read("supabase/migrations/20261216190000_k53_test_template_question_count_range.sql");
   assert.ok(manager.includes("selected.length<1||selected.length>70"));
-  assert.ok(manager.includes("Choose between 1 and 70 approved questions"));
+  assert.ok(manager.includes("Select 1–70 approved questions"));
   assert.ok(migration.includes("cardinality(p_question_ids)<1 or cardinality(p_question_ids)>70"));
   assert.ok(migration.includes("v_total<1 or v_total>70"));
   assert.ok(migration.includes("one verified answer key"));
@@ -508,7 +512,7 @@ test("M3 platform administration is role-gated and school activation uses protec
  
 test("M2 learner portal loads and renders learner-owned assessment history", async () => {
   const portal = await read("src/LearnerPortal.jsx");
-  assert.ok(portal.includes("client.from('test_submissions').select('id,test_template_id,total_questions,correct_answers,score_percent,passed,completed_at,test_templates(title)').eq('learner_user_id',user.id)"));
+  assert.ok(portal.includes("client.from('test_submissions').select('id,total_questions,correct_answers,score_percent,passed,completed_at,test_sessions(test_template_id,test_templates(title))').eq('learner_user_id',user.id)"));
   assert.ok(portal.includes("setHistory(h.data||[])"));
   assert.ok(portal.includes("Test history"));
   assert.ok(portal.includes("history.map(item=>"));
@@ -676,9 +680,10 @@ test("K53 PDF question import save path reports thrown failures and always relea
 
 test("learner school workspace still resolves memberships when platform-role lookup fails closed", async () => {
  const app=await read("src/main.jsx");
- assert.ok(app.includes("if(role.error){setError(role.error.message);setAdmin(false)}"));
- assert.ok(app.includes("if(!(role.data||[]).some(r=>['platform_owner','content_admin','support_admin'].includes(r.role)))"));
- assert.ok(!app.includes("if(!role.error && !(role.data||[]).some(r=>['platform_owner','content_admin','support_admin'].includes(r.role)))"));
+ assert.ok(app.includes("const isPlatformAdmin=!role.error&&(role.data||[]).some(r=>['platform_owner','content_admin','support_admin'].includes(r.role))"));
+ assert.ok(app.includes("if(role.error)setError('Could not verify platform role: '+role.error.message)"));
+ assert.ok(app.includes("if(!isPlatformAdmin){"));
+ assert.ok(app.includes("setWorkspaceResolved(true)"));
 });
 
 

@@ -43,13 +43,20 @@ test("question image workflow opens attachment manager after save and validates 
   assert.ok(upload.includes("if(inserted.error){await client.storage.from('k53-content').remove([path])"));
 });
 
-test("question media database migration supports whole-question and answer-option images", async () => {
+test("question media database migration supports whole-question, answer-option images and sizing", async () => {
+  const sizing = await read("supabase/migrations/20261224120000_question_media_display_dimensions.sql");
+  assert.ok(sizing.includes("display_width integer"));
+  assert.ok(sizing.includes("display_height integer"));
+  assert.ok((await read("src/ContentManager.jsx")).includes("Display width (%)"));
   const migration = await read("supabase/migrations/20261216185000_k53_option_level_question_media.sql");
   const learner = await read("src/LearnerPortal.jsx");
   assert.ok(migration.includes("add column if not exists option_id uuid"));
   assert.ok(migration.includes("foreign key (question_id,option_id)"));
   assert.ok(migration.includes("references public.question_options(question_id,id)"));
-  assert.ok(learner.includes("question_media!question_media_question_option_fkey"));
+  assert.ok(learner.includes("question_media(id,storage_path,alt_text,caption,media_type,display_order,option_id,display_width,display_height)"));
+  assert.ok(learner.includes("optionMediaResult"));
+  assert.ok(learner.includes(".in('option_id',optionIds)"));
+  assert.ok(learner.includes("createSignedUrl(item.storage_path,3600)"));
   assert.ok(learner.includes("createSignedUrl(item.storage_path,3600)"));
 });
 
@@ -57,7 +64,7 @@ test("practice-test UI accepts 1 and 70 questions and rejects 0 and 71", async (
   const ui = await read("src/TestTemplateManager.jsx");
   assert.ok(ui.includes("selected.length<1||selected.length>70"));
   assert.ok(ui.includes("selected.length>=1&&selected.length<=70"));
-  assert.ok(ui.includes("Choose between 1 and 70 approved questions"));
+  assert.ok(ui.includes("Select 1–70 approved questions"));
   for (const count of [1, 70]) assert.ok(count >= 1 && count <= 70);
   for (const count of [0, 71]) assert.ok(!(count >= 1 && count <= 70));
 });
@@ -81,4 +88,19 @@ test("database template validation preserves approved status, category/version, 
   assert.ok(migration.includes("one verified answer key"));
   assert.ok(migration.includes("for update"));
   assert.ok(migration.includes("v_template.status not in ('draft','review')"));
+});
+
+
+test("test paper import supports PDF/DOCX integrity checks, review validation and direct per-question image attachment", async () => {
+  const ui = await read("src/TestPaperImport.jsx");
+  assert.ok(ui.includes("application/pdf,.pdf,.docx"));
+  assert.ok(ui.includes("selected.slice(0, 4).arrayBuffer()"));
+  assert.ok(ui.includes("mammoth.extractRawText"));
+  assert.ok(ui.includes("setExtractionWarnings"));
+  assert.ok(ui.includes("Duplicate question number detected"));
+  assert.ok(ui.includes("Upload image for this question"));
+  assert.ok(ui.includes("selectQuestionImage(q.id, e.target.files?.[0])"));
+  assert.ok(ui.includes("client.storage.from('k53-content').upload(objectPath, image"));
+  assert.ok(ui.includes("client.from('question_media').insert"));
+  assert.ok(ui.includes("p_correct_option_key: null"));
 });

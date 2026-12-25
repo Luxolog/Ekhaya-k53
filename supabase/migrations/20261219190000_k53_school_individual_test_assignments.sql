@@ -1,3 +1,53 @@
+-- Enforce learner assignment even when callers invoke the existing generic start RPC directly.
+-- Migration syntax fix: use a complete dollar-quoted PL/pgSQL body.
+-- School-owned tests must not be startable by an unassigned learner through the legacy entry point.
+create or replace function public.k53_start_test_session(p_test_template_id uuid)
+returns uuid
+language plpgsql security definer set search_path=''
+as $$
+ declare
+ v_user_id uuid:=auth.uid();
+ v_template public.test_templates%rowtype;
+ v_entitlement public.learner_entitlements%rowtype;
+ v_session_id uuid;
+begin
+ if v_user_id is null then raise exception 'Authentication required' using errcode='28000'; end if;
+ select * into v_template from public.test_templates where id=p_test_template_id and status='published';
+ if not found then raise exception 'Test is unavailable'; end if;
+ if v_template.school_id is not null then
+   if not exists(select 1 from public.schools s where s.id=v_template.school_id and s.status='active') then
+     raise exception 'This driving school workspace is not active';
+   end if;
+   if not exists(select 1 from public.school_memberships sm where sm.school_id=v_template.school_id
+     and sm.user_id=v_user_id and sm.role='learner' and sm.status='active') then
+     raise exception 'You do not have an active learner membership for this driving school';
+   end if;
+   if not exists(select 1 from public.school_test_learner_assignments a
+     where a.school_id=v_template.school_id and a.test_template_id=v_template.id
+       and a.learner_user_id=v_user_id) then
+     raise exception 'This practice test has not been assigned to you';
+   end if;
+ end if;
+ if not exists(select 1 from public.content_versions v where v.id=v_template.content_version_id and v.status='published') then raise exception 'Test content is not published'; end if;
+ if not exists(select 1 from public.test_template_questions tq join public.questions q on q.id=tq.question_id where tq.test_template_id=v_template.id and q.status='approved' and q.content_version_id=v_template.content_version_id) then raise exception 'Test does not contain approved questions'; end if;
+ select * into v_entitlement from public.learner_entitlements where user_id=v_user_id for update;
+ if not found then insert into public.learner_entitlements(user_id) values(v_user_id) returning * into v_entitlement; end if;
+ if v_entitlement.plan_code='free' then
+   if v_entitlement.free_tests_used>=v_entitlement.free_tests_granted then raise exception 'Free test allowance used. Choose a plan to continue.'; end if;
+ elsif v_entitlement.plan_code='premium' then
+   if v_entitlement.entitlement_status not in ('active','grace_period') or v_entitlement.billing_period_end is null or v_entitlement.billing_period_end<=now() or v_entitlement.paid_tests_quota is null or v_entitlement.paid_tests_used>=v_entitlement.paid_tests_quota then raise exception 'No active Premium test allowance is available.'; end if;
+ elsif v_entitlement.plan_code='premium_plus' then
+   if v_entitlement.entitlement_status not in ('active','grace_period') or v_entitlement.billing_period_end is null or v_entitlement.billing_period_end<=now() then raise exception 'Premium Plus subscription is not active.'; end if;
+ else raise exception 'No valid test entitlement is available'; end if;
+ insert into public.test_sessions(learner_user_id,test_template_id,content_version_id,school_id,status,started_at,expires_at)
+ values(v_user_id,v_template.id,v_template.content_version_id,v_template.school_id,'in_progress',now(),now()+make_interval(mins=>v_template.duration_minutes))
+ returning id into v_session_id;
+ return v_session_id;
+end;
+$$;
+revoke all on function public.k53_start_test_session(uuid) from public,anon;
+grant execute on function public.k53_start_test_session(uuid) to authenticated;
+
 -- Add learner-level assignment controls for school-authored practice tests.
 -- A school-wide publish/assignment does not automatically grant every learner access.
 begin;
@@ -34,16 +84,19 @@ with check (
   (private.can_manage_school(school_id) or private.is_platform_admin())
   and assigned_by=(select auth.uid())
   and exists (
+    select 1 from public.schools s
+    where s.id=school_test_learner_assignments.school_id and s.status='active'
+  )
+  and exists (
     select 1 from public.school_memberships sm
     where sm.school_id=school_test_learner_assignments.school_id
       and sm.user_id=school_test_learner_assignments.learner_user_id
       and sm.role='learner' and sm.status='active'
   )
   and exists (
-    select 1 from public.school_test_templates st
-    join public.test_templates tt on tt.id=st.test_template_id
-    where st.school_id=school_test_learner_assignments.school_id
-      and st.test_template_id=school_test_learner_assignments.test_template_id
+    select 1 from public.test_templates tt
+    where tt.school_id=school_test_learner_assignments.school_id
+      and tt.id=school_test_learner_assignments.test_template_id
       and tt.status='published'
   )
 );
@@ -72,9 +125,8 @@ begin
       and sm.role='learner' and sm.status='active'
   ) then raise exception 'Choose an active learner from this school'; end if;
   if not exists (
-    select 1 from public.school_test_templates st
-    join public.test_templates tt on tt.id=st.test_template_id
-    where st.school_id=p_school_id and st.test_template_id=p_test_template_id
+    select 1 from public.test_templates tt
+    where tt.school_id=p_school_id and tt.id=p_test_template_id
       and tt.status='published'
   ) then raise exception 'Published test is not assigned to this school'; end if;
   insert into public.school_test_learner_assignments
@@ -104,8 +156,13 @@ begin
     where a.school_id=p_school_id and a.test_template_id=p_test_template_id
       and a.learner_user_id=v_user_id)
     then raise exception 'This practice test has not been assigned to you'; end if;
+  -- Generic RPC validates school lifecycle, active learner membership and assignment,
+  -- and creates a school-stamped session atomically within its transaction.
   v_session_id:=public.k53_start_test_session(p_test_template_id);
-  update public.test_sessions set school_id=p_school_id where id=v_session_id and learner_user_id=v_user_id;
+  if not exists(select 1 from public.test_sessions ts where ts.id=v_session_id
+    and ts.learner_user_id=v_user_id and ts.school_id=p_school_id) then
+    raise exception 'School test session scope validation failed';
+  end if;
   return v_session_id;
 end;
 $$;

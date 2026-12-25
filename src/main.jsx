@@ -14,6 +14,7 @@ import TestTemplateManager from './TestTemplateManager';
 import SchoolBranding from './SchoolBranding';
 import SchoolDashboard from './SchoolDashboard';
 import InstructorWorkspace from './InstructorWorkspace';
+import { registerCurrentDevice, revokeCurrentDevice } from './deviceSession';
 
 const sections = [
   { id: 'overview', label: 'Overview', icon: LayoutDashboard },
@@ -128,6 +129,16 @@ function Overview({ stats, email }) {
 function Schools({ client }) {
   const [rows,setRows]=useState([]), [loading,setLoading]=useState(true), [show,setShow]=useState(false), [name,setName]=useState(''), [slug,setSlug]=useState(''), [error,setError]=useState(''), [selected,setSelected]=useState(null);
   async function load(){setLoading(true);const {data,error}=await client.from('schools').select('id,name,slug,status,branding,created_at').order('created_at',{ascending:false});if(error)setError(error.message);else setRows(data||[]);setLoading(false)}
+ useEffect(()=>{
+  const invalidate=()=>{
+   setDeviceReady(false);setWorkspaceResolved(false);
+   setError('K53 access was moved to another device or the device lease expired. Sign in again to reclaim access.');
+   supabase.auth.signOut().then(()=>setSession(null));
+  };
+  window.addEventListener('k53-device-session-replaced',invalidate);
+  window.addEventListener('k53-device-session-invalid',invalidate);
+  return ()=>{window.removeEventListener('k53-device-session-replaced',invalidate);window.removeEventListener('k53-device-session-invalid',invalidate)};
+ },[]);
   useEffect(()=>{load()},[]);
   async function create(e){e.preventDefault();setError('');const {data:userData}=await client.auth.getUser();const {error}=await client.from('schools').insert({name:name.trim(),slug:slug.trim().toLowerCase().replace(/[^a-z0-9-]/g,'-'),owner_user_id:userData.user.id,status:'pending',branding:{primary_color:'#0b1726',secondary_color:'#16a477',accent_color:'#e4f6ef'}});if(error){setError(error.message);return}setName('');setSlug('');setShow(false);load()}
   async function changeStatus(row){const next=row.status==='active'?'suspended':'active';if(!window.confirm((next==='active'?'Activate ':'Suspend ')+row.name+'?'))return;const {error}=await client.rpc('k53_admin_set_school_status',{p_school_id:row.id,p_status:next});if(error)setError(error.message);else load()}
@@ -201,12 +212,19 @@ function SchoolRegistration({ client, user }) {
 }
 
 function App() {
- const [session,setSession]=useState(null),[loading,setLoading]=useState(true),[schoolBranding,setSchoolBranding]=useState(null),[section,setSection]=useState('overview'),[stats,setStats]=useState({schools:0,learners:0,questions:0,versions:0}),[admin,setAdmin]=useState(false),[schoolAccess,setSchoolAccess]=useState(null),[schoolChoices,setSchoolChoices]=useState([]),[mobileOpen,setMobileOpen]=useState(false),[recovery,setRecovery]=useState(false),[error,setError]=useState(''),[inviteNotice,setInviteNotice]=useState('');
+ const [session,setSession]=useState(null),[loading,setLoading]=useState(true),[deviceReady,setDeviceReady]=useState(false),[schoolBranding,setSchoolBranding]=useState(null),[section,setSection]=useState(()=>{try{return sections.some(s=>s.id===sessionStorage.getItem('k53-admin-section'))?sessionStorage.getItem('k53-admin-section'):'overview'}catch{return 'overview'}}),[stats,setStats]=useState({schools:0,learners:0,questions:0,versions:0}),[admin,setAdmin]=useState(false),[schoolAccess,setSchoolAccess]=useState(null),[workspaceResolved,setWorkspaceResolved]=useState(false),[schoolChoices,setSchoolChoices]=useState([]),[mobileOpen,setMobileOpen]=useState(false),[recovery,setRecovery]=useState(false),[error,setError]=useState(''),[inviteNotice,setInviteNotice]=useState('');
  useEffect(()=>{
    if(!supabase)return;
    const host=window.location.hostname.toLowerCase();
    supabase.rpc('k53_get_school_branding_by_domain',{p_domain:host}).then(({data})=>{if(data?.[0])setSchoolBranding(data[0])}).catch(()=>{});
  },[]);
+ useEffect(()=>{
+   const favicon=schoolBranding?.favicon_url;
+   if(!favicon)return;
+   let link=document.querySelector('link[rel~="icon"]');
+   if(!link){link=document.createElement('link');link.rel='icon';document.head.appendChild(link)}
+   link.href=favicon;
+ },[schoolBranding]);
  useEffect(()=>{
    if(!supabase){setLoading(false);return}
    supabase.auth.getSession().then(({data})=>{setSession(data.session);setLoading(false)});
@@ -214,7 +232,19 @@ function App() {
    return ()=>subscription.unsubscribe();
  },[]);
  useEffect(()=>{
-   if(!session)return;
+  if(!session){setDeviceReady(false);return;}
+  let active=true;
+  setDeviceReady(false);
+  registerCurrentDevice(supabase).then(()=>{if(active)setDeviceReady(true)}).catch(async err=>{
+    if(!active)return;
+    setError('Secure device access could not be registered: '+(err.message||'Please sign in again.'));
+    await supabase.auth.signOut();
+    if(active){setSession(null);setDeviceReady(false);}
+  });
+  return ()=>{active=false};
+ },[session?.user?.id]);
+ useEffect(()=>{
+   if(!session || !deviceReady)return;
    const token=new URLSearchParams(window.location.search).get('invite');
    if(!token)return;
    let active=true;
@@ -222,28 +252,49 @@ function App() {
    return ()=>{active=false};
  },[session]);
  useEffect(()=>{
-   if(!session)return;
+   if(!session || !deviceReady){setWorkspaceResolved(false);return;}
    let active=true;
+   setWorkspaceResolved(false);
    (async()=>{
-     const [role,schools,profiles,questions,versions,membership]=await Promise.all([
+     // Resolve only identity and tenant membership first. Platform-wide exact-count
+     // queries can be expensive on a large question bank and must never block a learner.
+     const [role,membership]=await Promise.all([
        supabase.from('platform_user_roles').select('role').eq('user_id',session.user.id),
-       supabase.from('schools').select('id',{count:'exact',head:true}),
-       supabase.from('profiles').select('id',{count:'exact',head:true}),
-       supabase.from('questions').select('id',{count:'exact',head:true}),
-       supabase.from('content_versions').select('id',{count:'exact',head:true}),
        supabase.from('school_memberships').select('id,school_id,role,status,schools(id,name,slug,status,branding)').eq('user_id',session.user.id).eq('status','active').in('role',['school_owner','school_admin','instructor','learner']).order('created_at',{ascending:true})
      ]);
      if(!active)return;
-     if(role.error){setError(role.error.message);setAdmin(false)} else setAdmin((role.data||[]).some(r=>['platform_owner','content_admin','support_admin'].includes(r.role)));
-     setStats({schools:schools.count||0,learners:profiles.count||0,questions:questions.count||0,versions:versions.count||0});
-     if(!(role.data||[]).some(r=>['platform_owner','content_admin','support_admin'].includes(r.role))){const choices=(membership.data||[]).filter(m=>m.schools).map(m=>({...m.schools,my_role:m.role}));setSchoolChoices(choices);setSchoolAccess(current=>choices.find(c=>c.id===current?.id)||choices[0]||null);}
-   })();
+     console.log('K53 workspace access resolution', { userId: session.user.id, platformRoles: role.data, platformRoleError: role.error?.message, memberships: membership.data, membershipError: membership.error?.message });
+     const isPlatformAdmin=!role.error&&(role.data||[]).some(r=>['platform_owner','content_admin','support_admin'].includes(r.role));
+     setAdmin(isPlatformAdmin);
+     if(role.error)setError('Could not verify platform role: '+role.error.message);
+     if(!isPlatformAdmin){
+       const choices=(membership.data||[]).filter(m=>m.schools).map(m=>({...m.schools,my_role:m.role}));
+       setSchoolChoices(choices);
+       setSchoolAccess(current=>choices.find(c=>c.id===current?.id)||choices[0]||null);
+       // Learners and school members do not need platform-wide statistics.
+       setWorkspaceResolved(true);
+       return;
+     }
+     const [schools,profiles,questions,versions]=await Promise.all([
+       supabase.from('schools').select('id',{count:'exact',head:true}),
+       supabase.from('profiles').select('id',{count:'exact',head:true}),
+       supabase.from('questions').select('id',{count:'exact',head:true}),
+       supabase.from('content_versions').select('id',{count:'exact',head:true})
+     ]);
+     if(!active)return;
+     const statsError=schools.error||profiles.error||questions.error||versions.error;
+     if(statsError)setError('Platform overview counts failed: '+[schools.error,profiles.error,questions.error,versions.error].filter(Boolean).map(e=>`${e.code||'API'}: ${e.message}${e.details?' · '+e.details:''}${e.hint?' · Hint: '+e.hint:''}`).join(' || '));
+     setStats({schools:schools.error?'—':schools.count??0,learners:profiles.error?'—':profiles.count??0,questions:questions.error?'—':questions.count??0,versions:versions.error?'—':versions.count??0});
+     setWorkspaceResolved(true);
+   })().catch(e=>{if(active){setError(e.message||'Unable to resolve workspace access.');setWorkspaceResolved(true);}});
    return ()=>{active=false};
- },[session]);
- async function signOut(){await supabase.auth.signOut()}
+ },[session?.user?.id,deviceReady]);
+ useEffect(()=>{try{sessionStorage.setItem('k53-admin-section',section)}catch{}},[section]);
+ async function signOut(){try{await revokeCurrentDevice(supabase)}finally{await supabase.auth.signOut()}}
  if(!isSupabaseConfigured)return <div className="config-screen"><div className="brand-mark">E</div><h1>Connect your K53 workspace</h1><p>Add the Supabase project URL and publishable key as environment variables to run this app.</p><code>VITE_SUPABASE_URL</code><code>VITE_SUPABASE_PUBLISHABLE_KEY</code></div>;
  if(loading)return <div className="loading-screen"><div className="brand-mark">E</div><p>Loading your secure workspace…</p></div>;
  if(!session)return <>{new URLSearchParams(window.location.search).has('invite')&&<div className="notice">You have a school invitation. Create an account or sign in using the invited email address, then verify that email to accept it.</div>}<AuthScreen branding={schoolBranding}/></>;
+ if(!workspaceResolved)return <div className="loading-screen"><div className="brand-mark">E</div><p>Loading your K53 workspace…</p></div>;
  if(recovery)return <PasswordUpdate client={supabase} onDone={async()=>{setRecovery(false);await supabase.auth.signOut()}}/>;
  if(!admin && schoolAccess?.my_role==='learner')return <><LearnerPortal client={supabase} user={session.user} onSignOut={signOut} membershipConfirmed={true} branding={{...(schoolAccess.branding||{}),school_id:schoolAccess.id,school_name:schoolAccess.name}}/>{inviteNotice&&<div className="notice success">{inviteNotice}</div>}</>;
  if(!admin && schoolAccess)return <div className="app-shell"><aside className="sidebar"><div className="side-brand"><div className="brand-mark small">E</div><span><b>{schoolAccess.name}</b><small>K53 SCHOOL WORKSPACE</small>{schoolChoices.length>1&&<select aria-label="Switch driving school" className="school-switcher" value={schoolAccess.id} onChange={e=>setSchoolAccess(schoolChoices.find(s=>s.id===e.target.value)||schoolAccess)}>{schoolChoices.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select>}</span></div><div className="side-label">SCHOOL</div><nav><div className="nav-item active">{schoolAccess.my_role==='instructor'?<Users size={18}/>:<School size={18}/>}{schoolAccess.my_role==='instructor'?'Instructor workspace':'Owner dashboard'}</div></nav><div className="sidebar-bottom"><div className="side-user"><span className="avatar">{session.user.email.slice(0,1).toUpperCase()}</span><span><b>{session.user.email}</b><small>{schoolAccess.my_role.replace('_',' ')}</small></span></div><button className="nav-item" onClick={signOut}><LogOut size={18}/> Sign out</button></div></aside><main className="main-area"><header className="topbar"><div className="breadcrumbs">Ekhaya K53 <ChevronRight size={14}/><b>School dashboard</b></div><span className="live-indicator">● Connected</span></header>{inviteNotice&&<div className="notice success">{inviteNotice}</div>}{schoolAccess.status==='pending'&&<div className="notice amber">Your school workspace is awaiting Ekhaya activation. You can prepare your school profile, but invitations and learner test assignments are unavailable until approval.</div>}{schoolAccess.my_role==='instructor'?<InstructorWorkspace client={supabase} school={schoolAccess} user={session.user}/>:<SchoolDashboard client={supabase} school={schoolAccess}/>}<footer className="app-footer">Ekhaya K53 · School workspace <span>Development workspace · Not a production deployment</span></footer></main></div>;

@@ -66,6 +66,43 @@ Deno.serve(async(req:Request)=>{
   }
   return reply(req,{invitation:invite,invite_url:inviteUrl,delivery,message});
  }
+ if(body.action==="reissue"){
+  const id=body.invitation_id;if(!/^[0-9a-f-]{36}$/i.test(id||""))return reply(req,{error:"Invalid invitation"},400);
+  const {data:inv}=await user.from("school_invitations").select("id,school_id,email,role,status").eq("id",id).maybeSingle();
+  if(!inv)return reply(req,{error:"Invitation not found"},404);
+  const [{data:member},{data:roles},{data:school}]=await Promise.all([
+   user.from("school_memberships").select("role").eq("school_id",inv.school_id).eq("user_id",actor.id).eq("status","active").maybeSingle(),
+   user.from("platform_user_roles").select("role").eq("user_id",actor.id),
+   user.from("schools").select("id,status,name").eq("id",inv.school_id).maybeSingle()
+  ]);
+  if(!["school_owner","school_admin"].includes(member?.role||"")&&!(roles||[]).some((r:any)=>["platform_owner","content_admin","support_admin"].includes(r.role)))return reply(req,{error:"Not permitted"},403);
+  if(inv.status!=="pending")return reply(req,{error:"Only pending invitations can be reissued"},409);
+  if(!school||school.status!=="active")return reply(req,{error:"School workspace must be active before invitations can be reissued"},409);
+  const origin=(req.headers.get("Origin")||"").replace(/\/$/,"");
+  if(!/^https:\/\//i.test(origin)&&!/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin))return reply(req,{error:"Invitation links must use the current secure application origin"},400);
+  // Read the current token hash with service credentials, then compare-and-swap it.
+  // Concurrent reissues cannot both succeed and return links that invalidate each other.
+  const {data:current,error:readError}=await admin.from("school_invitations").select("token_hash,status").eq("id",id).maybeSingle();
+  if(readError||!current)return reply(req,{error:"Invitation could not be safely loaded. Please retry."},500);
+  if(current.status!=="pending"||!current.token_hash)return reply(req,{error:"Invitation is no longer pending. Refresh the list and retry."},409);
+  const token=hex(crypto.getRandomValues(new Uint8Array(32))),tokenHash=await digest(token),expiresAt=new Date(Date.now()+7*24*60*60*1000).toISOString();
+  const {data:rotated,error:rotateError}=await admin.from("school_invitations").update({token_hash:tokenHash,expires_at:expiresAt,created_by:actor.id}).eq("id",id).eq("status","pending").eq("token_hash",current.token_hash).select("id,email,role,expires_at").maybeSingle();
+  if(rotateError)return reply(req,{error:"Invitation link could not be rotated. Existing invitation remains unchanged; retry."},500);
+  if(!rotated)return reply(req,{error:"Another reissue or acceptance changed this invitation. Refresh the list and retry."},409);
+  const inviteUrl=origin+"/?invite="+encodeURIComponent(token);
+  let delivery="link_only",message="Invitation link renewed. Share the secure link manually; email delivery is not configured.";
+  const resendKey=Deno.env.get("RESEND_API_KEY"),fromEmail=Deno.env.get("K53_PLATFORM_FROM_EMAIL")||"Ekhaya Technologies <support@ekhayatech.co.za>";
+  if(resendKey){
+   try{
+    const roleLabel=String(inv.role).replace(/_/g," "),schoolName=String(school.name||"the driving school");
+    const subject=("Renewed invitation to join "+schoolName+" on Ekhaya K53").replace(/[\\r\\n]/g," ").slice(0,180);
+    const expires=new Date(rotated.expires_at).toLocaleString("en-ZA",{timeZone:"Africa/Johannesburg"});
+    const emailResponse=await fetch("https://api.resend.com/emails",{method:"POST",headers:{Authorization:"Bearer "+resendKey,"Content-Type":"application/json"},body:JSON.stringify({from:fromEmail,to:[inv.email],subject,html:"<p>Your invitation to join <strong>"+escapeHtml(schoolName)+"</strong> as a "+escapeHtml(roleLabel)+" has been renewed.</p><p><a href='"+escapeHtml(inviteUrl)+"'>Accept your invitation</a></p><p>This single-use link expires on "+escapeHtml(expires)+". Sign in with the invited email address and verify it before accepting.</p>",text:"Your invitation to join "+schoolName+" as a "+roleLabel+" has been renewed. Accept: "+inviteUrl+". Expires "+expires+". Sign in with the invited email address and verify it before accepting."})});
+    if(emailResponse.ok){delivery="email_sent";message="Invitation link renewed and email sent.";}else{message="Invitation link renewed, but email delivery failed. Share the secure link manually.";}
+   }catch{message="Invitation link renewed, but email delivery could not be completed. Share the secure link manually.";}
+  }
+  return reply(req,{invitation:rotated,invite_url:inviteUrl,delivery,message});
+ }
  if(body.action==="accept"){
   const token=String(body.token||"").trim();if(!/^[a-f0-9]{64}$/i.test(token))return reply(req,{error:"Invitation link is invalid"},400);
   if(!actor.email_confirmed_at)return reply(req,{error:"Verify your email address before accepting this invitation"},403);

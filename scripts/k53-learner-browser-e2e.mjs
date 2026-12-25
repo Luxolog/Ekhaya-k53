@@ -57,7 +57,7 @@ let draftReadCalls = 0;
 const corsHeaders = {
   "access-control-allow-origin": "*",
   "access-control-allow-methods": "GET,HEAD,POST,PATCH,DELETE,OPTIONS",
-  "access-control-allow-headers": "apikey,authorization,content-type,x-client-info,prefer,accept,accept-profile,content-profile,range"
+  "access-control-allow-headers": "apikey,authorization,content-type,x-client-info,prefer,accept,accept-profile,content-profile,range,x-k53-device-session"
 };
 
 async function respondJson(route, body, status = 200, extraHeaders = {}) {
@@ -144,6 +144,15 @@ try {
       const rpc = pathname.split("/").pop();
       const body = request.postData() ? JSON.parse(request.postData()) : {};
       switch (rpc) {
+        case "k53_register_device_session":
+          await respondJson(route, { registered: true, replaced_previous_device: false });
+          return;
+        case "k53_renew_device_session":
+          await respondJson(route, true);
+          return;
+        case "k53_revoke_device_session":
+          await respondJson(route, null);
+          return;
         case "k53_get_school_branding_by_domain":
         case "k53_join_school_by_domain":
           await respondJson(route, rpc === "k53_get_school_branding_by_domain" ? [] : null);
@@ -240,6 +249,10 @@ try {
       });
       return;
     }
+    if (table === "school_test_learner_assignments") {
+      await respondJson(route, [{ test_template_id: testTemplateId }]);
+      return;
+    }
     if (table === "school_test_templates") {
       await respondJson(route, [{ test_template_id: testTemplateId }]);
       return;
@@ -247,6 +260,14 @@ try {
     if (table === "test_templates") {
       assert.ok(!/is_correct|answer_key/i.test(JSON.stringify(testTemplate)), "learner test payload must not contain answer-key fields");
       await respondJson(route, [testTemplate]);
+      return;
+    }
+    if (table === "questions") {
+      await respondJson(route, [{ id: questionId, prompt: "Which option is the synthetic correct answer?", explanation: "This explanation is shown after the test has been submitted.", question_options: [{ id: optionAId, option_key: "A", option_text: "Correct synthetic answer" }, { id: optionBId, option_key: "B", option_text: "Incorrect synthetic answer" }], question_media: [] }]);
+      return;
+    }
+    if (table === "question_media") {
+      await respondJson(route, []);
       return;
     }
     if (table === "test_sessions") {
@@ -270,6 +291,7 @@ try {
   });
 
   await page.goto(baseUrl, { waitUntil: "domcontentloaded" });
+  await page.getByText("Welcome back", { exact: true }).waitFor({ timeout: 15000 });
   await page.getByLabel("Email address").fill(user.email);
   await page.getByLabel("Password").fill("Synthetic-Password-123!");
   await page.getByRole("button", { name: /Sign in/ }).click();

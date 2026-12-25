@@ -74,6 +74,9 @@ psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/k53-ci-seed-school-content-se
 echo "Running published school-content tenant isolation RLS checks..."
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/security/k53_school_published_content_tenant_isolation.sql
 
+echo "Running school lifecycle and assigned learner revocation checks..."
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/security/k53_school_lifecycle_assignment_guard.sql
+
 echo "Running school-role content mutation permission regression checks..."
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/security/k53_school_content_permission_regression.sql
 
@@ -86,5 +89,20 @@ psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/k53_m1_runtime_accepta
 echo "Running synthetic M2 invitation runtime acceptance checks..."
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/k53_m2_invitation_runtime.sql
 
-echo "PASS: migration replay, tenant isolation, database contracts, and synthetic M1/M2 runtime checks."
-echo "LIMIT: synthetic Supabase auth/storage stubs; missing live-only migration omitted; not production parity."
+echo "Running school learner-assignment security contract checks..."
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/k53_live_reconciliation_security_contract.sql
+
+echo "Running school study-time limit and date-window contracts..."
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/k53_school_study_settings_contract.sql
+
+echo "Running one-device session replacement and RLS contracts..."
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/k53_single_device_session_contract.sql
+
+echo "Running first school owner -> invited student -> assigned test -> scored result acceptance..."
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/k53_first_school_first_student_test_acceptance.sql
+
+echo "Running SECURITY DEFINER RPC authorization regression contracts..."
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/k53_security_definer_rpc_contracts.sql
+
+echo "PASS: migration replay, tenant isolation, lifecycle revocation, database contracts, M1/M2 runtime checks, and first-school/student/test acceptance."
+echo "LIMIT: synthetic Supabase auth/storage stubs; missing live-only migration omitted; not production parity. No live login/email/provider test."
