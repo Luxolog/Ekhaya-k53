@@ -26,8 +26,7 @@ export default function ContentManager({client}) {
  const [previewOpen,setPreviewOpen]=useState(false),[duplicateMatches,setDuplicateMatches]=useState([]),[duplicateBusy,setDuplicateBusy]=useState(false);
  const [activeBankTab,setActiveBankTab]=useState('generate');
 
- function downloadQuestionsCsv(rows){
-  async function load(){
+ async function load(){
   setError('');
   const [c,v,q,h]=await Promise.all([
    client.from('content_categories').select('id,code,name,is_active').order('name'),
