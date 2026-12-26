@@ -11,7 +11,8 @@ export default function TestPaperImport({ client, categories, versions, onImport
   const [rows, setRows] = useState([]);
   const [title, setTitle] = useState('');
   const [importBatchCode, setImportBatchCode] = useState('');
-  const [busy, setBusy] = useState(false);\n  const [generationBatchIndex, setGenerationBatchIndex] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const [generationBatchIndex, setGenerationBatchIndex] = useState(0);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
