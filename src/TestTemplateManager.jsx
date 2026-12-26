@@ -17,7 +17,9 @@ export default function TestTemplateManager({client}){
    client.from('school_test_templates').select('id,school_id,test_template_id,assigned_by').order('created_at',{ascending:false}).limit(100)
   ]);
   if(v.error||c.error||t.error||s.error||a.error)setError(v.error?.message||c.error?.message||t.error?.message||s.error?.message||a.error?.message);
-  const templateIds=(t.data||[]).map(x=>x.id);\n  const {data:linksData,error:linksError}=templateIds.length?await client.from('test_template_questions').select('test_template_id,question_id,display_order').in('test_template_id',templateIds).order('display_order').limit(1000):{data:[],error:null};\n  if(linksError)setError(linksError.message);
+  const templateIds=(t.data||[]).map(x=>x.id);
+  const {data:linksData,error:linksError}=templateIds.length?await client.from('test_template_questions').select('test_template_id,question_id,display_order').in('test_template_id',templateIds).order('display_order').limit(1000):{data:[],error:null};
+  if(linksError)setError(linksError.message);
   const versionMap=new Map((v.data||[]).map(x=>[x.id,x.title])),categoryMap=new Map((c.data||[]).map(x=>[x.id,x.name])),schoolMap=new Map((s.data||[]).map(x=>[x.id,x.name])),templateMap=new Map((t.data||[]).map(x=>[x.id,x.title]));
   const grouped={};for(const x of linksData||[]){(grouped[x.test_template_id]||(grouped[x.test_template_id]=[])).push(x)}
   setVersions(v.data||[]);setCategories(c.data||[]);setTemplates((t.data||[]).map(x=>({...x,content_versions:{title:versionMap.get(x.content_version_id)},content_categories:{name:categoryMap.get(x.category_id)},test_template_questions:grouped[x.id]||[]})));setSchools(s.data||[]);setAssignments((a.data||[]).map(x=>({...x,schools:{name:schoolMap.get(x.school_id)},test_templates:{title:templateMap.get(x.test_template_id)}})));
