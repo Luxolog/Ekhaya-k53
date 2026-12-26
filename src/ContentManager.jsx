@@ -12,7 +12,7 @@ export default function ContentManager({client}) {
  const [showCategory,setShowCategory]=useState(false),[showQuestion,setShowQuestion]=useState(false);
  const [categoryCode,setCategoryCode]=useState(''),[categoryName,setCategoryName]=useState('');
  const [versionId,setVersionId]=useState(''),[categoryId,setCategoryId]=useState('');
- const [questionCode,setQuestionCode]=useState(''),[prompt,setPrompt]=useState('');
+ const [questionCode,setQuestionCode]=useState(''),[prompt,setPrompt]=useState(''),[questionType,setQuestionType]=useState('single_choice');
  const [hasImage,setHasImage]=useState(false),[inlineImage,setInlineImage]=useState(null),[inlineImagePreview,setInlineImagePreview]=useState('');
  const [options,setOptions]=useState(blankOptions),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');
  const [aiTopic,setAiTopic]=useState(''),[aiInstruction,setAiInstruction]=useState(''),[aiBusy,setAiBusy]=useState(false),[aiNote,setAiNote]=useState('');
@@ -219,9 +219,9 @@ export default function ContentManager({client}) {
    const duplicates=await checkQuestionDuplicates(prompt,questionCode,null);
    if(duplicates.length)throw new Error('Possible duplicate found. Review the matches before saving.');
    const questionCodeToSave=questionCode.trim(),promptToSave=prompt.trim(),imageToSave=inlineImage;
-   const {data:createdQuestionId,error}=await client.rpc('k53_admin_create_question',{
+   const {data:createdQuestionId,error}=await client.rpc('k53_admin_create_question_v2',{
     p_content_version_id:versionId,p_category_id:categoryId,p_question_code:questionCodeToSave,
-    p_prompt:promptToSave,p_explanation:'',
+    p_prompt:promptToSave,p_question_type:questionType,
     p_options:options.map(o=>({...o,option_text:o.option_text.trim()}))
    });
    if(error)throw new Error('Save failed: '+error.message);
@@ -231,7 +231,7 @@ export default function ContentManager({client}) {
     catch(imageError){setNotice('Question and answers saved as draft, but the image failed. Reopen the question Images panel to retry.');setError(imageError?.message||'Image upload failed.');await load();return;}
    }
    setNotice('Saved successfully as draft. Question '+questionCodeToSave+' is now in the question bank.');
-   setQuestionCode('');setPrompt('');setOptions(blankOptions());setHasImage(false);setInlineImage(null);setInlineImagePreview('');setAiTopic('');setAiInstruction('');setAiNote('');setShowQuestion(false);
+   setQuestionCode('');setPrompt('');setQuestionType('single_choice');setOptions(blankOptions());setHasImage(false);setInlineImage(null);setInlineImagePreview('');setAiTopic('');setAiInstruction('');setAiNote('');setShowQuestion(false);
    try{await load()}catch(refreshError){setError('Question saved successfully, but list refresh failed: '+(refreshError?.message||'unknown error')+'. Refresh to view it.');}
   }catch(err){setError(err?.message||'Question could not be be saved. Your entered data has been kept.');}
   finally{setBusy(false)}
@@ -391,7 +391,7 @@ export default function ContentManager({client}) {
   {(showQuestion||editingQuestion)&&<form className="surface question-form" onSubmit={editingQuestion?saveEditedQuestion:addQuestion}>
    <div className="section-heading"><div><p className="eyebrow">QUESTION AUTHORING</p><h2>{editingQuestion?'Edit K53 question':'New K53 question'}</h2></div><span className="tag amber">{editingQuestion?'Will return to draft':'Saved as draft'}</span></div>
    <p className="muted">Manual question entry only. For document-based test generation, use the Ekhaya Elevate Test Paper Import panel above.</p>
-   <div className="form-grid">{!editingQuestion&&<><label>Content version<select required value={versionId} onChange={e=>setVersionId(e.target.value)}><option value="">Choose a draft version</option>{versions.filter(v=>['draft','review'].includes(v.status)).map(v=><option key={v.id} value={v.id}>{v.title} · {v.version_code}</option>)}</select></label><label>Category<select required value={categoryId} onChange={e=>setCategoryId(e.target.value)}><option value="">Choose category</option>{categories.filter(c=>c.is_active).map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label></>}<label>Question reference<input required value={questionCode} onChange={e=>setQuestionCode(e.target.value)} placeholder="RS-001"/></label><label className="span-two">Question text<textarea required rows="3" value={prompt} onChange={e=>setPrompt(e.target.value)} placeholder="Enter the question. For statement/combo questions, include the statements and ask learners to choose the correct combination."/></label></div>
+   <div className="form-grid">{!editingQuestion&&<><label>Content version<select required value={versionId} onChange={e=>setVersionId(e.target.value)}><option value="">Choose a draft version</option>{versions.filter(v=>['draft','review'].includes(v.status)).map(v=><option key={v.id} value={v.id}>{v.title} · {v.version_code}</option>)}</select></label><label>Category<select required value={categoryId} onChange={e=>setCategoryId(e.target.value)}><option value="">Choose category</option>{categories.filter(c=>c.is_active).map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label></>}<label>Question reference<input required value={questionCode} onChange={e=>setQuestionCode(e.target.value)} placeholder="RS-001"/></label><label>Question format<select value={questionType} onChange={e=>setQuestionType(e.target.value)}><option value="single_choice">Multiple choice — one correct answer</option><option value="statement_combination">Statements / correct combination</option></select></label><label className="span-two">Question text<textarea required rows="4" value={prompt} onChange={e=>setPrompt(e.target.value)} placeholder={questionType==='statement_combination'?'Add statements (i), (ii), (iii), then ask the learner to choose the correct combination.':'Enter the question wording.'}/><small>{questionType==='statement_combination'?'Put the statements and instruction in this field. Use the answer options below for combinations such as “(i) only”, “All are correct” or “(i) and (ii) only”.':'Keep the question direct; use answer options below.'}</small></label></div>
    <div className="form-grid"><label className="correct-choice"><input type="checkbox" checked={hasImage} onChange={e=>setHasImage(e.target.checked)}/> This question has an image</label></div>
    {<div className="inline-question-image"><label className="csv-file-picker"><ImagePlus size={16}/> Add road sign / vehicle control / diagram<input type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>chooseInlineQuestionImage(e.target.files?.[0])}/><small>Optional · JPG, PNG or WebP · up to 10 MB · attached when you save this question</small></label>{inlineImagePreview&&<div><img src={inlineImagePreview} alt="Selected question diagram preview" style={{maxWidth:'100%',maxHeight:300,objectFit:'contain',display:'block',margin:'12px 0'}}/><p>{inlineImage?.name}</p><button type="button" className="secondary" onClick={()=>chooseInlineQuestionImage(null)}>Remove selected image</button></div>}{editingQuestion&&<button type="button" className="secondary" onClick={()=>openMedia(editingQuestion)}><ImagePlus size={14}/> Manage existing images</button>}</div>}
    <div className="options-heading"><b>Answer options</b><small>Enter each answer and tick the checkbox beside the one correct answer. Only one can be selected.</small></div>
