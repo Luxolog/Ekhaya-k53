@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "workflow": "owner-review-preview",
+  "naming": {
+    "coki_source": "Ekhaya C1, Ekhaya C2, Ekhaya C3…",
+    "ekhaya_source": "E1, E2, E3…"
+  },
+  "limits": {
+    "max_questions_per_test": 70
+  },
+  "deduplication": {
+    "within_test": "normalized prompt plus normalized option text signature",
+    "across_packs": "check all existing question bank items and imported draft pack signatures before insert",
+    "duplicates_action": "skip and report; never silently create"
+  },
+  "answer_balance": {
+    "target_correct_option_distribution": [
+      "A",
+      "B",
+      "C",
+      "D"
+    ],
+    "rule": "rotate correct answer position across packs to keep counts balanced; shuffle option order only after correct answer has been independently verified",
+    "no_key": "leave correct_option_key unset and do not claim balanced answer key until admin audit"
+  },
+  "images": {
+    "per_question_asset_id": true,
+    "admin_can_preview_replace_delete": true,
+    "retain_source_asset_reference": true
+  },
+  "status_and_assignment": {
+    "initial_status": "preview",
+    "publish_requires_admin_status_change": true,
+    "school_assignment_requires_admin_action": true,
+    "never_auto_publish": true,
+    "never_auto_assign": true
+  },
+  "review_fields": [
+    "source_file",
+    "source_question_number",
+    "correct_option_key",
+    "answer_status",
+    "review_flags",
+    "image_asset_id",
+    "status"
+  ]
+}
