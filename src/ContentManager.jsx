@@ -24,7 +24,6 @@ export default function ContentManager({client}) {
  const [importHistory,setImportHistory]=useState([]),[categoryStats,setCategoryStats]=useState([]);
  const [hasMoreQuestions,setHasMoreQuestions]=useState(false),[questionsLoadingMore,setQuestionsLoadingMore]=useState(false);
  const [previewOpen,setPreviewOpen]=useState(false),[duplicateMatches,setDuplicateMatches]=useState([]),[duplicateBusy,setDuplicateBusy]=useState(false);
- const [versionPreview,setVersionPreview]=useState(null),[versionPreviewQuestions,setVersionPreviewQuestions]=useState([]),[versionPreviewBusy,setVersionPreviewBusy]=useState(false);
 
  async function load(){
   setError('');
@@ -56,9 +55,7 @@ export default function ContentManager({client}) {
    if(ch==='"'&&quoted&&next==='"'){field+='"';i++}
    else if(ch==='"'){quoted=!quoted}
    else if(ch===','&&!quoted){row.push(field);field=''}
-   else if((ch==='\
-'||ch==='\\r')&&!quoted){if(ch==='\\r'&&next==='\
-')i++;row.push(field);if(row.some(v=>v.trim()))rows.push(row);row=[];field=''}
+   else if((ch==='\\n'||ch==='\\r')&&!quoted){if(ch==='\\r'&&next==='\\n')i++;row.push(field);if(row.some(v=>v.trim()))rows.push(row);row=[];field=''}
    else field+=ch;
   }
   row.push(field);if(row.some(v=>v.trim()))rows.push(row);
@@ -241,21 +238,6 @@ export default function ContentManager({client}) {
   }catch(e){setError(e?.message||'Unexpected question review error.')}
   finally{setBusy(false)}
  }
- async function previewVersion(v){
-  setVersionPreview(v);setVersionPreviewQuestions([]);setVersionPreviewBusy(true);setError('');
-  const {data,error}=await client.from('questions').select('id,question_code,prompt,status,explanation,content_categories(name),question_options(option_key,option_text)').eq('content_version_id',v.id).order('question_code');
-  if(error)setError('Could not preview this version: '+error.message);else setVersionPreviewQuestions(data||[]);
-  setVersionPreviewBusy(false);
- }
- async function deleteVersion(v){
-  if(!['draft','review'].includes(v.status)){setError('Only draft or review versions can be deleted.');return}
-  if(!confirm('Delete content version “'+v.title+'” and its imported questions? This cannot be undone.'))return;
-  setBusy(true);setError('');setNotice('');
-  const {error}=await client.from('content_versions').delete().eq('id',v.id).in('status',['draft','review']);
-  if(error)setError('Delete failed: '+error.message+' The database may protect versions with linked questions; inspect the error before trying again.');
-  else{setNotice('Content version deleted.');setVersionPreview(null);await load()}
-  setBusy(false);
- }
  async function publishVersion(id){
   if(!confirm('Publish this content version? Confirm that all questions, answer keys and media have been reviewed.'))return;
   setBusy(true);setError('');setNotice('');
@@ -329,8 +311,7 @@ export default function ContentManager({client}) {
   <div className="mini-stats"><div><b>{categories.length}</b><span>Categories</span></div><div><b>{questions.length}</b><span>Questions shown</span></div><div><b>{versions.length}</b><span>Content versions</span></div></div>
   {error&&<div className="notice error">{error}</div>}{notice&&<div className="notice success">{notice}</div>}
   
-  {showTestImport&&<TestPaperImport client={client} categories={categories} versions={versions} onImported={load} onClose={()=>setShowTestImport(false)}/>}
-  {showImport&&<section className="surface csv-import-panel"><div className="section-heading"><div><p className="eyebrow">BULK QUESTION INTAKE</p><h2>Import question bank CSV</h2><p className="muted">Upload a CSV, validate every row and import approved-format content as drafts only.</p></div><button className="secondary" onClick={()=>{setShowImport(false);setImportRows([]);setImportReport('')}}>Close</button></div>
+  {showTestImport&&<TestPaperImport client={client} categories={categories} versions={versions} onImported={load} onClose={()=>setShowTestImport(false)}/>}\n  {showImport&&<section className="surface csv-import-panel"><div className="section-heading"><div><p className="eyebrow">BULK QUESTION INTAKE</p><h2>Import question bank CSV</h2><p className="muted">Upload a CSV, validate every row and import approved-format content as drafts only.</p></div><button className="secondary" onClick={()=>{setShowImport(false);setImportRows([]);setImportReport('')}}>Close</button></div>
    <div className="csv-format-note"><b>Required columns</b><code>question_code,prompt,option_a,option_b</code><small>Use option_c through option_f only when the source has them. correct_option is optional (A–F); quote CSV fields containing commas or line breaks.</small></div>
    <p className="muted">Required columns: question_code, prompt, option_a, option_b. Add option_c through option_f only when present. Optional columns: explanation, correct_option, source_reference, source_page. Leave correct_option blank when the source does not clearly identify the answer; the question will remain a draft without an answer key.</p>
    <label className="csv-file-picker">Choose CSV file<input type="file" accept=".csv,text/csv" onChange={e=>{const file=e.target.files?.[0];if(file)readImportFile(file)}}/></label>
@@ -369,10 +350,9 @@ export default function ContentManager({client}) {
    {importHistory.length===0?<p className="muted">No import history recorded yet.</p>:<div className="table-wrap"><table><thead><tr><th>File</th><th>Date</th><th>Total</th><th>Imported</th><th>Failed</th><th>Failure report</th></tr></thead><tbody>{importHistory.map(batch=><tr key={batch.id}><td>{batch.file_name}</td><td>{new Date(batch.created_at).toLocaleString()}</td><td>{batch.total_rows}</td><td>{batch.imported_rows}</td><td>{batch.failed_rows}</td><td>{batch.failed_rows>0?<button type="button" className="mini-approve" onClick={()=>downloadHistoryFailures(batch)}>Download CSV</button>:'—'}</td></tr>)}</tbody></table></div>}
   </section>
   <section className="surface table-surface"><div className="section-heading"><div><p className="eyebrow">RELEASE CONTROL</p><h2>Content versions</h2></div><span className="tag">{versions.length}</span></div>
-   {versions.map(v=><div className="list-row" key={v.id}><div className="category-icon"><BookOpen size={17}/></div><span><b>{v.title}</b><small className="mono">{v.version_code}</small></span><span className="tag">{v.status}</span><button type="button" className="mini-approve" onClick={()=>previewVersion(v)}>Preview</button>{['draft','review'].includes(v.status)&&<><button type="button" className="mini-approve" onClick={()=>{setStatusFilter('review');setNotice('Review queue filtered below. Open each question to verify it, then approve or reject.');document.querySelector('.table-surface')?.scrollIntoView({behavior:'smooth',block:'start'})}}>Review</button><button className="mini-approve" disabled={busy} onClick={()=>publishVersion(v.id)}>Publish</button><button type="button" className="mini-reject" disabled={busy} onClick={()=>deleteVersion(v)}><Trash2 size={13}/> Delete draft</button></>}</div>)}
+   {versions.map(v=><div className="list-row" key={v.id}><div className="category-icon"><BookOpen size={17}/></div><span><b>{v.title}</b><small className="mono">{v.version_code}</small></span><span className="tag">{v.status}</span>{['draft','review'].includes(v.status)&&<><button type="button" className="mini-approve" onClick={()=>{setStatusFilter('review');setNotice('Review queue filtered below. Open each question to verify it, then approve or reject.');document.querySelector('.table-surface')?.scrollIntoView({behavior:'smooth',block:'start'})}}>Review</button><button className="mini-approve" disabled={busy} onClick={()=>publishVersion(v.id)}>Publish</button></>}</div>)}
    {versions.length===0&&<div className="empty-state"><BookOpen size={22}/><h3>No content versions yet</h3><p>Create a draft version from the Content Versions section.</p></div>}
   </section>
-  {versionPreview&&<div className="media-modal-backdrop" onClick={()=>setVersionPreview(null)}><section className="media-modal" onClick={e=>e.stopPropagation()}><div className="section-heading"><div><p className="eyebrow">CONTENT VERSION PREVIEW</p><h2>{versionPreview.title}</h2><p className="muted">{versionPreview.version_code} · {versionPreview.status} · {versionPreviewQuestions.length} questions</p></div><button className="icon-button" onClick={()=>setVersionPreview(null)}><X size={18}/></button></div>{versionPreviewBusy?<p>Loading preview…</p>:versionPreviewQuestions.length===0?<p className="muted">This version contains no questions.</p>:versionPreviewQuestions.map(q=><article className="learner-question-preview" key={q.id}><b>{q.question_code} · {q.status} · {q.content_categories?.name||'Uncategorized'}</b><p>{q.prompt}</p>{(q.question_options||[]).sort((a,b)=>a.option_key.localeCompare(b.option_key)).map(o=><div key={o.option_key}><b>{o.option_key}.</b> {o.option_text}</div>)}{q.explanation&&<details><summary>Explanation</summary><p>{q.explanation}</p></details>}</article>)}</section></div>}
   {mediaQuestion&&<div className="media-modal-backdrop" onClick={()=>setMediaQuestion(null)}><section className="media-modal" onClick={e=>e.stopPropagation()}><div className="section-heading"><div><p className="eyebrow">QUESTION MEDIA</p><h2>Images for {mediaQuestion.question_code}</h2><p className="muted">{mediaQuestion.prompt}</p></div><button className="icon-button" onClick={()=>setMediaQuestion(null)}><X size={18}/></button></div>
    <form className="media-upload-form" onSubmit={uploadImage}><label className="upload-drop"><UploadCloud size={22}/><b>{imageFiles.length?imageFiles.length+' image(s) selected':imageFile?imageFile.name:'Choose image(s) from your computer'}</b><small>JPG, PNG or WebP · Maximum 10 MB each · select multiple files</small><input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={e=>{const files=Array.from(e.target.files||[]);setImageFiles(files);setImageFile(files[0]||null)}}/></label><label>Attach image to<select value={mediaOptionId} onChange={e=>setMediaOptionId(e.target.value)}><option value="">Whole question</option>{mediaOptions.map(option=><option key={option.id} value={option.id}>Option {option.option_key} — {option.option_text}</option>)}</select></label><label>Alternative text (optional; defaults to each filename)<input value={imageAlt} onChange={e=>setImageAlt(e.target.value)} placeholder="Describe the road sign or diagram for accessibility"/></label><label>Caption (optional)<input value={imageCaption} onChange={e=>setImageCaption(e.target.value)} placeholder="e.g. Stop sign at a controlled intersection"/></label><div className="form-grid"><label>Display width (%)<input type="number" min="10" max="100" step="5" value={imageWidth} onChange={e=>setImageWidth(Math.max(10,Math.min(100,Number(e.target.value)||100)))}/><small>Responsive width within learner view</small></label><label>Display height (px, optional)<input type="number" min="80" max="1200" step="10" value={imageHeight} onChange={e=>setImageHeight(e.target.value)}/><small>Leave blank to preserve natural image ratio</small></label></div><button className="primary" disabled={mediaBusy||(!imageFile&&!imageFiles.length)}>{mediaBusy?'Uploading…':'Upload and attach image(s)'}</button></form>
    {pendingMediaCleanup.length>0&&<div className="notice error"><b>{pendingMediaCleanup.length} removed-option image(s) awaiting Storage cleanup.</b><p>These objects are detached from the question. The server retains their paths until Storage confirms deletion.</p><button type="button" className="secondary" disabled={mediaBusy} onClick={retryRemovedOptionMediaCleanup}>Retry Storage cleanup</button></div>}
