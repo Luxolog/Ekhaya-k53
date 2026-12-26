@@ -17,22 +17,16 @@ export default function TestTemplateManager({client}){
    client.from('school_test_templates').select('id,school_id,test_template_id,assigned_by').order('created_at',{ascending:false}).limit(100)
   ]);
   if(v.error||c.error||t.error||s.error||a.error)setError(v.error?.message||c.error?.message||t.error?.message||s.error?.message||a.error?.message);
-  const [links]=await Promise.all([client.from('test_template_questions').select('test_template_id,question_id,display_order').order('display_order').limit(1000)]);
+  const templateIds=(t.data||[]).map(x=>x.id);\n  const {data:linksData,error:linksError}=templateIds.length?await client.from('test_template_questions').select('test_template_id,question_id,display_order').in('test_template_id',templateIds).order('display_order').limit(1000):{data:[],error:null};\n  if(linksError)setError(linksError.message);
   const versionMap=new Map((v.data||[]).map(x=>[x.id,x.title])),categoryMap=new Map((c.data||[]).map(x=>[x.id,x.name])),schoolMap=new Map((s.data||[]).map(x=>[x.id,x.name])),templateMap=new Map((t.data||[]).map(x=>[x.id,x.title]));
-  const grouped={};for(const x of links.data||[]){(grouped[x.test_template_id]||(grouped[x.test_template_id]=[])).push(x)}
+  const grouped={};for(const x of linksData||[]){(grouped[x.test_template_id]||(grouped[x.test_template_id]=[])).push(x)}
   setVersions(v.data||[]);setCategories(c.data||[]);setTemplates((t.data||[]).map(x=>({...x,content_versions:{title:versionMap.get(x.content_version_id)},content_categories:{name:categoryMap.get(x.category_id)},test_template_questions:grouped[x.id]||[]})));setSchools(s.data||[]);setAssignments((a.data||[]).map(x=>({...x,schools:{name:schoolMap.get(x.school_id)},test_templates:{title:templateMap.get(x.test_template_id)}})));
   if(!assignSchool&&s.data?.length)setAssignSchool(s.data[0].id);
   if(!assignTemplate&&t.data?.some(x=>x.status==='published'))setAssignTemplate(t.data.find(x=>x.status==='published').id);
   if(!versionId&&v.data?.length)setVersionId(v.data.find(x=>x.status==='published')?.id||v.data[0].id);
   if(!categoryId&&c.data?.length)setCategoryId(c.data[0].id);
  }
- async function loadQuestions(){
-  if(!versionId||!categoryId){setQuestions([]);return}
-  const {data,error}=await client.from('questions').select('id,question_code,prompt,content_versions(status),question_media(id,storage_path,alt_text,caption,media_type,display_order),question_options(id,option_key,option_text)').eq('content_version_id',versionId).eq('category_id',categoryId).eq('status','approved').order('question_code');
-  if(error)setError(error.message);else setQuestions(data||[]);
-  setSelected([]);
- }
- useEffect(()=>{loadBase()},[]);
+ async function loadQuestions(){\n  if(!versionId||!categoryId){setQuestions([]);return}\n  setError('');\n  const {data:base,error}=await client.from('questions').select('id,question_code,prompt,status,content_version_id,category_id').eq('content_version_id',versionId).eq('category_id',categoryId).eq('status','approved').order('question_code').limit(100);\n  if(error){setError('Question list failed: '+error.message);setQuestions([]);return}\n  const ids=(base||[]).map(q=>q.id);\n  if(!ids.length){setQuestions([]);setSelected([]);return}\n  const [opts,media]=await Promise.all([client.from('question_options').select('id,question_id,option_key,option_text').in('question_id',ids).order('display_order'),client.from('question_media').select('id,question_id,storage_path,alt_text,caption,media_type,display_order').in('question_id',ids).order('display_order')]);\n  if(opts.error||media.error){setError('Question details failed: '+(opts.error?.message||media.error?.message));setQuestions([]);return}\n  const group=(rows,key)=>{const m={};for(const r of rows||[])(m[r[key]]||(m[r[key]]=[])).push(r);return m};const om=group(opts.data,'question_id'),mm=group(media.data,'question_id');\n  setQuestions((base||[]).map(q=>({...q,content_versions:{status:versions.find(v=>v.id===q.content_version_id)?.status},question_options:om[q.id]||[],question_media:mm[q.id]||[]})));setSelected([]);\n }\n useEffect(()=>{loadBase()},[]);
  useEffect(()=>{let active=true;async function loadPreviewMedia(){const urls={};for(const q of ordered){for(const m of q.question_media||[]){const {data,error}=await client.storage.from('k53-content').createSignedUrl(m.storage_path,3600);if(!error&&data?.signedUrl)urls[m.id]=data.signedUrl;}}if(active)setMediaPreviewUrls(urls);}if(preview)loadPreviewMedia();return()=>{active=false}},[preview,selected,questions,client]);
  useEffect(()=>{loadQuestions()},[versionId,categoryId]);
  function toggle(id){setSelected(old=>old.includes(id)?old.filter(x=>x!==id):[...old,id])}
