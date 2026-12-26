@@ -10,14 +10,17 @@ export default function TestTemplateManager({client}){
  const [show,setShow]=useState(false),[preview,setPreview]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState(''),[validation,setValidation]=useState([]);
  async function loadBase(){
   const [v,c,t,s,a]=await Promise.all([
-   client.from('content_versions').select('id,version_code,title,status').order('created_at',{ascending:false}),
-   client.from('content_categories').select('id,name').eq('is_active',true).order('name'),
-   client.from('test_templates').select('id,code,title,status,duration_minutes,pass_mark_percent,content_versions(title),content_categories(name),test_template_questions(question_id,display_order)').order('created_at',{ascending:false}),
-   client.from('schools').select('id,name,slug,status').eq('status','active').order('name'),
-   client.from('school_test_templates').select('id,school_id,test_template_id,schools(name),test_templates(title,status)').order('created_at',{ascending:false})
+   client.from('content_versions').select('id,version_code,title,status').order('created_at',{ascending:false}).limit(100),
+   client.from('content_categories').select('id,name').eq('is_active',true).order('name').limit(100),
+   client.from('test_templates').select('id,code,title,status,duration_minutes,pass_mark_percent,content_version_id,category_id').order('created_at',{ascending:false}).limit(100),
+   client.from('schools').select('id,name,slug,status').eq('status','active').order('name').limit(100),
+   client.from('school_test_templates').select('id,school_id,test_template_id,assigned_by').order('created_at',{ascending:false}).limit(100)
   ]);
   if(v.error||c.error||t.error||s.error||a.error)setError(v.error?.message||c.error?.message||t.error?.message||s.error?.message||a.error?.message);
-  setVersions(v.data||[]);setCategories(c.data||[]);setTemplates(t.data||[]);setSchools(s.data||[]);setAssignments(a.data||[]);
+  const [links]=await Promise.all([client.from('test_template_questions').select('test_template_id,question_id,display_order').order('display_order').limit(1000)]);
+  const versionMap=new Map((v.data||[]).map(x=>[x.id,x.title])),categoryMap=new Map((c.data||[]).map(x=>[x.id,x.name])),schoolMap=new Map((s.data||[]).map(x=>[x.id,x.name])),templateMap=new Map((t.data||[]).map(x=>[x.id,x.title]));
+  const grouped={};for(const x of links.data||[]){(grouped[x.test_template_id]||(grouped[x.test_template_id]=[])).push(x)}
+  setVersions(v.data||[]);setCategories(c.data||[]);setTemplates((t.data||[]).map(x=>({...x,content_versions:{title:versionMap.get(x.content_version_id)},content_categories:{name:categoryMap.get(x.category_id)},test_template_questions:grouped[x.id]||[]})));setSchools(s.data||[]);setAssignments((a.data||[]).map(x=>({...x,schools:{name:schoolMap.get(x.school_id)},test_templates:{title:templateMap.get(x.test_template_id)}})));
   if(!assignSchool&&s.data?.length)setAssignSchool(s.data[0].id);
   if(!assignTemplate&&t.data?.some(x=>x.status==='published'))setAssignTemplate(t.data.find(x=>x.status==='published').id);
   if(!versionId&&v.data?.length)setVersionId(v.data.find(x=>x.status==='published')?.id||v.data[0].id);
