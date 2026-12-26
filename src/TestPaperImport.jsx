@@ -183,13 +183,13 @@ export default function TestPaperImport({ client, categories, versions, onImport
     const source = sourceBody.source_text;
     // Split by page markers where possible; each call handles a smaller source
     // section and only produces 12 questions, reducing edge-function memory/output.
-    const pages = source.split(/(?=\\[PAGE \\d+\\])/g).map(s => s.trim()).filter(Boolean);
+    const pages = source.split(/(?=\[PAGE \d+\])/g).map(s => s.trim()).filter(Boolean);
     const chunks = [];
     let chunk = '';
     const targetSize = Math.ceil(source.length / 6);
     for (const page of (pages.length > 1 ? pages : [source])) {
       if (chunk && chunk.length + page.length > targetSize) { chunks.push(chunk); chunk = ''; }
-      chunk += (chunk ? '\\n' : '') + page;
+      chunk += (chunk ? '\n' : '') + page;
     }
     if (chunk) chunks.push(chunk);
     const batches = chunks.length > 1 ? chunks : Array.from({length:6},(_,i)=>source.slice(Math.floor(i*source.length/6),Math.floor((i+1)*source.length/6))).filter(Boolean);
@@ -205,7 +205,7 @@ export default function TestPaperImport({ client, categories, versions, onImport
             mode: 'document_test',
             topic: title || file?.name || 'K53 source test',
             document_title: file?.name || 'K53 source test',
-            instruction: aiPrompt.trim() + '\\nThis is batch ' + (batchIndex + 1) + ' of 6. Generate up to 12 questions only from this source section; focus on different facts within this section.',
+            instruction: aiPrompt.trim() + '\nThis is batch ' + (batchIndex + 1) + ' of 6. Generate up to 12 questions only from this source section; focus on different facts within this section.',
             category: categories.find(c => c.id === prerequisites.categoryId)?.name || 'K53',
             source_text: batchSource,
             question_count: 12
