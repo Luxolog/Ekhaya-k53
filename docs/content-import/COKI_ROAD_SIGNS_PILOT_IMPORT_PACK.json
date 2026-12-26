@@ -1,16 +1,163 @@
 {
-  "title": "Coki Road Signs Pilot Practice Test",
+  "title": "Ekhaya C1 — Coki Road Signs Pilot (Preview)",
   "content_version": "k53-2027.1",
   "category": "Road signs, signals and markings",
-  "status": "prepared_for_authenticated_admin_import",
+  "status": "preview",
   "questions": [
-    {"code":"PILOT-Q087","prompt":"This road sign shows you that there…","options":[{"key":"A","text":"Is two-way traffic at the following road that crosses the road you are on"},{"key":"B","text":"Are two lanes ahead in different directions"},{"key":"C","text":"Is two-way traffic ahead on the one-way road you are travelling on"}],"answer":"C","image_required":true},
-    {"code":"PILOT-Q089","prompt":"This road sign warns you that there is…","options":[{"key":"A","text":"Possibly pedestrians ahead"},{"key":"B","text":"A marked pedestrian crossing ahead"},{"key":"C","text":"Possibly school kids close to or in the road"}],"answer":"B","image_required":true},
-    {"code":"PILOT-Q090","prompt":"This road sign shows you that…","options":[{"key":"A","text":"It is a special lane for cyclists"},{"key":"B","text":"No cyclists are allowed there"},{"key":"C","text":"You must be on the lookout for cyclists"}],"answer":"C","image_required":true},
-    {"code":"PILOT-Q095","prompt":"This road sign shows you that…","options":[{"key":"A","text":"There is a possibility of a flood ahead"},{"key":"B","text":"The road ends because of water ahead"},{"key":"C","text":"There is a low water bridge ahead"}],"answer":"C","image_required":true},
-    {"code":"PILOT-Q096","prompt":"When you see this road sign you must…","options":[{"key":"A","text":"Look out for road works where tractors operate"},{"key":"B","text":"Know that only agricultural vehicles may drive there"},{"key":"C","text":"Be on the lookout for agricultural vehicles that may be on the road"}],"answer":"C","image_required":true},
-    {"code":"PILOT-Q097","prompt":"This road sign shows you that there is a…","options":[{"key":"A","text":"Curve to the left ahead"},{"key":"B","text":"Temporary obstruction left of the road / Pass on the right of this sign"},{"key":"C","text":"Temporary detour to the left"}],"answer":"B","image_required":true}
+    {
+      "code": "PILOT-Q087",
+      "prompt": "This road sign shows you that there…",
+      "options": [
+        {
+          "key": "A",
+          "text": "Is two-way traffic at the following road that crosses the road you are on"
+        },
+        {
+          "key": "B",
+          "text": "Are two lanes ahead in different directions"
+        },
+        {
+          "key": "C",
+          "text": "Is two-way traffic ahead on the one-way road you are travelling on"
+        }
+      ],
+      "image_required": true,
+      "correct_option_key": "C",
+      "answer_status": "draft_answer_needs_owner_audit",
+      "image_asset_id": null,
+      "status": "preview"
+    },
+    {
+      "code": "PILOT-Q089",
+      "prompt": "This road sign warns you that there is…",
+      "options": [
+        {
+          "key": "A",
+          "text": "Possibly pedestrians ahead"
+        },
+        {
+          "key": "B",
+          "text": "A marked pedestrian crossing ahead"
+        },
+        {
+          "key": "C",
+          "text": "Possibly school kids close to or in the road"
+        }
+      ],
+      "answer": "B",
+      "image_required": true,
+      "correct_option_key": "B",
+      "answer_status": "draft_answer_needs_owner_audit",
+      "image_asset_id": null,
+      "status": "preview"
+    },
+    {
+      "code": "PILOT-Q090",
+      "prompt": "This road sign shows you that…",
+      "options": [
+        {
+          "key": "A",
+          "text": "It is a special lane for cyclists"
+        },
+        {
+          "key": "B",
+          "text": "No cyclists are allowed there"
+        },
+        {
+          "key": "C",
+          "text": "You must be on the lookout for cyclists"
+        }
+      ],
+      "answer": "C",
+      "image_required": true,
+      "correct_option_key": "C",
+      "answer_status": "draft_answer_needs_owner_audit",
+      "image_asset_id": null,
+      "status": "preview"
+    },
+    {
+      "code": "PILOT-Q095",
+      "prompt": "This road sign shows you that…",
+      "options": [
+        {
+          "key": "A",
+          "text": "There is a possibility of a flood ahead"
+        },
+        {
+          "key": "B",
+          "text": "The road ends because of water ahead"
+        },
+        {
+          "key": "C",
+          "text": "There is a low water bridge ahead"
+        }
+      ],
+      "answer": "C",
+      "image_required": true,
+      "correct_option_key": "C",
+      "answer_status": "draft_answer_needs_owner_audit",
+      "image_asset_id": null,
+      "status": "preview"
+    },
+    {
+      "code": "PILOT-Q096",
+      "prompt": "When you see this road sign you must…",
+      "options": [
+        {
+          "key": "A",
+          "text": "Look out for road works where tractors operate"
+        },
+        {
+          "key": "B",
+          "text": "Know that only agricultural vehicles may drive there"
+        },
+        {
+          "key": "C",
+          "text": "Be on the lookout for agricultural vehicles that may be on the road"
+        }
+      ],
+      "answer": "C",
+      "image_required": true,
+      "correct_option_key": "C",
+      "answer_status": "draft_answer_needs_owner_audit",
+      "image_asset_id": null,
+      "status": "preview"
+    },
+    {
+      "code": "PILOT-Q097",
+      "prompt": "This road sign shows you that there is a…",
+      "options": [
+        {
+          "key": "A",
+          "text": "Curve to the left ahead"
+        },
+        {
+          "key": "B",
+          "text": "Temporary obstruction left of the road / Pass on the right of this sign"
+        },
+        {
+          "key": "C",
+          "text": "Temporary detour to the left"
+        }
+      ],
+      "answer": "B",
+      "image_required": true,
+      "correct_option_key": "B",
+      "answer_status": "draft_answer_needs_owner_audit",
+      "image_asset_id": null,
+      "status": "preview"
+    }
   ],
-  "template": {"code":"COKI-ROAD-SIGNS-PILOT-01","title":"Coki Road Signs Pilot Practice Test","description":"Short pilot practice assessment based on owner-supplied road-sign questions. Not certified official K53 content.","duration_minutes":10,"pass_mark_percent":67},
-  "publish_gate": "Requires image assets to be uploaded and linked, authenticated platform-owner review/import, and approval of answer key. Do not publish while image_required assets are absent."
+  "template": {
+    "code": "EKHAYA-C1",
+    "title": "Ekhaya C1 — Coki Road Signs Pilot (Preview)",
+    "description": "Short pilot practice assessment based on owner-supplied road-sign questions. Not certified official K53 content.",
+    "duration_minutes": 10,
+    "pass_mark_percent": 67
+  },
+  "publish_gate": "Requires image assets to be uploaded and linked, authenticated platform-owner review/import, and approval of answer key. Do not publish while image_required assets are absent.",
+  "published": false,
+  "assigned_school_ids": [],
+  "max_questions": 70,
+  "answer_position_balance": "Pending owner verification of answer key; don't shuffle choices until key verified."
 }
