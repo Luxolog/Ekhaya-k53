@@ -210,35 +210,75 @@ async function checkQuestionDuplicates(questionPrompt=prompt,code=questionCode,e
   if(verify||!check)throw new Error('Question saved but image attachment verification failed.');
  }
  async function addQuestion(e){
-  e.preventDefault();if(busy)return;
-  setBusy(true);setError('');setNotice('');
+  e.preventDefault();
+  if(busy)return;
+  setBusy(true);
+  setError('');
+  setNotice('');
+
   try{
    if(!versionId)throw new Error('Choose a draft or review content version.');
    if(!categoryId)throw new Error('Choose an active category.');
-   if(!questionCode.trim())throw new Error('Enter a question reference/code.');
-   if(!prompt.trim())throw new Error('Enter the question text.');
+   const code=questionCode.trim();
+   const text=prompt.trim();
+   if(!code)throw new Error('Enter a question reference/code.');
+   if(!text)throw new Error('Enter the question text.');
    if(options.length<2||options.length>6)throw new Error('A question needs 2–6 answer options.');
-   if(options.some(o=>!o.option_text.trim()))throw new Error('Fill in every answer option before saving.');
-   if(options.filter(o=>o.is_correct).length!==1)throw new Error('Select exactly one correct answer.');
-   const duplicates=await checkQuestionDuplicates(prompt,questionCode,null);
+   if(options.some(option=>!option.option_text.trim()))throw new Error('Fill in every answer option before saving.');
+   if(options.filter(option=>option.is_correct).length!==1)throw new Error('Select exactly one correct answer.');
+
+   const duplicates=await checkQuestionDuplicates(text,code,null);
    if(duplicates.length)throw new Error('Possible duplicate found. Review the matches before saving.');
-   const questionCodeToSave=questionCode.trim(),promptToSave=prompt.trim(),imageToSave=inlineImage;
-   const {data:createdQuestionId,error}=await withQuestionBankTimeout(client.rpc('k53_admin_create_question_v2',{
-    p_content_version_id:versionId,p_category_id:categoryId,p_question_code:questionCodeToSave,
-    p_prompt:promptToSave,p_question_type:questionType,
-    p_options:options.map(o=>({...o,option_text:o.option_text.trim()}))
-   });
-   if(error)throw new Error('Save failed: '+error.message);
-   if(!createdQuestionId)throw new Error('Save returned no question ID. Your form has been kept; refresh the list and check before retrying.');
-   if(imageToSave){
-    try{await saveInlineQuestionImage(createdQuestionId)}
-    catch(imageError){setNotice('Question and answers saved as draft, but the image failed. Reopen the question Images panel to retry.');setError(imageError?.message||'Image upload failed.');await load();return;}
+
+   const payload={
+    p_content_version_id:versionId,
+    p_category_id:categoryId,
+    p_question_code:code,
+    p_prompt:text,
+    p_question_type:questionType,
+    p_options:options.map(option=>({...option,option_text:option.option_text.trim()}))
+   };
+   const result=await withQuestionBankTimeout(
+    client.rpc('k53_admin_create_question_v2',payload),
+    'Save question'
+   );
+   if(result.error)throw new Error('Save failed: '+result.error.message);
+   const createdQuestionId=result.data;
+   if(!createdQuestionId)throw new Error('Save returned no question ID. Your form data is still here; check the question list before retrying.');
+
+   if(inlineImage){
+    try{
+     await saveInlineQuestionImage(createdQuestionId);
+    }catch(imageError){
+     setNotice('Question and answers were saved as a draft, but the image upload failed. Reopen Images to retry.');
+     setError(imageError?.message||'Image upload failed.');
+     await load();
+     return;
+    }
    }
-   setNotice('Saved successfully as draft. Question '+questionCodeToSave+' is now in the question bank.');
-   setQuestionCode('');setPrompt('');setQuestionType('single_choice');setOptions(blankOptions());setHasImage(false);setInlineImage(null);setInlineImagePreview('');setAiTopic('');setAiInstruction('');setAiNote('');setShowQuestion(false);
-   try{await load()}catch(refreshError){setError('Question saved successfully, but list refresh failed: '+(refreshError?.message||'unknown error')+'. Refresh to view it.');}
-  }catch(err){setError(err?.message||'Question could not be be saved. Your entered data has been kept.');}
-  finally{setBusy(false)}
+
+   setNotice('Saved successfully as draft. Question '+code+' is now in the question bank.');
+   setQuestionCode('');
+   setPrompt('');
+   setQuestionType('single_choice');
+   setOptions(blankOptions());
+   setHasImage(false);
+   setInlineImage(null);
+   setInlineImagePreview('');
+   setAiTopic('');
+   setAiInstruction('');
+   setAiNote('');
+   setShowQuestion(false);
+   try{
+    await load();
+   }catch(refreshError){
+    setError('Question saved, but the list refresh failed: '+(refreshError?.message||'unknown error')+'. Refresh to view it.');
+   }
+  }catch(err){
+   setError(err?.message||'Question could not be saved. Your entered data has been kept.');
+  }finally{
+   setBusy(false);
+  }
  }
  async function startEditQuestion(q){
   const rows=(q.question_options||[]).slice().sort((a,b)=>a.option_key.localeCompare(b.option_key));
