@@ -6,7 +6,8 @@
     "All 72 questions and options extracted into two tests of 36 questions each.",
     "Source PDF does not include a verified answer key; correct_option_key remains null pending owner audit.",
     "No publication or school assignment.",
-    "Images are independently attachable, replaceable and removable by admin."
+    "Images are independently attachable, replaceable and removable by admin.",
+    "Question stems cleaned for readability against the source PDF; source answer options retained. Some ambiguities in original wording remain flagged for owner review."
   ],
   "tests": [
     {
@@ -15,7 +16,7 @@
       "questions": [
         {
           "source_number": 1,
-          "prompt": "You May Not_",
+          "prompt": "You may not…",
           "options": [
             {
               "key": "A",
@@ -37,7 +38,7 @@
         },
         {
           "source_number": 2,
-          "prompt": "When you want to change lanes and drive from one lane to the other you must... (i) Only do it when it is safe to do so (ii) Switch on your flickers in time to show what you are going to do (iii) Use the mirrors of your vehicle to ensure that you know of other traffic around you CHOOSE THE CORRECT COMBINATION",
+          "prompt": "When changing lanes, you must… (i) Only do so when it is safe; (ii) Signal in time to show your intention; (iii) Use your vehicle’s mirrors to check for other traffic. Choose the correct combination.",
           "options": [
             {
               "key": "A",
@@ -59,7 +60,7 @@
         },
         {
           "source_number": 3,
-          "prompt": "When may you not overtake another vehicle? When you ... (i) Are nearing the top of hill (ii) Are nearing a curve (iii) Can only see 100m in front of you because of dust over the road SELECT THE CORRECT COMBINATION",
+          "prompt": "When may you not overtake another vehicle? When you… (i) Are nearing the top of a hill; (ii) Are nearing a curve; (iii) Can see only 100 m ahead because of dust over the road. Choose the correct combination.",
           "options": [
             {
               "key": "A",
@@ -81,7 +82,7 @@
         },
         {
           "source_number": 4,
-          "prompt": "When are you allowed to drive on the shoulder of a road? (i) Any time if you want to let another vehicle to pass you (ii) In daytime when you want to allow another vehicle pass you and its safe (iii) When on a freeway with 4 lanes in both directions, you want to drive slower than 120 km/h (iv) When you have a flat tyre and you want to park there to change it SELECT THE CORRECT COMBINATION",
+          "prompt": "When are you allowed to drive on the shoulder of a road? (i) Any time you want to let another vehicle pass; (ii) In daytime, when you want to allow another vehicle to pass and it is safe; (iii) On a freeway with four lanes in both directions, when driving slower than 120 km/h; (iv) When you have a flat tyre and want to stop there to change it. Choose the correct combination.",
           "options": [
             {
               "key": "A",
@@ -103,7 +104,7 @@
         },
         {
           "source_number": 5,
-          "prompt": "You may not obtain a learner's licence if... (i) You already have a licence that authorises the driving of the same vehicle class. (ii) You are declared unfit to obtain a driving licence for a certain period and that period still prevails. (iii) Your licence was suspended temporarily and the suspension has not yet expired. SELECT THE CORRECT COMBINATION",
+          "prompt": "You may not obtain a learner’s licence if… (i) You already have a licence authorising the same vehicle class; (ii) You are declared unfit to obtain a driving licence for a period that is still in effect; (iii) Your licence was temporarily suspended and the suspension has not expired. Choose the correct combination.",
           "options": [
             {
               "key": "A",
@@ -125,7 +126,7 @@
         },
         {
           "source_number": 6,
-          "prompt": "At an intersection...",
+          "prompt": "At an intersection…",
           "options": [
             {
               "key": "A",
@@ -147,7 +148,7 @@
         },
         {
           "source_number": 7,
-          "prompt": "The licence for your vehicle (clearance certificate) is valid for --",
+          "prompt": "The licence for your vehicle (clearance certificate) is valid for how long?",
           "options": [
             {
               "key": "A",
@@ -169,7 +170,7 @@
         },
         {
           "source_number": 8,
-          "prompt": "Unless otherwise shown by a sign, the general speed limit in an urban area is ...km/h.",
+          "prompt": "Unless a sign indicates otherwise, the general speed limit in an urban area is… km/h.",
           "options": [
             {
               "key": "A",
@@ -191,7 +192,7 @@
         },
         {
           "source_number": 9,
-          "prompt": "The legal speed limit which you may drive...",
+          "prompt": "The legal speed limit you may drive at…",
           "options": [
             {
               "key": "A",
@@ -213,7 +214,7 @@
         },
         {
           "source_number": 10,
-          "prompt": "You may...",
+          "prompt": "You may…",
           "options": [
             {
               "key": "A",
@@ -235,7 +236,7 @@
         },
         {
           "source_number": 11,
-          "prompt": "If you see that someone wants to overtake you, you must... (i) Not drive faster (ii) Keep to the left as far as is safe (iii) Give hand signals to allow the person to pass safely SELECT THE CORRECT COMBINATION",
+          "prompt": "If you see that someone wants to overtake you, you must… (i) Not drive faster; (ii) Keep left as far as it is safe; (iii) Give hand signals to allow the person to pass safely. Choose the correct combination.",
           "options": [
             {
               "key": "A",
@@ -257,7 +258,7 @@
         },
         {
           "source_number": 12,
-          "prompt": "The furthest that your vehicle's dim light may shine in front of you, is...m",
+          "prompt": "The furthest distance your vehicle’s dipped headlights may shine ahead is… m.",
           "options": [
             {
               "key": "A",
@@ -279,7 +280,7 @@
         },
         {
           "source_number": 13,
-          "prompt": "What is the longest period that a vehicle may be parked on one place on a road outside urban areas?",
+          "prompt": "What is the longest period a vehicle may be parked in one place on a road outside an urban area?",
           "options": [
             {
               "key": "A",
@@ -301,7 +302,7 @@
         },
         {
           "source_number": 14,
-          "prompt": "At an intersection...",
+          "prompt": "At an intersection…",
           "options": [
             {
               "key": "A",
@@ -323,7 +324,7 @@
         },
         {
           "source_number": 15,
-          "prompt": "You are not allowed to stop...",
+          "prompt": "You are not allowed to stop…",
           "options": [
             {
               "key": "A",
@@ -345,7 +346,7 @@
         },
         {
           "source_number": 16,
-          "prompt": "You are not allowed to stop...",
+          "prompt": "You are not allowed to stop…",
           "options": [
             {
               "key": "A",
@@ -367,7 +368,7 @@
         },
         {
           "source_number": 17,
-          "prompt": "You may pass another vehicle on the left-hand side if it... (i) Indicates that it is going to turn right (ii) Drives on the right-hand side of a road with a shoulder were you can pass (iii) Drives in a town in the right hand lane with 2 lanes in the same direction SELECT THE CORRECT COMBINATION",
+          "prompt": "You may pass another vehicle on the left-hand side if it… (i) Indicates that it is turning right; (ii) Drives on the right-hand side of a road where there is a shoulder you can use to pass; (iii) Drives in the right-hand lane in a town where two lanes travel in the same direction. Choose the correct combination.",
           "options": [
             {
               "key": "A",
@@ -389,7 +390,7 @@
         },
         {
           "source_number": 18,
-          "prompt": "You may overtake another vehicle on the left hand side... (i) When that vehicle is going to turn right and the road is wide enough that it is not necessary to drive on the shoulder (ii) Where the road has 2 lanes for traffic in the same direction (iii) If a police officer instructs you to do so SELECT THE CORRECT COMBINATION",
+          "prompt": "You may overtake another vehicle on the left-hand side… (i) When it is turning right and the road is wide enough that you do not need to drive on the shoulder; (ii) Where the road has two lanes for traffic in the same direction; (iii) If a police officer instructs you to do so. Choose the correct combination.",
           "options": [
             {
               "key": "A",
@@ -411,7 +412,7 @@
         },
         {
           "source_number": 19,
-          "prompt": "You may on a public road...",
+          "prompt": "You may, on a public road…",
           "options": [
             {
               "key": "A",
@@ -433,7 +434,7 @@
         },
         {
           "source_number": 20,
-          "prompt": "The last action that you must take before moving to another lane is to...",
+          "prompt": "The last action you must take before moving to another lane is to…",
           "options": [
             {
               "key": "A",
@@ -455,7 +456,7 @@
         },
         {
           "source_number": 21,
-          "prompt": "When are you allowed to drive your vehicle on the right -hand side of a road with traffic in both directions?",
+          "prompt": "When are you allowed to drive on the right-hand side of a road carrying traffic in both directions?",
           "options": [
             {
               "key": "A",
@@ -477,7 +478,7 @@
         },
         {
           "source_number": 22,
-          "prompt": "If you come to a robot and the red light flashes, you must...",
+          "prompt": "If you come to a traffic signal with a flashing red light, you must…",
           "options": [
             {
               "key": "A",
@@ -499,7 +500,7 @@
         },
         {
           "source_number": 23,
-          "prompt": "A vehicle of which the brakes are not good, must be towed",
+          "prompt": "A vehicle with defective brakes must be towed…",
           "options": [
             {
               "key": "A",
@@ -521,7 +522,7 @@
         },
         {
           "source_number": 24,
-          "prompt": "A safe following distance is, when the vehicle in front of you suddenly stops, you could....",
+          "prompt": "A safe following distance means that if the vehicle in front of you suddenly stops, you could…",
           "options": [
             {
               "key": "A",
@@ -543,7 +544,7 @@
         },
         {
           "source_number": 25,
-          "prompt": "You may not",
+          "prompt": "You may not…",
           "options": [
             {
               "key": "A",
@@ -565,7 +566,7 @@
         },
         {
           "source_number": 26,
-          "prompt": "If you want to change lanes you must",
+          "prompt": "If you want to change lanes, you must…",
           "options": [
             {
               "key": "A",
@@ -587,7 +588,7 @@
         },
         {
           "source_number": 27,
-          "prompt": "The fastest speed at which you may tow a vehicle with a rope is ___ km/h",
+          "prompt": "The maximum speed at which you may tow a vehicle with a rope is ___ km/h.",
           "options": [
             {
               "key": "A",
@@ -609,7 +610,7 @@
         },
         {
           "source_number": 28,
-          "prompt": "You may cross or enter a public road...",
+          "prompt": "You may cross or enter a public road…",
           "options": [
             {
               "key": "A",
@@ -631,7 +632,7 @@
         },
         {
           "source_number": 29,
-          "prompt": "Your vehicle's headlights must be switched on ... (i) At any time of the day when you cannot see persons and vehicle's 150m in front of you (ii) From sunset to sunrise (iii) When it rains and you cannot see vehicles 100m in front of you SELECT THE CORRECT COMBINATION",
+          "prompt": "Your vehicle’s headlights must be switched on… (i) At any time of day when you cannot see people and vehicles 150 m ahead; (ii) From sunset to sunrise; (iii) When it rains and you cannot see vehicles 100 m ahead. Choose the correct combination.",
           "options": [
             {
               "key": "A",
@@ -653,7 +654,7 @@
         },
         {
           "source_number": 30,
-          "prompt": "You may not drive into an intersection when...",
+          "prompt": "You may not drive into an intersection when…",
           "options": [
             {
               "key": "A",
@@ -675,7 +676,7 @@
         },
         {
           "source_number": 31,
-          "prompt": "When you were involved in an accident you... (i) Must immediately stop your vehicle (ii) Must determine the damage to the vehicles (iii) May refuse to give your name and address to anyone except the police SELECT THE CORRECT COMBINATION",
+          "prompt": "When you are involved in an accident, you… (i) Must immediately stop your vehicle; (ii) Must determine the damage to the vehicles; (iii) May refuse to give your name and address to anyone except the police. Choose the correct combination.",
           "options": [
             {
               "key": "A",
@@ -697,7 +698,7 @@
         },
         {
           "source_number": 32,
-          "prompt": "When you were involved in an accident you... (i) Must immediately stop your vehicle (ii) Must see if someone is injured (iii) May use a bit of alcohol for the shock SELECT THE CORRECT COMBINATION",
+          "prompt": "When you are involved in an accident, you… (i) Must immediately stop your vehicle; (ii) Must check whether anyone is injured; (iii) May use some alcohol for shock. Choose the correct combination.",
           "options": [
             {
               "key": "A",
@@ -719,7 +720,7 @@
         },
         {
           "source_number": 33,
-          "prompt": "When do you have the right of way? (i) When you are within a traffic circle (ii) When you have stopped first at a four – way stop (iii) When you want to turn right at an intersection in a two-way road SELECT THE CORRECT COMBINATION",
+          "prompt": "When do you have the right of way? (i) When you are within a traffic circle; (ii) When you stopped first at a four-way stop; (iii) When you want to turn right at an intersection on a two-way road. Choose the correct combination.",
           "options": [
             {
               "key": "A",
@@ -741,7 +742,7 @@
         },
         {
           "source_number": 34,
-          "prompt": "If you come across an emergency vehicle on the road sounding a siren you must...",
+          "prompt": "If you encounter an emergency vehicle sounding a siren on the road, you must…",
           "options": [
             {
               "key": "A",
@@ -763,7 +764,7 @@
         },
         {
           "source_number": 35,
-          "prompt": "If you want to turn left with your vehicle, you must...",
+          "prompt": "If you want to turn left with your vehicle, you must…",
           "options": [
             {
               "key": "A",
@@ -785,7 +786,7 @@
         },
         {
           "source_number": 36,
-          "prompt": "When you drive...",
+          "prompt": "When you drive…",
           "options": [
             {
               "key": "A",
@@ -818,7 +819,7 @@
       "questions": [
         {
           "source_number": 37,
-          "prompt": "Where may you legally stop with your vehicle?",
+          "prompt": "Where may you legally stop your vehicle?",
           "options": [
             {
               "key": "A",
@@ -840,7 +841,7 @@
         },
         {
           "source_number": 38,
-          "prompt": "You may not... (i) Run the engine unattended (ii) Use your vehicle without a cap on the fuel tank (iii) Spin the wheels of your vehicle when pulling off SELECT THE CORRECT COMBINATION",
+          "prompt": "You may not… (i) Run the engine unattended; (ii) Use your vehicle without a fuel-tank cap; (iii) Spin the wheels when pulling off. Choose the correct combination.",
           "options": [
             {
               "key": "A",
@@ -862,7 +863,7 @@
         },
         {
           "source_number": 39,
-          "prompt": "What is important with regard to the hooter of your vehicle?",
+          "prompt": "What is important regarding your vehicle’s hooter?",
           "options": [
             {
               "key": "A",
@@ -884,7 +885,7 @@
         },
         {
           "source_number": 40,
-          "prompt": "When the robot is red and the green arrow flashes to the right, it shows you that...",
+          "prompt": "When the traffic signal is red and the green arrow flashes to the right, it means…",
           "options": [
             {
               "key": "A",
@@ -906,7 +907,7 @@
         },
         {
           "source_number": 41,
-          "prompt": "You must stop your vehicle ... (i) On a public road at the signal of a person driving sheep (ii) On a freeway when directed to do so by a traffic officer (iii) On any road to avoid an accident SELECT THE CORRECT COMBINATION",
+          "prompt": "You must stop your vehicle… (i) On a public road when signalled by a person driving sheep; (ii) On a freeway when directed to do so by a traffic officer; (iii) On any road to avoid an accident. Choose the correct combination.",
           "options": [
             {
               "key": "A",
@@ -928,7 +929,7 @@
         },
         {
           "source_number": 42,
-          "prompt": "An accident in which no one has or has not been injured must be reported within ... hours",
+          "prompt": "An accident, whether or not anyone was injured, must be reported within… hours.",
           "options": [
             {
               "key": "A",
@@ -950,7 +951,7 @@
         },
         {
           "source_number": 43,
-          "prompt": "In which case is it permitted to travel with only the parking lights of your vehicle switched on?",
+          "prompt": "In which case is it permitted to drive with only your vehicle’s parking lights switched on?",
           "options": [
             {
               "key": "A",
@@ -972,7 +973,7 @@
         },
         {
           "source_number": 44,
-          "prompt": "The only instance where you may stop on a freeway is...",
+          "prompt": "The only instance when you may stop on a freeway is…",
           "options": [
             {
               "key": "A",
@@ -994,7 +995,7 @@
         },
         {
           "source_number": 45,
-          "prompt": "When may a driver disobey a rule of the road…?",
+          "prompt": "When may a driver disobey a rule of the road?",
           "options": [
             {
               "key": "A",
@@ -1016,7 +1017,7 @@
         },
         {
           "source_number": 46,
-          "prompt": "What is the duty of a diver when driving on a public road that has been divided into two or more roadways?",
+          "prompt": "What is the duty of a driver on a public road divided into two or more roadways?",
           "options": [
             {
               "key": "A",
@@ -1038,7 +1039,7 @@
         },
         {
           "source_number": 47,
-          "prompt": "When a motor vehicle is standing still, what must the driver do to make sure the motor vehicle does not move…?",
+          "prompt": "When a motor vehicle is stationary, what must the driver do to ensure that it does not move?",
           "options": [
             {
               "key": "A",
@@ -1060,7 +1061,7 @@
         },
         {
           "source_number": 48,
-          "prompt": "What colour and size must flags be, to indicate projections on a vehicle on a public road?",
+          "prompt": "What colour and size must flags be to indicate projections on a vehicle on a public road?",
           "options": [
             {
               "key": "A",
@@ -1082,7 +1083,7 @@
         },
         {
           "source_number": 49,
-          "prompt": "A Temporary sign…?",
+          "prompt": "A temporary sign…",
           "options": [
             {
               "key": "A",
@@ -1104,7 +1105,7 @@
         },
         {
           "source_number": 50,
-          "prompt": "What is the duty of a driver, about pedestrians at a pedestrian crossing…?",
+          "prompt": "What is a driver’s duty regarding pedestrians at a pedestrian crossing?",
           "options": [
             {
               "key": "A",
@@ -1126,7 +1127,7 @@
         },
         {
           "source_number": 51,
-          "prompt": "When is it permissible to allow a portion of the body to project beyond the vehicle…?",
+          "prompt": "When is it permissible for a portion of a person’s body to project beyond a vehicle?",
           "options": [
             {
               "key": "A",
@@ -1148,7 +1149,7 @@
         },
         {
           "source_number": 52,
-          "prompt": "What are the requirements for a vehicle being used with excessive noise…?",
+          "prompt": "What are the requirements regarding excessive noise from a vehicle?",
           "options": [
             {
               "key": "A",
@@ -1170,7 +1171,7 @@
         },
         {
           "source_number": 53,
-          "prompt": "How far behind a vehicle must the warning triangle be placed if your car breaks down?",
+          "prompt": "How far behind a vehicle must the warning triangle be placed if the vehicle breaks down?",
           "options": [
             {
               "key": "A",
@@ -1192,7 +1193,7 @@
         },
         {
           "source_number": 54,
-          "prompt": "When driving a motor vehicle, the minimum safe following distance is…?",
+          "prompt": "When driving a motor vehicle, what is the minimum safe following distance?",
           "options": [
             {
               "key": "A",
@@ -1214,7 +1215,7 @@
         },
         {
           "source_number": 55,
-          "prompt": "How far may you park from the left edge of a road way outside an urban area…?",
+          "prompt": "How far from the left edge of the roadway may you park outside an urban area?",
           "options": [
             {
               "key": "A",
@@ -1236,7 +1237,7 @@
         },
         {
           "source_number": 56,
-          "prompt": "Show the correct statement……A driver may stop their vehicle on the road way of a public road…?",
+          "prompt": "Choose the correct statement: A driver may stop a vehicle on the roadway of a public road…",
           "options": [
             {
               "key": "A",
@@ -1258,7 +1259,7 @@
         },
         {
           "source_number": 57,
-          "prompt": "What is the duty of a driver when refilling the fuel tank of a motor vehicle…?",
+          "prompt": "What is a driver’s duty when refilling a motor vehicle’s fuel tank?",
           "options": [
             {
               "key": "A",
@@ -1280,7 +1281,7 @@
         },
         {
           "source_number": 58,
-          "prompt": "Which one of the following statements are wrong…?",
+          "prompt": "Which of the following statements is wrong?",
           "options": [
             {
               "key": "A",
@@ -1302,7 +1303,7 @@
         },
         {
           "source_number": 59,
-          "prompt": "The driver of a vehicle shall not cross a public road unless…?",
+          "prompt": "A driver may not cross a public road unless…",
           "options": [
             {
               "key": "A",
@@ -1324,7 +1325,7 @@
         },
         {
           "source_number": 60,
-          "prompt": "The following vehicle may not be used on a freeway…?",
+          "prompt": "Which of the following vehicles may not be used on a freeway?",
           "options": [
             {
               "key": "A",
@@ -1346,7 +1347,7 @@
         },
         {
           "source_number": 61,
-          "prompt": "A person under the influence of intoxicating liquor or a drug…?",
+          "prompt": "A person under the influence of intoxicating liquor or a drug…",
           "options": [
             {
               "key": "A",
@@ -1368,7 +1369,7 @@
         },
         {
           "source_number": 62,
-          "prompt": "Which of the following statements are correct… a silencer?",
+          "prompt": "Which statement about a silencer is correct?",
           "options": [
             {
               "key": "A",
@@ -1390,7 +1391,7 @@
         },
         {
           "source_number": 63,
-          "prompt": "What is the minimum distance stop lamps must be visible to a person with normal eyesight in sunlight..?",
+          "prompt": "At what minimum distance must stop lamps be visible to a person with normal eyesight in sunlight?",
           "options": [
             {
               "key": "A",
@@ -1412,7 +1413,7 @@
         },
         {
           "source_number": 64,
-          "prompt": "When driving a vehicle alone, what documents must you carry with you…?",
+          "prompt": "When driving a vehicle alone, what documents must you carry?",
           "options": [
             {
               "key": "A",
@@ -1434,7 +1435,7 @@
         },
         {
           "source_number": 65,
-          "prompt": "When are you allowed to drive on the right hand side of a freeway…?",
+          "prompt": "When are you allowed to drive on the right-hand side of a freeway?",
           "options": [
             {
               "key": "A",
@@ -1456,7 +1457,7 @@
         },
         {
           "source_number": 66,
-          "prompt": "How long a flicker must be displayed?",
+          "prompt": "How long must a direction indicator (“flicker”) be displayed?",
           "options": [
             {
               "key": "A",
@@ -1478,7 +1479,7 @@
         },
         {
           "source_number": 67,
-          "prompt": "When may you pass another vehicle that has stopped at a pedestrian crossing?",
+          "prompt": "When may you pass a vehicle that has stopped at a pedestrian crossing?",
           "options": [
             {
               "key": "A",
@@ -1500,7 +1501,7 @@
         },
         {
           "source_number": 68,
-          "prompt": "A light motor vehicle fitted with a spot lamp may be used on a public road...",
+          "prompt": "A light motor vehicle fitted with a spot lamp may be used on a public road…",
           "options": [
             {
               "key": "A",
@@ -1522,7 +1523,7 @@
         },
         {
           "source_number": 69,
-          "prompt": "Which statement is False? A vehicle may be used on a public road if.......",
+          "prompt": "Which statement is false? A vehicle may be used on a public road if…",
           "options": [
             {
               "key": "A",
@@ -1544,7 +1545,7 @@
         },
         {
           "source_number": 70,
-          "prompt": "You are in heavy traffic in the right hand lane, the car in front wants to turn into his driveway and has stopped, waiting for heavy oncoming traffic, what do you do?",
+          "prompt": "You are in heavy traffic in the right-hand lane. The car ahead wants to turn into its driveway but has stopped, waiting for heavy oncoming traffic. What do you do?",
           "options": [
             {
               "key": "A",
@@ -1566,7 +1567,7 @@
         },
         {
           "source_number": 71,
-          "prompt": "The use of a temporary sign implies that for some reason…?",
+          "prompt": "The use of a temporary sign implies that, for some reason…",
           "options": [
             {
               "key": "A",
@@ -1588,7 +1589,7 @@
         },
         {
           "source_number": 72,
-          "prompt": "How far must you be parked from either side of a fire hydrant",
+          "prompt": "How far must you park from either side of a fire hydrant?",
           "options": [
             {
               "key": "A",
