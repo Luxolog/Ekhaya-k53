@@ -176,11 +176,15 @@ export default function ContentManager({client}) {
   setNotice('Selected AI draft loaded into the editor. Verify and save it as a draft.');
   setBatchDrafts(old=>old.filter(x=>x.batchId!==d.batchId));
  }
- async function checkQuestionDuplicates(questionPrompt=prompt,code=questionCode,excludeId=editingQuestion?.id||null){
+ function withQuestionBankTimeout(promise,label,ms=20000){
+  let timer;
+  return Promise.race([promise,new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error(label+' timed out after 20 seconds. Check your connection and backend logs; your form data is still here.')),ms);})]).finally(()=>clearTimeout(timer));
+}
+async function checkQuestionDuplicates(questionPrompt=prompt,code=questionCode,excludeId=editingQuestion?.id||null){
   if(!questionPrompt.trim()&&!code.trim())return [];
   setDuplicateBusy(true);
   try{
-   const {data,error}=await client.rpc('k53_admin_find_question_duplicates',{p_prompt:questionPrompt.trim(),p_question_code:code.trim(),p_exclude_question_id:excludeId});
+   const {data,error}=await withQuestionBankTimeout(client.rpc('k53_admin_find_question_duplicates',{p_prompt:questionPrompt.trim(),p_question_code:code.trim(),p_exclude_question_id:excludeId}),'Duplicate check');
    if(error)throw new Error('Duplicate check failed: '+error.message);
    setDuplicateMatches(data||[]);
    return data||[];
@@ -219,7 +223,7 @@ export default function ContentManager({client}) {
    const duplicates=await checkQuestionDuplicates(prompt,questionCode,null);
    if(duplicates.length)throw new Error('Possible duplicate found. Review the matches before saving.');
    const questionCodeToSave=questionCode.trim(),promptToSave=prompt.trim(),imageToSave=inlineImage;
-   const {data:createdQuestionId,error}=await client.rpc('k53_admin_create_question_v2',{
+   const {data:createdQuestionId,error}=await withQuestionBankTimeout(client.rpc('k53_admin_create_question_v2',{
     p_content_version_id:versionId,p_category_id:categoryId,p_question_code:questionCodeToSave,
     p_prompt:promptToSave,p_question_type:questionType,
     p_options:options.map(o=>({...o,option_text:o.option_text.trim()}))
