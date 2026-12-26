@@ -28,7 +28,63 @@ export default function TestTemplateManager({client}){
   if(!versionId&&v.data?.length)setVersionId(v.data.find(x=>x.status==='published')?.id||v.data[0].id);
   if(!categoryId&&c.data?.length)setCategoryId(c.data[0].id);
  }
- async function loadQuestions(){\n  if(!versionId||!categoryId){setQuestions([]);return}\n  setError('');\n  const {data:base,error}=await client.from('questions').select('id,question_code,prompt,status,content_version_id,category_id').eq('content_version_id',versionId).eq('category_id',categoryId).eq('status','approved').order('question_code').limit(100);\n  if(error){setError('Question list failed: '+error.message);setQuestions([]);return}\n  const ids=(base||[]).map(q=>q.id);\n  if(!ids.length){setQuestions([]);setSelected([]);return}\n  const [opts,media]=await Promise.all([client.from('question_options').select('id,question_id,option_key,option_text').in('question_id',ids).order('display_order'),client.from('question_media').select('id,question_id,storage_path,alt_text,caption,media_type,display_order').in('question_id',ids).order('display_order')]);\n  if(opts.error||media.error){setError('Question details failed: '+(opts.error?.message||media.error?.message));setQuestions([]);return}\n  const group=(rows,key)=>{const m={};for(const r of rows||[])(m[r[key]]||(m[r[key]]=[])).push(r);return m};const om=group(opts.data,'question_id'),mm=group(media.data,'question_id');\n  setQuestions((base||[]).map(q=>({...q,content_versions:{status:versions.find(v=>v.id===q.content_version_id)?.status},question_options:om[q.id]||[],question_media:mm[q.id]||[]})));setSelected([]);\n }\n useEffect(()=>{loadBase()},[]);
+ async function loadQuestions(){
+  if(!versionId||!categoryId){
+   setQuestions([]);
+   return;
+  }
+  setError('');
+  const {data:base,error}=await client
+   .from('questions')
+   .select('id,question_code,prompt,status,content_version_id,category_id')
+   .eq('content_version_id',versionId)
+   .eq('category_id',categoryId)
+   .eq('status','approved')
+   .order('question_code')
+   .limit(100);
+  if(error){
+   setError('Question list failed: '+error.message);
+   setQuestions([]);
+   return;
+  }
+  const ids=(base||[]).map(q=>q.id);
+  if(!ids.length){
+   setQuestions([]);
+   setSelected([]);
+   return;
+  }
+  const [opts,media]=await Promise.all([
+   client.from('question_options')
+    .select('id,question_id,option_key,option_text')
+    .in('question_id',ids)
+    .order('display_order'),
+   client.from('question_media')
+    .select('id,question_id,storage_path,alt_text,caption,media_type,display_order')
+    .in('question_id',ids)
+    .order('display_order')
+  ]);
+  if(opts.error||media.error){
+   setError('Question details failed: '+(opts.error?.message||media.error?.message));
+   setQuestions([]);
+   return;
+  }
+  const group=(rows,key)=>{
+   const grouped={};
+   for(const row of rows||[]){
+    (grouped[row[key]]||(grouped[row[key]]=[])).push(row);
+   }
+   return grouped;
+  };
+  const optionMap=group(opts.data,'question_id');
+  const mediaMap=group(media.data,'question_id');
+  setQuestions((base||[]).map(q=>({
+   ...q,
+   content_versions:{status:versions.find(v=>v.id===q.content_version_id)?.status},
+   question_options:optionMap[q.id]||[],
+   question_media:mediaMap[q.id]||[]
+  })));
+  setSelected([]);
+ }
  useEffect(()=>{let active=true;async function loadPreviewMedia(){const urls={};for(const q of ordered){for(const m of q.question_media||[]){const {data,error}=await client.storage.from('k53-content').createSignedUrl(m.storage_path,3600);if(!error&&data?.signedUrl)urls[m.id]=data.signedUrl;}}if(active)setMediaPreviewUrls(urls);}if(preview)loadPreviewMedia();return()=>{active=false}},[preview,selected,questions,client]);
  useEffect(()=>{loadQuestions()},[versionId,categoryId]);
  function toggle(id){setSelected(old=>old.includes(id)?old.filter(x=>x!==id):[...old,id])}
