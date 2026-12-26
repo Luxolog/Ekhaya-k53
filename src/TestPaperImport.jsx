@@ -209,7 +209,21 @@ export default function TestPaperImport({ client, categories, versions, onImport
       });
       setRows(reviewedQuestions); setQuestionImages({}); setQuestionImageDetails({}); setQuestionImagePreview({});
       setMessage('Gemini generated ' + reviewedQuestions.length + ' question(s) using the uploaded source. ' + (data.warning || 'Review and edit each question; correct answers are marked red. Save only after owner verification.'));
-    } catch (e) { setError(e.message || 'Gemini document test generation failed.'); }
+    } catch (e) {
+      let detail = e?.message || 'Gemini document test generation failed.';
+      const status = e?.context?.status || e?.status;
+      if (e?.context && typeof e.context.clone === 'function') {
+        try {
+          const response = e.context.clone();
+          const payload = await response.json();
+          detail = payload?.error || payload?.message || payload?.detail || detail;
+          if (payload?.detail && payload?.error) detail += ' — ' + payload.detail;
+        } catch {
+          try { const response = e.context.clone(); const text = await response.text(); if (text) detail = text.slice(0, 1000); } catch {}
+        }
+      }
+      setError((status ? 'Generation failed (HTTP ' + status + '): ' : 'Generation failed: ') + detail);
+    }
     finally { setBusy(false); }
   }
 
