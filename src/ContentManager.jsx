@@ -12,7 +12,7 @@ export default function ContentManager({client}) {
  const [showCategory,setShowCategory]=useState(false),[showQuestion,setShowQuestion]=useState(false);
  const [categoryCode,setCategoryCode]=useState(''),[categoryName,setCategoryName]=useState('');
  const [versionId,setVersionId]=useState(''),[categoryId,setCategoryId]=useState('');
- const [questionCode,setQuestionCode]=useState(''),[prompt,setPrompt]=useState(''),[explanation,setExplanation]=useState('');
+ const [questionCode,setQuestionCode]=useState(''),[prompt,setPrompt]=useState('');
  const [hasImage,setHasImage]=useState(false),[inlineImage,setInlineImage]=useState(null),[inlineImagePreview,setInlineImagePreview]=useState('');
  const [options,setOptions]=useState(blankOptions),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');
  const [aiTopic,setAiTopic]=useState(''),[aiInstruction,setAiInstruction]=useState(''),[aiBusy,setAiBusy]=useState(false),[aiNote,setAiNote]=useState('');
@@ -145,7 +145,7 @@ export default function ContentManager({client}) {
    if(error)throw error;
    if(!data?.draft)throw new Error(data?.error||'Gemini did not return a question draft.');
    const d=data.draft;
-   setPrompt(d.prompt||'');setExplanation(d.explanation||'');setOptions(d.options||blankOptions());
+   setPrompt(d.prompt||'');setOptions(d.options||blankOptions());
    setQuestionCode('AI-'+Date.now().toString().slice(-8));setAiNote(d.review_note||'AI-generated draft: verify every road rule and answer before approval.');
    setNotice('Gemini draft loaded into the editor. Review and edit it before saving.');
   }catch(e){setError(e.message||'Unable to generate a draft.')}
@@ -220,13 +220,13 @@ export default function ContentManager({client}) {
    const questionCodeToSave=questionCode.trim(),promptToSave=prompt.trim(),needsImage=hasImage;
    const {data:createdQuestionId,error}=await client.rpc('k53_admin_create_question',{
     p_content_version_id:versionId,p_category_id:categoryId,p_question_code:questionCodeToSave,
-    p_prompt:promptToSave,p_explanation:explanation.trim(),
+    p_prompt:promptToSave,p_explanation:'',
     p_options:options.map(o=>({...o,option_text:o.option_text.trim()}))
    });
    if(error)throw new Error('Question save failed: '+error.message);
    if(!createdQuestionId)throw new Error('The database did not return a saved question ID. Please refresh and check the draft list.');
    setNotice(needsImage?'Question saved as draft. Opening image attachment now.':'Question saved as draft.');
-   if(inlineImage)await saveInlineQuestionImage(createdQuestionId);setQuestionCode('');setPrompt('');setExplanation('');setOptions(blankOptions());setHasImage(false);setInlineImage(null);setInlineImagePreview('');setAiTopic('');setAiInstruction('');setAiNote('');setShowQuestion(false);
+   if(inlineImage)await saveInlineQuestionImage(createdQuestionId);setQuestionCode('');setPrompt('');setOptions(blankOptions());setHasImage(false);setInlineImage(null);setInlineImagePreview('');setAiTopic('');setAiInstruction('');setAiNote('');setShowQuestion(false);
    // Open media panel before refreshing the list, so a slow/failing list refresh
    // cannot prevent the newly saved question from receiving its requested image.
    if(needsImage)await openMedia({id:createdQuestionId,question_code:questionCodeToSave,prompt:promptToSave,question_media:[]});
@@ -237,7 +237,7 @@ export default function ContentManager({client}) {
  async function startEditQuestion(q){
   const rows=(q.question_options||[]).slice().sort((a,b)=>a.option_key.localeCompare(b.option_key));
   if(rows.length<2||rows.length>6){setError('This question does not have 2–6 editable options.');return}
-  setEditingQuestion(q);setInlineImage(null);setInlineImagePreview('');setShowQuestion(true);setQuestionCode(q.question_code||'');setPrompt(q.prompt||'');setExplanation(q.explanation||'');setHasImage((q.question_media||[]).length>0);
+  setEditingQuestion(q);setInlineImage(null);setInlineImagePreview('');setShowQuestion(true);setQuestionCode(q.question_code||'');setPrompt(q.prompt||'');setHasImage((q.question_media||[]).length>0);
   setOptions(rows.map(o=>({option_key:o.option_key,option_text:o.option_text,is_correct:false})));
   const {data,error}=await client.rpc('k53_admin_get_question_answer_key',{p_question_id:q.id});
   if(error&&!error.message?.includes('No verified correct answer'))setError(error.message);
@@ -248,7 +248,7 @@ export default function ContentManager({client}) {
   const duplicates=await checkQuestionDuplicates(prompt,questionCode,editingQuestion.id);
   if(duplicates.length){setBusy(false);setError('Possible duplicate found. Review the matches before saving changes.');return;}
   const desiredOptions=options.map(o=>({...o,option_text:o.option_text.trim()}));
-  const {error}=await client.rpc('k53_admin_update_question',{p_question_id:editingQuestion.id,p_question_code:questionCode.trim(),p_prompt:prompt.trim(),p_explanation:explanation.trim(),p_options:desiredOptions});
+  const {error}=await client.rpc('k53_admin_update_question',{p_question_id:editingQuestion.id,p_question_code:questionCode.trim(),p_prompt:prompt.trim(),p_explanation:'',p_options:desiredOptions});
   if(error)setError(error.message);else{
    try{if(inlineImage)await saveInlineQuestionImage(editingQuestion.id)}catch(mediaError){setError(mediaError.message||'Question updated but image attachment failed.');setBusy(false);return}
    const cleanup=await processPendingOptionMediaCleanup(client,editingQuestion.id);
@@ -389,7 +389,7 @@ export default function ContentManager({client}) {
   {(showQuestion||editingQuestion)&&<form className="surface question-form" onSubmit={editingQuestion?saveEditedQuestion:addQuestion}>
    <div className="section-heading"><div><p className="eyebrow">QUESTION AUTHORING</p><h2>{editingQuestion?'Edit K53 question':'New K53 question'}</h2></div><span className="tag amber">{editingQuestion?'Will return to draft':'Saved as draft'}</span></div>
    <p className="muted">Manual question entry only. For document-based test generation, use the Ekhaya Elevate Test Paper Import panel above.</p>
-   <div className="form-grid">{!editingQuestion&&<><label>Content version<select required value={versionId} onChange={e=>setVersionId(e.target.value)}><option value="">Choose a draft version</option>{versions.filter(v=>['draft','review'].includes(v.status)).map(v=><option key={v.id} value={v.id}>{v.title} · {v.version_code}</option>)}</select></label><label>Category<select required value={categoryId} onChange={e=>setCategoryId(e.target.value)}><option value="">Choose category</option>{categories.filter(c=>c.is_active).map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label></>}<label>Question reference<input required value={questionCode} onChange={e=>setQuestionCode(e.target.value)} placeholder="RS-001"/></label><label className="span-two">Question text<textarea required rows="3" value={prompt} onChange={e=>setPrompt(e.target.value)} placeholder="Enter the question exactly as it should appear to learners."/></label><label className="span-two">Explanation<textarea rows="2" value={explanation} onChange={e=>setExplanation(e.target.value)} placeholder="Explain why the correct answer is correct."/></label></div>
+   <div className="form-grid">{!editingQuestion&&<><label>Content version<select required value={versionId} onChange={e=>setVersionId(e.target.value)}><option value="">Choose a draft version</option>{versions.filter(v=>['draft','review'].includes(v.status)).map(v=><option key={v.id} value={v.id}>{v.title} · {v.version_code}</option>)}</select></label><label>Category<select required value={categoryId} onChange={e=>setCategoryId(e.target.value)}><option value="">Choose category</option>{categories.filter(c=>c.is_active).map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label></>}<label>Question reference<input required value={questionCode} onChange={e=>setQuestionCode(e.target.value)} placeholder="RS-001"/></label><label className="span-two">Question text<textarea required rows="3" value={prompt} onChange={e=>setPrompt(e.target.value)} placeholder="Enter the question. For statement/combo questions, include the statements and ask learners to choose the correct combination."/></label></div>
    <div className="form-grid"><label className="correct-choice"><input type="checkbox" checked={hasImage} onChange={e=>setHasImage(e.target.checked)}/> This question has an image</label></div>
    {<div className="inline-question-image"><label className="csv-file-picker"><ImagePlus size={16}/> Add road sign / vehicle control / diagram<input type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>chooseInlineQuestionImage(e.target.files?.[0])}/><small>Optional · JPG, PNG or WebP · up to 10 MB · attached when you save this question</small></label>{inlineImagePreview&&<div><img src={inlineImagePreview} alt="Selected question diagram preview" style={{maxWidth:'100%',maxHeight:300,objectFit:'contain',display:'block',margin:'12px 0'}}/><p>{inlineImage?.name}</p><button type="button" className="secondary" onClick={()=>chooseInlineQuestionImage(null)}>Remove selected image</button></div>}{editingQuestion&&<button type="button" className="secondary" onClick={()=>openMedia(editingQuestion)}><ImagePlus size={14}/> Manage existing images</button>}</div>}
    <div className="options-heading"><b>Answer options</b><small>Enter each answer and tick the checkbox beside the one correct answer. Only one can be selected.</small></div>
@@ -397,8 +397,8 @@ export default function ContentManager({client}) {
    <div className="button-row"><button type="button" className="secondary" disabled={options.length>=6} onClick={addOption}><Plus size={14}/> Add option</button>{!options.some(o=>o.is_correct)&&<small className="muted">Select the verified correct answer before saving.</small>}</div>
    <div className="button-row"><button type="button" className="secondary" onClick={()=>checkQuestionDuplicates()} disabled={duplicateBusy}>{duplicateBusy?'Checking…':'Check duplicates'}</button><button type="button" className="secondary" onClick={()=>setPreviewOpen(v=>!v)}>{previewOpen?'Hide learner preview':'Preview as learner'}</button></div>
    {duplicateMatches.length>0&&<div className="notice error"><b>Potential duplicates found</b>{duplicateMatches.map(m=><p key={m.question_id}>{m.question_code} · {m.status} · {m.match_reason}: {m.prompt}</p>)}</div>}
-   {previewOpen&&<div className="surface learner-question-preview"><p className="eyebrow">LEARNER PREVIEW</p><h3>{prompt||'Your question will appear here'}</h3><div className="learner-preview-options">{options.map(o=><div key={o.option_key}><b>{o.option_key}</b><span>{o.option_text||'Answer option'}</span></div>)}</div><p className="muted">Explanation is hidden during the question and shown only during review.</p><details><summary>Admin review details</summary><p>{explanation||'No explanation entered.'}</p><p>Correct answer: {options.find(o=>o.is_correct)?.option_key||'Not selected'}</p></details></div>}
-   <div className="form-actions"><button className="primary" disabled={busy||(!editingQuestion&&(!versionId||!categoryId))||options.length<2||options.length>6||options.filter(o=>o.is_correct).length!==1}>{busy?'Saving…':editingQuestion?'Save changes as draft':'Save question as draft'}</button><button type="button" className="secondary" onClick={()=>{setShowQuestion(false);setEditingQuestion(null)}}>Cancel</button></div>
+   {previewOpen&&<div className="surface learner-question-preview"><p className="eyebrow">LEARNER PREVIEW</p><h3>{prompt||'Your question will appear here'}</h3><div className="learner-preview-options">{options.map(o=><div key={o.option_key}><b>{o.option_key}</b><span>{o.option_text||'Answer option'}</span></div>)}</div><p className="muted">Learner view: question, optional image and answer choices only.</p></div>}
+   <div className="form-actions"><button className="primary" disabled={busy||(!editingQuestion&&(!versionId||!categoryId))||options.length<2||options.length>6||options.filter(o=>o.is_correct).length!==1}>{busy?'Saving question…':editingQuestion?'Save question changes':'Save question'}</button><button type="button" className="secondary" onClick={()=>{setShowQuestion(false);setEditingQuestion(null)}}>Cancel</button></div>
   </form>}
   <section className="surface table-surface"><div className="section-heading"><div><p className="eyebrow">QUESTION LIBRARY</p><h2>Questions</h2></div><span className="tag">{questions.length} records</span></div>
    <div className="question-filters"><input value={searchText} onChange={e=>setSearchText(e.target.value)} placeholder="Search reference or question text…"/><select value={statusFilter} onChange={e=>setStatusFilter(e.target.value)}><option value="all">All statuses</option>{['draft','review','approved','rejected'].map(x=><option key={x} value={x}>{x}</option>)}</select><select value={categoryFilter} onChange={e=>setCategoryFilter(e.target.value)}><option value="all">All categories</option>{categories.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></div>
