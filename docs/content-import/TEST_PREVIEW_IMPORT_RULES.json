@@ -9,17 +9,12 @@
     "max_questions_per_test": 70
   },
   "deduplication": {
-    "within_test": "normalized prompt plus normalized option text signature",
-    "across_packs": "check all existing question bank items and imported draft pack signatures before insert",
-    "duplicates_action": "skip and report; never silently create"
+    "within_test": "compare normalized question stem AND the complete ordered/normalized option text set; matching stems alone are not duplicates because K53 source items may reuse stems with different choices",
+    "across_packs": "check complete prompt-plus-options signature against all existing question bank items and imported draft pack signatures before insert",
+    "duplicates_action": "only exact full-item duplicates may be skipped/reported; preserve source numbering and distinct option sets; never silently delete or merge valid questions"
   },
   "answer_balance": {
-    "target_correct_option_distribution": [
-      "A",
-      "B",
-      "C",
-      "D"
-    ],
+    "target_correct_option_distribution": ["A", "B", "C", "D"],
     "rule": "rotate correct answer position across packs to keep counts balanced; shuffle option order only after correct answer has been independently verified",
     "no_key": "leave correct_option_key unset and do not claim balanced answer key until admin audit"
   },
