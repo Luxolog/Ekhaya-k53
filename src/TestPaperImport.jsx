@@ -248,3 +248,15 @@ export default function TestPaperImport({ client, categories, versions, onImport
     finally { setBusy(false); }
   }
 
+
+  return <div className="test-paper-import">
+    <h2>Import Test Paper</h2>
+    <input type="file" accept=".pdf,.docx,application/pdf" onChange={e => extract(e.target.files?.[0])} />
+    <label>Title <input value={title} onChange={e => setTitle(e.target.value)} /></label>
+    <label>Instructions <textarea value={aiPrompt} onChange={e => setAiPrompt(e.target.value)} /></label>
+    <button type="button" disabled={busy || !sourceBody} onClick={generateQuestions}>{busy ? 'Working…' : 'Generate questions'}</button>
+    {error && <p role="alert">{error}</p>}{message && <p>{message}</p>}
+    <p>{rows.length} draft questions extracted/generated. Review before saving or approving.</p>
+    <button type="button" onClick={onClose}>Close</button>
+  </div>;
+}
