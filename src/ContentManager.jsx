@@ -25,18 +25,18 @@ export default function ContentManager({client}) {
  const [importHistory,setImportHistory]=useState([]),[categoryStats,setCategoryStats]=useState([]);
  const [hasMoreQuestions,setHasMoreQuestions]=useState(false),[questionsLoadingMore,setQuestionsLoadingMore]=useState(false);
  const [previewOpen,setPreviewOpen]=useState(false),[duplicateMatches,setDuplicateMatches]=useState([]),[duplicateBusy,setDuplicateBusy]=useState(false);
- const [activeBankTab,setActiveBankTab]=useState('generate');
+ const [activeBankTab,setActiveBankTab]=useState('library');
 
  async function load(){
   setError('');
   const [c,v,q,h]=await Promise.all([
    client.from('content_categories').select('id,code,name,is_active').order('name'),
    client.from('content_versions').select('id,version_code,title,status').order('created_at',{ascending:false}).limit(50),
-   client.from('questions').select('id,question_code,prompt,status,category_id,explanation,content_versions(title),content_categories(name),question_options(id,option_key,option_text),question_media(id,storage_path,alt_text,caption,media_type,display_order)').order('created_at',{ascending:false}).order('id',{ascending:false}).range(0,49),
+   client.from('questions').select('id,question_code,prompt,status,category_id,explanation,content_versions(title),content_categories(name),question_options(id,option_key,option_text),question_media(id,storage_path,alt_text,caption,media_type,display_order)').order('created_at',{ascending:false}).order('id',{ascending:false}).range(0,199),
    client.from('k53_question_import_batches').select('id,file_name,total_rows,valid_rows,imported_rows,failed_rows,failures,created_at').order('created_at',{ascending:false}).limit(10)
   ]);
   if(c.error||v.error||q.error||h.error)setError(c.error?.message||v.error?.message||q.error?.message||h.error?.message);
-  setCategories(c.data||[]);setVersions(v.data||[]);setQuestions(q.data||[]);setHasMoreQuestions((q.data||[]).length===50);setImportHistory(h.data||[]);
+  setCategories(c.data||[]);setVersions(v.data||[]);setQuestions(q.data||[]);setHasMoreQuestions((q.data||[]).length===200);setImportHistory(h.data||[]);
   setCategoryStats([]);
   if(!versionId&&v.data?.length)setVersionId(v.data.find(x=>x.status==='draft'||x.status==='review')?.id||'');
   if(!categoryId&&c.data?.length)setCategoryId(c.data[0].id);
