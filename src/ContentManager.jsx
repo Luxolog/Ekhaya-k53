@@ -245,16 +245,18 @@ async function checkQuestionDuplicates(questionPrompt=prompt,code=questionCode,e
    const duplicates=await checkQuestionDuplicates(text,code,null);
    if(duplicates.length)throw new Error('Possible duplicate found. Review the matches before saving.');
 
+   // Match the deployed Supabase RPC signature exactly:
+   // k53_admin_create_question(uuid, uuid, text, text, text, jsonb)
    const payload={
     p_content_version_id:versionId,
     p_category_id:categoryId,
     p_question_code:code,
     p_prompt:text,
-    p_question_type:questionType,
+    p_explanation:null,
     p_options:options.map(option=>({...option,option_text:option.option_text.trim()}))
    };
    const result=await withQuestionBankTimeout(
-    client.rpc('k53_admin_create_question_v2',payload),
+    client.rpc('k53_admin_create_question',payload),
     'Save question'
    );
    if(result.error)throw new Error('Save failed: '+result.error.message);
