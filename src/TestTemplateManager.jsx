@@ -137,6 +137,15 @@ export default function TestTemplateManager({client}){
  return <div className="page-content">
   <div className="page-title"><div><p className="eyebrow">ASSESSMENT BUILDER</p><h1>Practice tests</h1><p className="muted">Select approved questions, set the title, timing and marks, preview the learner experience, then publish after validation.</p></div><button className="primary" onClick={()=>{setShow(!show);setValidation([])}}><Plus size={16}/> Create test</button></div>
   {error&&<div className="notice error">{error}</div>}{notice&&<div className="notice success">{notice}</div>}
+  <section className="surface table-surface" aria-label="Test creation workflow">
+   <div className="section-heading"><div><p className="eyebrow">CONTROLLED WORKFLOW</p><h2>Build, review and release a test</h2><p className="muted">Tests are assembled from approved question-bank items. Saving creates a draft only; publishing and school assignment are separate actions.</p></div><span className="tag">Max 70 questions per test</span></div>
+   <div className="stats-grid">
+    <article className="stat-card"><div className="stat-icon"><ClipboardCheck size={19}/></div><p>Step 1</p><strong>Build</strong><small>Choose approved content and questions; give the test your own name.</small></article>
+    <article className="stat-card"><div className="stat-icon"><Eye size={19}/></div><p>Step 2</p><strong>Preview</strong><small>Check question order, wording, options and images before release.</small></article>
+    <article className="stat-card"><div className="stat-icon"><ShieldCheck size={19}/></div><p>Step 3</p><strong>Validate</strong><small>Confirm correct answers and server-side release checks.</small></article>
+    <article className="stat-card"><div className="stat-icon"><ClipboardCheck size={19}/></div><p>Step 4</p><strong>Publish & assign</strong><small>Choose a school; school staff then assign to learners.</small></article>
+   </div>
+  </section>
   <section className="surface table-surface"><div className="section-heading"><div><p className="eyebrow">MANUAL AUTHORING · GEMINI NOT REQUIRED</p><h2>Manually add questions</h2><p className="muted">Add questions and answer options to the Question Bank as drafts. Approve them before assembling a publishable test.</p></div><button type="button" className="primary" onClick={()=>setManualOpen(v=>!v)}>{manualOpen?"Hide builder":"＋ Manual test"}</button></div>
   {manualOpen&&<form className="form-grid" onSubmit={async e=>{e.preventDefault();setManualSaving(true);setError('');setNotice('');try{
    if(!manualTitle.trim()||!versionId||!categoryId)throw new Error('Enter test name, content version and category.');
