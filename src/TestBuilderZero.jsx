@@ -20,7 +20,8 @@ export default function TestBuilderZero({client,user}){
    const c=await client.from('content_categories').select('id,name,is_active').eq('is_active',true).order('name').limit(30);if(c.error)throw Error('Categories: '+c.error.message);
    const s=await client.from('schools').select('id,name,status').eq('status','active').order('name').limit(50);if(s.error)throw Error('Schools: '+s.error.message);
    const t=await client.from('test_templates').select('id,title,status,duration_minutes,pass_mark_percent,content_version_id,category_id').order('created_at',{ascending:false}).limit(50);if(t.error)throw Error('Saved tests: '+t.error.message);
-   const a=await client.from('school_test_templates').select('id,school_id,test_template_id,created_at').order('created_at',{ascending:false}).limit(100);if(a.error)throw Error('Assignments: '+a.error.message);\n   const qs=await client.from('questions').select('id,content_version_id,category_id,status').limit(5000);if(qs.error)throw Error('Question status summary: '+qs.error.message);
+   const a=await client.from('school_test_templates').select('id,school_id,test_template_id,created_at').order('created_at',{ascending:false}).limit(100);if(a.error)throw Error('Assignments: '+a.error.message);
+   const qs=await client.from('questions').select('id,content_version_id,category_id,status').limit(5000);if(qs.error)throw Error('Question status summary: '+qs.error.message);
    setVersions(v.data||[]);setCategories(c.data||[]);setSchools(s.data||[]);setTests(t.data||[]);setAssignments(a.data||[]);setQuestionStats(qs.data||[]);
    if(!versionId&&v.data?.length)setVersionId((v.data.find(x=>x.status==='published')||v.data[0]).id);
    if(!categoryId&&c.data?.length)setCategoryId(c.data[0].id);
