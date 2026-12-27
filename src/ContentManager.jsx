@@ -43,12 +43,28 @@ export default function ContentManager({client}) {
  }
  async function loadMoreQuestions(){
   if(!hasMoreQuestions||questionsLoadingMore)return;
-  setQuestionsLoadingMore(true);
-  const start=questions.length;
-  const {data,error}=await client.from('questions').select('id,question_code,prompt,status,category_id,explanation,content_versions(title),content_categories(name),question_options(id,option_key,option_text),question_media(id,storage_path,alt_text,caption,media_type,display_order)').order('created_at',{ascending:false}).order('id',{ascending:false}).range(start,start+49);
-  if(error)setError(error.message);
-  else{setQuestions(old=>[...old,...(data||[])]);setHasMoreQuestions((data||[]).length===50);}
-  setQuestionsLoadingMore(false);
+  setQuestionsLoadingMore(true);setError('');
+  try{
+   const start=questions.length;
+   const {data:base,error:baseError}=await client.from('questions')
+    .select('id,question_code,prompt,status,category_id,content_version_id,explanation,created_at')
+    .order('created_at',{ascending:false}).order('id',{ascending:false}).range(start,start+49);
+   if(baseError)throw baseError;
+   const ids=(base||[]).map(q=>q.id);
+   let opts={data:[],error:null},media={data:[],error:null};
+   if(ids.length){
+    [opts,media]=await Promise.all([
+     client.from('question_options').select('id,question_id,option_key,option_text').in('question_id',ids).order('display_order'),
+     client.from('question_media').select('id,question_id,storage_path,alt_text,caption,media_type,display_order').in('question_id',ids).order('display_order')
+    ]);
+   }
+   if(opts.error||media.error)throw opts.error||media.error;
+   const group=(rows,key)=>{const map={};for(const row of rows||[])(map[row[key]]||(map[row[key]]=[])).push(row);return map;};
+   const optionMap=group(opts.data,'question_id'),mediaMap=group(media.data,'question_id');
+   const categoryMap=new Map(categories.map(x=>[x.id,x.name])),versionMap=new Map(versions.map(x=>[x.id,x.title]));
+   setQuestions(old=>[...old,...(base||[]).map(q=>({...q,content_categories:{name:categoryMap.get(q.category_id)},content_versions:{title:versionMap.get(q.content_version_id)},question_options:optionMap[q.id]||[],question_media:mediaMap[q.id]||[]}))]);
+   setHasMoreQuestions((base||[]).length===50);
+  }catch(e){setError('Could not load more questions: '+(e?.message||'Unknown database error'));}finally{setQuestionsLoadingMore(false);}
  }
  function parseCsv(text){
   const rows=[];let row=[],field='',quoted=false;
