@@ -21,8 +21,8 @@ export default function TestBuilderZero({client,user}){
    const s=await client.from('schools').select('id,name,status').eq('status','active').order('name').limit(50);if(s.error)throw Error('Schools: '+s.error.message);
    const t=await client.from('test_templates').select('id,title,status,duration_minutes,pass_mark_percent,content_version_id,category_id').order('created_at',{ascending:false}).limit(50);if(t.error)throw Error('Saved tests: '+t.error.message);
    const a=await client.from('school_test_templates').select('id,school_id,test_template_id,created_at').order('created_at',{ascending:false}).limit(100);if(a.error)throw Error('Assignments: '+a.error.message);
-   const qs=await client.from('questions').select('id,content_version_id,category_id,status').limit(5000);if(qs.error)throw Error('Question status summary: '+qs.error.message);
-   setVersions(v.data||[]);setCategories(c.data||[]);setSchools(s.data||[]);setTests(t.data||[]);setAssignments(a.data||[]);setQuestionStats(qs.data||[]);
+   
+   setVersions(v.data||[]);setCategories(c.data||[]);setSchools(s.data||[]);setTests(t.data||[]);setAssignments(a.data||[]);setQuestionStats([]);
    if(!versionId&&v.data?.length)setVersionId((v.data.find(x=>x.status==='published')||v.data[0]).id);
    if(!categoryId&&c.data?.length)setCategoryId(c.data[0].id);
    if(!assignSchool&&s.data?.length)setAssignSchool(s.data[0].id);
@@ -95,7 +95,7 @@ export default function TestBuilderZero({client,user}){
  }
  async function publish(id){
   const test=tests.find(t=>t.id===id);
-  if(test){const {count,error:countError}=await client.from('test_template_questions').select('question_id',{count:'exact',head:true}).eq('test_template_id',id);if(countError){setError('Cannot verify test question count before publishing: '+countError.message);return;}if((count||0)<65){setError('Production tests must contain 65–70 questions. This test currently has '+(count||0)+'. Add verified approved questions and save a new draft before publishing.');return;}if((count||0)>70){setError('Production tests cannot exceed 70 questions. This test currently has '+count+'.');return;}}
+  // The publish RPC is the authoritative count and answer-key validator. Avoid a separate exact-count PostgREST request here; it scans the relation and has repeatedly hit statement_timeout in this database.\n
 
   const version=versions.find(v=>v.id===test?.content_version_id);
   if(version&&version.status!=='published'){
