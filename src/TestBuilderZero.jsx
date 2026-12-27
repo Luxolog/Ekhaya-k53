@@ -9,7 +9,8 @@ import {CheckCircle2,ChevronLeft,ChevronRight,Eye,Plus,Save,ShieldCheck,School,T
 export default function TestBuilderZero({client,user}){
  const [step,setStep]=useState(1),[busy,setBusy]=useState(false),[error,setError]=useState(''),[message,setMessage]=useState('');
  const [versions,setVersions]=useState([]),[categories,setCategories]=useState([]),[questions,setQuestions]=useState([]),[schools,setSchools]=useState([]),[tests,setTests]=useState([]),[assignments,setAssignments]=useState([]);
- const [versionId,setVersionId]=useState(''),[categoryId,setCategoryId]=useState(''),[title,setTitle]=useState(''),[description,setDescription]=useState(''),[duration,setDuration]=useState(30),[passMark,setPassMark]=useState(80),[selected,setSelected]=useState([]),[preview,setPreview]=useState(null),[assignTest,setAssignTest]=useState(''),[assignSchool,setAssignSchool]=useState('');\n const [manualOpen,setManualOpen]=useState(true),[manualCode,setManualCode]=useState(''),[manualPrompt,setManualPrompt]=useState(''),[manualOptions,setManualOptions]=useState([{option_key:'A',option_text:'',is_correct:true},{option_key:'B',option_text:'',is_correct:false},{option_key:'C',option_text:'',is_correct:false},{option_key:'D',option_text:'',is_correct:false}]),[manualImage,setManualImage]=useState(null),[manualImagePreview,setManualImagePreview]=useState('');
+ const [versionId,setVersionId]=useState(''),[categoryId,setCategoryId]=useState(''),[title,setTitle]=useState(''),[description,setDescription]=useState(''),[duration,setDuration]=useState(30),[passMark,setPassMark]=useState(80),[selected,setSelected]=useState([]),[preview,setPreview]=useState(null),[assignTest,setAssignTest]=useState(''),[assignSchool,setAssignSchool]=useState('');
+ const [manualOpen,setManualOpen]=useState(true),[manualCode,setManualCode]=useState(''),[manualPrompt,setManualPrompt]=useState(''),[manualOptions,setManualOptions]=useState([{option_key:'A',option_text:'',is_correct:true},{option_key:'B',option_text:'',is_correct:false},{option_key:'C',option_text:'',is_correct:false},{option_key:'D',option_text:'',is_correct:false}]),[manualImage,setManualImage]=useState(null),[manualImagePreview,setManualImagePreview]=useState('');
  const chosen=useMemo(()=>selected.map(id=>questions.find(q=>q.id===id)).filter(Boolean),[selected,questions]);
  async function loadLists(){
   setBusy(true);setError('');setMessage('');
@@ -45,7 +46,8 @@ export default function TestBuilderZero({client,user}){
  function toggle(id){setSelected(old=>old.includes(id)?old.filter(x=>x!==id):old.length>=70?old:( [...old,id]));}
  async function addManualQuestion(){
   setError('');setMessage('');
-  if(!versionId||!categoryId){setError('Choose a content version and category before adding a question.');return;}\n  if(!['draft','review'].includes(versions.find(v=>v.id===versionId)?.status)){setError('Manual questions can only be added to a Draft or Review content version. Create/select an editable version, author and approve questions, then publish that version before publishing the test.');return;}
+  if(!versionId||!categoryId){setError('Choose a content version and category before adding a question.');return;}
+  if(!['draft','review'].includes(versions.find(v=>v.id===versionId)?.status)){setError('Manual questions can only be added to a Draft or Review content version. Create/select an editable version, author and approve questions, then publish that version before publishing the test.');return;}
   if(!manualCode.trim()||!manualPrompt.trim()){setError('Enter a unique question reference and question text.');return;}
   if(manualOptions.length<2||manualOptions.length>6||manualOptions.some(o=>!o.option_text.trim())||manualOptions.filter(o=>o.is_correct).length!==1){setError('Provide 2–6 complete answer options and mark exactly one correct answer.');return;}
   if(selected.length>=70){setError('This test is limited to 70 questions.');return;}
