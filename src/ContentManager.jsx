@@ -198,23 +198,36 @@ export default function ContentManager({client}) {
  async function checkQuestionDuplicates(questionPrompt=prompt,code=questionCode,excludeId=editingQuestion?.id||null){
   if(!questionPrompt.trim()&&!code.trim())return [];
   setDuplicateBusy(true);
-  const {data,error}=await client.rpc('k53_admin_find_question_duplicates',{p_prompt:questionPrompt.trim(),p_question_code:code.trim(),p_exclude_question_id:excludeId});
-  setDuplicateBusy(false);
-  if(error){setError(error.message);return [];}
-  setDuplicateMatches(data||[]);
-  return data||[];
+  try{
+   const result=await Promise.race([
+    client.rpc('k53_admin_find_question_duplicates',{p_prompt:questionPrompt.trim(),p_question_code:code.trim(),p_exclude_question_id:excludeId}),
+    new Promise((_,reject)=>setTimeout(()=>reject(new Error('Duplicate check timed out after 15 seconds. Supabase did not respond; retry or inspect database/RPC logs.')),15000))
+   ]);
+   if(result.error)throw result.error;
+   setDuplicateMatches(result.data||[]);
+   return result.data||[];
+  }catch(e){setError(e?.message||'Question duplicate check failed.');throw e;}
+  finally{setDuplicateBusy(false);}
  }
  async function addQuestion(e){
-  e.preventDefault();setBusy(true);setError('');setNotice('');
-  const duplicates=await checkQuestionDuplicates();
-  if(duplicates.length){setBusy(false);setError('Possible duplicate found. Review the matches before saving.');return;}
-  const {data:createdQuestionId,error}=await client.rpc('k53_admin_create_question',{
-   p_content_version_id:versionId,p_category_id:categoryId,p_question_code:questionCode.trim(),
-   p_prompt:prompt.trim(),p_explanation:explanation.trim(),
-   p_options:options.map(o=>({...o,option_text:o.option_text.trim()}))
-  });
-  if(error)setError(error.message);else{setNotice(hasImage?'Question saved as draft. Add its illustration below.':'Question saved as draft.');setQuestionCode('');setPrompt('');setExplanation('');setOptions(blankOptions());setHasImage(false);setAiTopic('');setAiInstruction('');setAiNote('');setShowQuestion(false);await load();if(hasImage&&createdQuestionId)await openMedia({id:createdQuestionId,question_code:questionCode.trim(),prompt:prompt.trim(),question_media:[]});setHasImage(false)}
-  setBusy(false);
+  e.preventDefault();if(busy)return;setBusy(true);setError('');setNotice('');
+  try{
+   const duplicates=await checkQuestionDuplicates();
+   if(duplicates.length){setError('Possible duplicate found. Review the matches before saving.');return;}
+   const payload={p_content_version_id:versionId,p_category_id:categoryId,p_question_code:questionCode.trim(),p_prompt:prompt.trim(),p_explanation:explanation.trim(),p_options:options.map(o=>({...o,option_text:o.option_text.trim()}))};
+   const result=await Promise.race([
+    client.rpc('k53_admin_create_question',payload),
+    new Promise((_,reject)=>setTimeout(()=>reject(new Error('Question save timed out after 20 seconds. Check Supabase logs and Question Bank before retrying to avoid duplicate creation.')),20000))
+   ]);
+   if(result.error)throw result.error;
+   const createdQuestionId=result.data;
+   const savedCode=questionCode.trim(),savedPrompt=prompt.trim(),savedHasImage=hasImage;
+   setNotice(savedHasImage?'Question saved as draft. Add its illustration below.':'Question saved as draft.');
+   setQuestionCode('');setPrompt('');setExplanation('');setOptions(blankOptions());setHasImage(false);setAiTopic('');setAiInstruction('');setAiNote('');setShowQuestion(false);
+   await load();
+   if(savedHasImage&&createdQuestionId)await openMedia({id:createdQuestionId,question_code:savedCode,prompt:savedPrompt,question_media:[]});
+  }catch(e){setError(e?.message||'Question could not be saved.');}
+  finally{setBusy(false);}
  }
  async function startEditQuestion(q){
   const rows=(q.question_options||[]).slice().sort((a,b)=>a.option_key.localeCompare(b.option_key));
