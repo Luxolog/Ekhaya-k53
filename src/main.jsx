@@ -20,7 +20,7 @@ const sections = [
   { id: 'overview', label: 'Overview', icon: LayoutDashboard },
   { id: 'schools', label: 'Driving schools', icon: Building2 },
   { id: 'content', label: 'Question bank', icon: Library },
-  { id: 'tests', label: 'Practice tests', icon: ClipboardCheck },
+  { id: 'tests', label: 'Test Builder', icon: ClipboardCheck },
   { id: 'versions', label: 'Content versions', icon: BookOpen },
   { id: 'learners', label: 'Learners', icon: Users }
 ];
