@@ -49,7 +49,6 @@ export default function ContentManager({client}) {
     .select('id,question_code,prompt,status,category_id,content_version_id,explanation,created_at')
     .order('created_at',{ascending:false}).order('id',{ascending:false}).range(start,start+49);
    if(baseError)throw baseError;
-   setVersionPreviewHasMore((base||[]).length===50);
    const ids=(base||[]).map(q=>q.id);
    let opts={data:[],error:null},media={data:[],error:null};
    if(ids.length){
