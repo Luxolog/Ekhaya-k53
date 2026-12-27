@@ -195,6 +195,19 @@ export default function ContentManager({client}) {
   let timer;
   return Promise.race([promise,new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error(label+' timed out after 20 seconds. Check your connection and backend logs; your form data is still here.')),ms);})]).finally(()=>clearTimeout(timer));
 }
+async function checkQuestionDuplicates(questionPrompt=prompt,code=questionCode,excludeId=editingQuestion?.id||null){
+  if(!questionPrompt.trim()&&!code.trim())return [];
+  setDuplicateBusy(true);
+  try{
+   const {data,error}=await withQuestionBankTimeout(
+    client.rpc('k53_admin_find_question_duplicates',{p_prompt:questionPrompt.trim(),p_question_code:code.trim(),p_exclude_question_id:excludeId}),
+    'Duplicate check'
+   );
+   if(error)throw new Error('Duplicate check failed: '+error.message);
+   setDuplicateMatches(data||[]);
+   return data||[];
+  }finally{setDuplicateBusy(false)}
+}
  async function chooseInlineQuestionImage(file){
   if(!file){setInlineImage(null);setInlineImagePreview('');return}
   if(!IMAGE_TYPES.includes(file.type)||file.size>MAX_IMAGE_BYTES){setError('Question image must be JPG, PNG or WebP, up to 10 MB.');return}
