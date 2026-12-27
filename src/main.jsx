@@ -166,7 +166,7 @@ function Content({ client }) {
 
 function Versions({ client }) {
  const [rows,setRows]=useState([]),[selectedRows,setSelectedRows]=useState([]),[show,setShow]=useState(false),[code,setCode]=useState(''),[title,setTitle]=useState(''),[error,setError]=useState(''),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false),[preview,setPreview]=useState(null),[previewQuestions,setPreviewQuestions]=useState([]),[deleteRow,setDeleteRow]=useState(null),[deletePhrase,setDeletePhrase]=useState('');
- async function load(){const {data,error}=await client.from('content_versions').select('*').order('created_at',{ascending:false});if(error)setError(error.message);setRows(data||[])}
+ async function load(){setError('');const {data,error}=await client.from('content_versions').select('id,version_code,title,status,created_at').order('created_at',{ascending:false}).limit(50);if(error){setError('Could not load content versions: '+error.message);setRows([]);return;}setRows(data||[]);setSelectedRows(current=>current.filter(id=>(data||[]).some(v=>v.id===id)));}
  useEffect(()=>{load()},[]);
  function toggleRow(id){setSelectedRows(current=>current.includes(id)?current.filter(x=>x!==id):[...current,id])}
  function toggleAll(){setSelectedRows(current=>current.length===rows.length?[]:rows.map(v=>v.id))}
