@@ -11,8 +11,8 @@ begin
     'content_version_id',q.content_version_id,'category_id',q.category_id,
     'options',coalesce((select jsonb_agg(jsonb_build_object(
       'id',o.id,'question_id',o.question_id,'option_key',o.option_key,
-      'option_text',o.option_text,'display_order',o.display_order,'is_correct',o.is_correct
-    ) order by o.display_order) from public.question_options o where o.question_id=q.id),'[]'::jsonb),
+      'option_text',o.option_text,'display_order',o.display_order,'is_correct',coalesce(ak.is_correct,false)
+    ) order by o.display_order) from public.question_options o left join private.question_answer_keys ak on ak.option_id=o.id and ak.question_id=o.question_id where o.question_id=q.id),'[]'::jsonb),
     'media',coalesce((select jsonb_agg(jsonb_build_object(
       'id',m.id,'question_id',m.question_id,'storage_path',m.storage_path,
       'alt_text',m.alt_text,'caption',m.caption,'media_type',m.media_type,'display_order',m.display_order
