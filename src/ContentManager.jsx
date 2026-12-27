@@ -26,12 +26,32 @@ export default function ContentManager({client}) {
  const [hasMoreQuestions,setHasMoreQuestions]=useState(false),[questionsLoadingMore,setQuestionsLoadingMore]=useState(false);
  const [previewOpen,setPreviewOpen]=useState(false),[duplicateMatches,setDuplicateMatches]=useState([]),[duplicateBusy,setDuplicateBusy]=useState(false);
 
+ async function fetchQuestionRows(from,to){
+  const base=await client.from('questions').select('id,content_version_id,category_id,question_code,prompt,status,explanation,created_at').order('created_at',{ascending:false}).order('id',{ascending:false}).range(from,to);
+  if(base.error)return {data:null,error:base.error};
+  const rows=base.data||[];if(!rows.length)return {data:[],error:null};
+  const ids=rows.map(q=>q.id),categoryIds=[...new Set(rows.map(q=>q.category_id).filter(Boolean))],versionIds=[...new Set(rows.map(q=>q.content_version_id).filter(Boolean))];
+  const [optionsResult,mediaResult,categoriesResult,versionsResult]=await Promise.all([
+   client.from('question_options').select('id,question_id,option_key,option_text,display_order').in('question_id',ids).order('display_order'),
+   client.from('question_media').select('id,question_id,storage_path,alt_text,caption,media_type,display_order,option_id').in('question_id',ids).order('display_order'),
+   categoryIds.length?client.from('content_categories').select('id,name').in('id',categoryIds):Promise.resolve({data:[],error:null}),
+   versionIds.length?client.from('content_versions').select('id,title').in('id',versionIds):Promise.resolve({data:[],error:null})
+  ]);
+  const relatedError=optionsResult.error||mediaResult.error||categoriesResult.error||versionsResult.error;
+  if(relatedError)return {data:null,error:relatedError};
+  const optionsByQuestion={},mediaByQuestion={};
+  (optionsResult.data||[]).forEach(o=>{(optionsByQuestion[o.question_id]||(optionsByQuestion[o.question_id]=[])).push(o)});
+  (mediaResult.data||[]).forEach(m=>{(mediaByQuestion[m.question_id]||(mediaByQuestion[m.question_id]=[])).push(m)});
+  const categoryById=Object.fromEntries((categoriesResult.data||[]).map(c=>[c.id,c]));
+  const versionById=Object.fromEntries((versionsResult.data||[]).map(v=>[v.id,v]));
+  return {data:rows.map(q=>({...q,content_categories:categoryById[q.category_id]||null,content_versions:versionById[q.content_version_id]||null,question_options:optionsByQuestion[q.id]||[],question_media:mediaByQuestion[q.id]||[]})),error:null};
+ }
  async function load(){
   setError('');
   const [c,v,q,h]=await Promise.all([
    client.from('content_categories').select('id,code,name,is_active').order('name'),
    client.from('content_versions').select('id,version_code,title,status').order('created_at',{ascending:false}),
-   client.from('questions').select('id,question_code,prompt,status,category_id,explanation,content_versions(title),content_categories(name),question_options(id,option_key,option_text),question_media(id,storage_path,alt_text,caption,media_type,display_order)').order('created_at',{ascending:false}).order('id',{ascending:false}).range(0,99),
+   fetchQuestionRows(0,99),
    client.from('k53_question_import_batches').select('id,file_name,total_rows,valid_rows,imported_rows,failed_rows,failures,created_at').order('created_at',{ascending:false}).limit(20)
   ]);
   if(c.error||v.error||q.error)setError(c.error?.message||v.error?.message||q.error?.message);
@@ -62,7 +82,7 @@ export default function ContentManager({client}) {
   if(!hasMoreQuestions||questionsLoadingMore)return;
   setQuestionsLoadingMore(true);
   const start=questions.length;
-  const {data,error}=await client.from('questions').select('id,question_code,prompt,status,category_id,explanation,content_versions(title),content_categories(name),question_options(id,option_key,option_text),question_media(id,storage_path,alt_text,caption,media_type,display_order)').order('created_at',{ascending:false}).order('id',{ascending:false}).range(start,start+99);
+  const {data,error}=await fetchQuestionRows(start,start+99);
   if(error)setError(error.message);
   else{setQuestions(old=>[...old,...(data||[])]);setHasMoreQuestions((data||[]).length===100);}
   setQuestionsLoadingMore(false);
