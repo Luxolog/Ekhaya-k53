@@ -349,10 +349,30 @@ async function checkQuestionDuplicates(questionPrompt=prompt,code=questionCode,e
   finally{setBusy(false)}
  }
  async function previewVersion(v){
-  setVersionPreview(v);setVersionPreviewQuestions([]);setVersionPreviewBusy(true);setError('');
-  const {data,error}=await client.from('questions').select('id,question_code,prompt,status,explanation,content_categories(name),question_options(option_key,option_text)').eq('content_version_id',v.id).order('question_code');
-  if(error)setError('Could not preview this version: '+error.message);else setVersionPreviewQuestions(data||[]);
-  setVersionPreviewBusy(false);
+  setVersionPreview(v);setVersionPreviewQuestions([]);setVersionPreviewBusy(true);setError('');setNotice('');
+  try{
+   // Fetch the version's questions and their related data independently.
+   // Avoid nested PostgREST relationship joins that can return an empty preview
+   // under the platform's admin-only RLS policies.
+   const {data:base,error:baseError}=await client.from('questions')
+    .select('id,question_code,prompt,status,explanation,category_id')
+    .eq('content_version_id',v.id).order('question_code');
+   if(baseError)throw baseError;
+   const ids=(base||[]).map(q=>q.id);
+   if(!ids.length){setVersionPreviewQuestions([]);return;}
+   const categoryIds=[...new Set((base||[]).map(q=>q.category_id).filter(Boolean))];
+   const [optionsResult,categoriesResult,mediaResult]=await Promise.all([
+    client.from('question_options').select('id,question_id,option_key,option_text,display_order').in('question_id',ids).order('display_order'),
+    categoryIds.length?client.from('content_categories').select('id,name').in('id',categoryIds):Promise.resolve({data:[],error:null}),
+    client.from('question_media').select('id,question_id,storage_path,alt_text,caption,media_type,display_order').in('question_id',ids).order('display_order')
+   ]);
+   if(optionsResult.error||categoriesResult.error||mediaResult.error)throw optionsResult.error||categoriesResult.error||mediaResult.error;
+   const grouped=(rows,key)=>{const map={};for(const row of rows||[])(map[row[key]]||(map[row[key]]=[])).push(row);return map;};
+   const optionMap=grouped(optionsResult.data,'question_id'),mediaMap=grouped(mediaResult.data,'question_id');
+   const categoryMap=new Map((categoriesResult.data||[]).map(c=>[c.id,c.name]));
+   setVersionPreviewQuestions((base||[]).map(q=>({...q,content_categories:{name:categoryMap.get(q.category_id)||'Uncategorized'},question_options:optionMap[q.id]||[],question_media:mediaMap[q.id]||[]})));
+  }catch(e){setError('Could not preview this version: '+(e?.message||'Database error'));setVersionPreviewQuestions([]);}
+  finally{setVersionPreviewBusy(false);}
  }
  async function deleteVersion(v){
   if(!['draft','review'].includes(v.status)){setError('Only draft or review versions can be deleted.');return}
