@@ -95,6 +95,8 @@ export default function TestBuilderZero({client,user}){
  }
  async function publish(id){
   const test=tests.find(t=>t.id===id);
+  if(test){const {count,error:countError}=await client.from('test_template_questions').select('question_id',{count:'exact',head:true}).eq('test_template_id',id);if(countError){setError('Cannot verify test question count before publishing: '+countError.message);return;}if((count||0)<65){setError('Production tests must contain 65–70 questions. This test currently has '+(count||0)+'. Add verified approved questions and save a new draft before publishing.');return;}if((count||0)>70){setError('Production tests cannot exceed 70 questions. This test currently has '+count+'.');return;}}
+
   const version=versions.find(v=>v.id===test?.content_version_id);
   if(version&&version.status!=='published'){
    setError('Publish the content version (“'+version.title+'”) first. Use the Publish version action above, then publish this test.');
