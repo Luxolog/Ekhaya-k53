@@ -17,9 +17,12 @@ import InstructorWorkspace from './InstructorWorkspace';
 import { registerCurrentDevice, revokeCurrentDevice } from './deviceSession';
 
 const sections = [
-  { id: 'content', label: 'Question Bank', icon: Library },
-  { id: 'tests', label: 'Practice Tests', icon: ClipboardCheck },
-  { id: 'versions', label: 'Content Versions', icon: BookOpen }
+  { id: 'overview', label: 'Overview', icon: LayoutDashboard },
+  { id: 'schools', label: 'Driving schools', icon: Building2 },
+  { id: 'content', label: 'Question bank', icon: Library },
+  { id: 'tests', label: 'Practice tests', icon: ClipboardCheck },
+  { id: 'versions', label: 'Content versions', icon: BookOpen },
+  { id: 'learners', label: 'Learners', icon: Users }
 ];
 
 function AuthScreen({ branding }) {
@@ -212,7 +215,7 @@ function SchoolRegistration({ client, user }) {
 }
 
 function App() {
- const [session,setSession]=useState(null),[loading,setLoading]=useState(true),[deviceReady,setDeviceReady]=useState(false),[schoolBranding,setSchoolBranding]=useState(null),[section,setSection]=useState(()=>{try{return sections.some(s=>s.id===sessionStorage.getItem('k53-admin-section'))?sessionStorage.getItem('k53-admin-section'):'content'}catch{return 'content'}}),[stats,setStats]=useState({schools:0,learners:0,questions:0,versions:0}),[admin,setAdmin]=useState(false),[schoolAccess,setSchoolAccess]=useState(null),[workspaceResolved,setWorkspaceResolved]=useState(false),[schoolChoices,setSchoolChoices]=useState([]),[mobileOpen,setMobileOpen]=useState(false),[recovery,setRecovery]=useState(false),[error,setError]=useState(''),[inviteNotice,setInviteNotice]=useState('');
+ const [session,setSession]=useState(null),[loading,setLoading]=useState(true),[deviceReady,setDeviceReady]=useState(false),[schoolBranding,setSchoolBranding]=useState(null),[section,setSection]=useState(()=>{try{return sections.some(s=>s.id===sessionStorage.getItem('k53-admin-section'))?sessionStorage.getItem('k53-admin-section'):'overview'}catch{return 'overview'}}),[stats,setStats]=useState({schools:0,learners:0,questions:0,versions:0}),[admin,setAdmin]=useState(false),[schoolAccess,setSchoolAccess]=useState(null),[workspaceResolved,setWorkspaceResolved]=useState(false),[schoolChoices,setSchoolChoices]=useState([]),[mobileOpen,setMobileOpen]=useState(false),[recovery,setRecovery]=useState(false),[error,setError]=useState(''),[inviteNotice,setInviteNotice]=useState('');
  useEffect(()=>{
    if(!supabase)return;
    const host=window.location.hostname.toLowerCase();
@@ -309,9 +312,12 @@ function App() {
    {mobileOpen&&<button className="scrim" onClick={()=>setMobileOpen(false)} aria-label="Close menu"/>}
    <main className="main-area"><header className="topbar"><button className="mobile-menu" onClick={()=>setMobileOpen(true)}><Menu size={20}/></button><div className="breadcrumbs">Ekhaya K53 <ChevronRight size={14}/><b>{current.label}</b></div><div className="topbar-right"><span className="live-indicator">● Connected</span><button className="icon-button" title="Settings"><Settings size={18}/></button></div></header>
     {inviteNotice&&<div className="notice success">{inviteNotice}</div>}{error&&<div className="notice error global-error">{error}</div>}
+    {section==='overview'&&<Overview stats={stats} email={session.user.email}/>}
+    {section==='schools'&&<Schools client={supabase}/>}
     {section==='content'&&<ContentManager client={supabase}/>}
     {section==='tests'&&<TestTemplateManager client={supabase}/>}
     {section==='versions'&&<Versions client={supabase}/>}
+    {section==='learners'&&<Learners client={supabase}/>}
     <footer className="app-footer">Ekhaya Technologies · K53 Platform <span>Development workspace · Not a production deployment</span></footer>
    </main>
  </div>;
