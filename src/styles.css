@@ -162,3 +162,24 @@
 .test-paper-import p[role=alert]{grid-column:1/-1;padding:12px;border-radius:9px;background:#fff1f1;color:#a52b36;border:1px solid #f2caca}
 .test-paper-import>button:last-child{background:#eef2f6;color:#334155}
 @media(max-width:760px){.test-paper-import{grid-template-columns:1fr}.test-paper-import h2,.test-paper-import label textarea,.test-paper-import p[role=alert]{grid-column:auto}}
+
+/* Ekhaya K53 shared page standard: consistent controls, cards, tables and responsive rhythm */
+:root{--page-bg:#f4f7fa;--surface:#fff;--ink:#152238;--muted:#718096;--border:#e2e8f0;--action:#10966f;--action-hover:#087b5b;--radius-card:14px;--radius-control:9px}
+.page-content{padding:30px clamp(18px,3vw,38px) 28px}
+.page-title,.welcome-row{align-items:flex-start;margin-bottom:22px}
+.page-title h1,.welcome-row h1{font-size:clamp(24px,2.2vw,30px);line-height:1.2}
+.page-title p,.welcome-row p{color:var(--muted);font-size:13px;line-height:1.55;margin-top:6px}
+.surface,.card,.panel,.section-card,.content-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-card);box-shadow:0 2px 10px rgba(20,40,65,.025)}
+.surface,.panel,.section-card,.content-card{padding:20px}
+button:not(.nav-item):not(.icon-button):not(.text-button){border-radius:var(--radius-control);transition:background-color .15s,border-color .15s,box-shadow .15s}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #10966f28;outline-offset:1px}
+input:not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea{border:1px solid #d8e1e9;border-radius:var(--radius-control);background:#fff;color:var(--ink);max-width:100%}
+input:not([type=checkbox]):not([type=radio]):not([type=file]),select{min-height:42px;padding:9px 11px}
+textarea{padding:11px;line-height:1.5}
+.primary{background:var(--action);color:#fff}.primary:hover{background:var(--action-hover)}
+.secondary{background:#f3f6f9;border:1px solid var(--border);color:#34455a}.secondary:hover{background:#e9eef3}
+.notice{font-size:13px;line-height:1.55}
+table{width:100%;border-collapse:collapse;background:#fff}thead th{text-align:left;color:#718096;font-size:10px;letter-spacing:.06em;text-transform:uppercase;background:#f8fafc;padding:12px 14px;border-bottom:1px solid var(--border)}tbody td{padding:13px 14px;border-bottom:1px solid #edf1f5;font-size:12px;color:#34455a}tbody tr:hover{background:#f9fbfd}
+.modal,.dialog,.drawer{border-radius:16px;border:1px solid var(--border);box-shadow:0 18px 60px rgba(8,23,38,.18)}
+@media(max-width:900px){.page-content{padding:22px 18px}.page-title,.welcome-row{flex-wrap:wrap}.surface,.panel,.section-card,.content-card{padding:16px}}
+@media(max-width:600px){.page-content{padding:16px 12px}.page-title h1,.welcome-row h1{font-size:24px}.page-title{gap:12px}.primary,.secondary{padding:11px 13px;font-size:12px}table{display:block;overflow-x:auto;white-space:nowrap}}
