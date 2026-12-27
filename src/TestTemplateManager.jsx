@@ -101,7 +101,7 @@ export default function TestTemplateManager({client}){
   if(!Number.isInteger(Number(duration))||Number(duration)<1||Number(duration)>240)problems.push('Duration must be 1–240 minutes.');
   if(!Number.isInteger(Number(passMark))||Number(passMark)<1||Number(passMark)>100)problems.push('Pass mark must be 1–100%.');
   if(!Number.isInteger(Number(totalMarks))||Number(totalMarks)<1||Number(totalMarks)>1000)problems.push('Total marks must be 1–1,000.');
-  if(selected.length<1||selected.length>70)problems.push('Select 1–100 approved questions.');
+  if(selected.length<1||selected.length>70)problems.push('Select 1–70 approved questions.');
   if(new Set(selected).size!==selected.length)problems.push('Duplicate question selection detected.');
   for(const q of ordered){if(!q.prompt?.trim())problems.push(q.question_code+': question text is empty.');if(!['draft','review','published'].includes(q.content_versions?.status))problems.push(q.question_code+': invalid or archived content version.');}
   const media=ordered.flatMap(q=>(q.question_media||[]).map(m=>({q,m})));
