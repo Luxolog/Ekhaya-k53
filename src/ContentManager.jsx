@@ -307,11 +307,15 @@ async function checkQuestionDuplicates(questionPrompt=prompt,code=questionCode,e
  }
  async function saveEditedQuestion(e){
   e.preventDefault();if(!editingQuestion)return;setBusy(true);setError('');setNotice('');
+  try{
+  if(!questionCode.trim()||!prompt.trim())throw new Error('Enter a question code and question text.');
+  if(options.length<2||options.length>6||options.some(o=>!o.option_text.trim())||options.filter(o=>o.is_correct).length!==1)throw new Error('Complete 2–6 options and select exactly one correct answer.');
   const duplicates=await checkQuestionDuplicates(prompt,questionCode,editingQuestion.id);
-  if(duplicates.length){setBusy(false);setError('Possible duplicate found. Review the matches before saving changes.');return;}
+  if(duplicates.length)throw new Error('Possible duplicate found. Review the matches before saving changes.');
   const desiredOptions=options.map(o=>({...o,option_text:o.option_text.trim()}));
   const {error}=await client.rpc('k53_admin_update_question',{p_question_id:editingQuestion.id,p_question_code:questionCode.trim(),p_prompt:prompt.trim(),p_explanation:'',p_options:desiredOptions});
-  if(error)setError(error.message);else{
+  if(error)throw error;
+  {
    try{if(inlineImage)await saveInlineQuestionImage(editingQuestion.id)}catch(mediaError){setError(mediaError.message||'Question updated but image attachment failed.');setBusy(false);return}
    const cleanup=await processPendingOptionMediaCleanup(client,editingQuestion.id);
    if(cleanup.failed.length){
@@ -322,6 +326,7 @@ async function checkQuestionDuplicates(questionPrompt=prompt,code=questionCode,e
    else setNotice('Question updated and returned to draft for a fresh review.');
    setEditingQuestion(null);setShowQuestion(false);await load();
   }
+  }catch(e){setError(e?.message||'Question update failed.');}
   setBusy(false);
  }
  async function reviewSelectedQuestions(approved){
