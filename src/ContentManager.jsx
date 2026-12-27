@@ -360,6 +360,7 @@ async function checkQuestionDuplicates(questionPrompt=prompt,code=questionCode,e
     .eq('content_version_id',v.id).order('question_code').range(0,49);
    if(baseError)throw baseError;
    const ids=(base||[]).map(q=>q.id);
+   setVersionPreviewHasMore((base||[]).length===50);
    if(!ids.length){setVersionPreviewQuestions([]);return;}
    const categoryIds=[...new Set((base||[]).map(q=>q.category_id).filter(Boolean))];
    const [optionsResult,categoriesResult,mediaResult]=await Promise.all([
