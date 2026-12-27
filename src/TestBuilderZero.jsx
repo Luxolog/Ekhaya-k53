@@ -36,7 +36,9 @@ export default function TestBuilderZero({client,user}){
   try{
    const q=await client.from('questions').select('id,question_code,prompt,status,content_version_id,category_id').eq('content_version_id',versionId).eq('category_id',categoryId).eq('status','approved').order('question_code').limit(150);if(q.error)throw Error(q.error.message);
    const ids=(q.data||[]).map(x=>x.id);let options=[],media=[];
-   if(ids.length){const o=await client.from('question_options').select('id,question_id,option_key,option_text,display_order,is_correct').in('question_id',ids).order('display_order').limit(600);if(o.error)throw Error('Answer options: '+o.error.message);options=o.data||[];
+   if(ids.length){const o=await client.from('question_options').select('id,question_id,option_key,option_text,display_order').in('question_id',ids).order('display_order').limit(600);if(o.error)throw Error('Answer options: '+o.error.message);options=o.data||[];
+    const answerKeys=await Promise.all((q.data||[]).map(async item=>{const key=await client.rpc('k53_admin_get_question_answer_key',{p_question_id:item.id});return [item.id,key.error?'':key.data];}));const correctByQuestion=Object.fromEntries(answerKeys);
+    options=options.map(option=>({...option,is_correct:correctByQuestion[option.question_id]===option.option_key}));
     const m=await client.from('question_media').select('id,question_id,storage_path,alt_text,caption,media_type,display_order').in('question_id',ids).order('display_order').limit(300);if(m.error)throw Error('Question images: '+m.error.message);media=m.data||[];}
    const group=(rows)=>rows.reduce((acc,r)=>{(acc[r.question_id]||(acc[r.question_id]=[])).push(r);return acc;},{});
    const om=group(options),mm=group(media);setQuestions((q.data||[]).map(x=>({...x,options:om[x.id]||[],media:mm[x.id]||[]})));setSelected([]);
