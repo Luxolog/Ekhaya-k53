@@ -10,7 +10,7 @@ import './styles.css';
 import LearnerPortal from './LearnerPortal';
 import PublicPractice from './PublicPractice';
 import ContentManager from './ContentManager';
-import TestTemplateManager from './TestTemplateManager';
+import TestBuilderZero from './TestBuilderZero';
 import SchoolBranding from './SchoolBranding';
 import SchoolDashboard from './SchoolDashboard';
 import InstructorWorkspace from './InstructorWorkspace';
@@ -315,7 +315,7 @@ function App() {
     {section==='overview'&&<Overview stats={stats} email={session.user.email}/>}
     {section==='schools'&&<Schools client={supabase}/>}
     {section==='content'&&<ContentManager client={supabase}/>}
-    {section==='tests'&&<TestTemplateManager client={supabase}/>}
+    {section==='tests'&&<TestBuilderZero client={supabase} user={session.user}/>}
     {section==='versions'&&<Versions client={supabase}/>}
     {section==='learners'&&<Learners client={supabase}/>}
     <footer className="app-footer">Ekhaya Technologies · K53 Platform <span>Development workspace · Not a production deployment</span></footer>
