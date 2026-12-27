@@ -31,6 +31,7 @@ export default function TestTemplateManager({client}){
   if(!categoryId&&c.data?.length)setCategoryId(c.data[0].id);
   }catch(e){setError('Practice test data failed to load: '+(e?.message||'Unknown database error'));}
  }
+ useEffect(()=>{loadBase();},[]);
  async function loadQuestions(){
   if(!versionId||!categoryId){
    setQuestions([]);
@@ -135,7 +136,7 @@ export default function TestTemplateManager({client}){
   }catch(e){setError(e?.message||'Unexpected practice-test publishing error.')}finally{setBusy(false)}
  }
  return <div className="page-content">
-  <div className="page-title"><div><p className="eyebrow">ASSESSMENT BUILDER</p><h1>Practice tests</h1><p className="muted">Select approved questions, set the title, timing and marks, preview the learner experience, then publish after validation.</p></div><button className="primary" onClick={()=>{setShow(!show);setValidation([])}}><Plus size={16}/> Create test</button></div>
+  <div className="page-title"><div><p className="eyebrow">ASSESSMENT BUILDER</p><h1>Test Builder</h1><p className="muted">Select approved questions, set the title, timing and marks, preview the learner experience, then publish after validation.</p></div><div className="button-row"><button type="button" className="secondary" onClick={loadBase} disabled={busy}>Reload content lists</button><button className="primary" onClick={()=>{setShow(!show);setValidation([])}}><Plus size={16}/> Create test</button></div></div>
   {error&&<div className="notice error">{error}</div>}{notice&&<div className="notice success">{notice}</div>}
   <section className="surface table-surface" aria-label="Test creation workflow">
    <div className="section-heading"><div><p className="eyebrow">CONTROLLED WORKFLOW</p><h2>Build, review and release a test</h2><p className="muted">Tests are assembled from approved question-bank items. Saving creates a draft only; publishing and school assignment are separate actions.</p></div><span className="tag">Max 70 questions per test</span></div>
@@ -155,7 +156,7 @@ export default function TestTemplateManager({client}){
    setNotice(manualQuestions.length+' questions saved as drafts in Question Bank. These are not yet a test: approve each question with its verified answer key, then use Create test to assemble and save the test record.');setManualOpen(false);setManualQuestions([{prompt:'',options:['','',''],correct:0,image:null,imageCaption:''}]);setManualTitle('');setManualDescription('');await loadBase();
   }catch(e){setError(e.message||'Manual test save failed.')}finally{setManualSaving(false)}}}>
    <label>Test title<input value={manualTitle} onChange={e=>setManualTitle(e.target.value)} required placeholder="K53 Manual Test"/></label>
-   <label>Content version<select required value={versionId} onChange={e=>setVersionId(e.target.value)}><option value="">Choose version</option>{versions.map(v=><option key={v.id} value={v.id}>{v.title} · {v.status}</option>)}</select></label>
+   <label>Content version<select required value={versionId} onChange={e=>setVersionId(e.target.value)}><option value="">Choose version</option>{versions.map(v=><option key={v.id} value={v.id}>{v.title} · {v.status}</option>)}</select>{versions.length===0&&<small className="notice error">No versions loaded. Check the load error above or click Reload content lists.</small>}</label>
    <label>Category<select required value={categoryId} onChange={e=>setCategoryId(e.target.value)}><option value="">Choose category</option>{categories.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
    <label>Duration (minutes)<input type="number" min="1" max="240" value={duration} onChange={e=>setDuration(e.target.value)} required/></label>
    <label>Pass mark (%)<input type="number" min="1" max="100" value={passMark} onChange={e=>setPassMark(e.target.value)} required/></label>
