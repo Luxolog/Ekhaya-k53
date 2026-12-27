@@ -285,9 +285,10 @@ function App() {
        supabase.from('content_versions').select('id',{count:'exact',head:true})
      ]);
      if(!active)return;
-     const statsError=schools.error||profiles.error||questions.error||versions.error;
-     if(statsError)setError('Platform overview counts failed: '+[schools.error,profiles.error,questions.error,versions.error].filter(Boolean).map(e=>`${e.code||'API'}: ${e.message}${e.details?' · '+e.details:''}${e.hint?' · Hint: '+e.hint:''}`).join(' || '));
-     setStats({schools:schools.error?'—':schools.count??0,learners:profiles.error?'—':profiles.count??0,questions:questions.error?'—':questions.count??0,versions:versions.error?'—':versions.count??0});
+     const countResults=[['schools',schools],['learners',profiles],['questions',questions],['content releases',versions]];
+     const failedCounts=countResults.filter(([name,result])=>result.error).map(([name,result])=>({name,error:result.error}));
+     if(failedCounts.length){console.warn('K53 overview count query failures',failedCounts);setStats({schools:schools.error?'—':schools.count??0,learners:profiles.error?'—':profiles.count??0,questions:questions.error?'—':questions.count??0,versions:versions.error?'—':versions.count??0});}
+     else setStats({schools:schools.count??0,learners:profiles.count??0,questions:questions.count??0,versions:versions.count??0});
      setWorkspaceResolved(true);
    })().catch(e=>{if(active){setError(e.message||'Unable to resolve workspace access.');setWorkspaceResolved(true);}});
    return ()=>{active=false};
@@ -305,7 +306,7 @@ function App() {
  const current=sections.find(s=>s.id===section)||sections[0];
  return <div className="app-shell">
    <aside className={'sidebar '+(mobileOpen?'open':'')}><div className="side-brand"><div className="brand-mark small">E</div><span><b>EKHAYA</b><small>K53 PLATFORM</small></span><button className="mobile-close" onClick={()=>setMobileOpen(false)}><X size={18}/></button></div>
-    <div className="side-label">WORKSPACE</div><nav>{sections.map(s=><button key={s.id} className={'nav-item '+(section===s.id?'active':'')} onClick={()=>{setSection(s.id);setMobileOpen(false)}}><s.icon size={18}/>{s.label}{section===s.id&&<ChevronRight size={15} className="nav-arrow"/>}</button>)}</nav>
+    <div className="side-label">WORKSPACE</div><nav>{sections.map(s=><button key={s.id} className={'nav-item '+(section===s.id?'active':'')} onClick={()=>{setError('');setSection(s.id);setMobileOpen(false)}}><s.icon size={18}/>{s.label}{section===s.id&&<ChevronRight size={15} className="nav-arrow"/>}</button>)}</nav>
     <div className="sidebar-bottom"><div className="side-user"><span className="avatar">{session.user.email.slice(0,1).toUpperCase()}</span><span><b>{session.user.email}</b><small>Platform administrator</small></span></div><button className="nav-item" onClick={signOut}><LogOut size={18}/> Sign out</button></div>
    </aside>
    {mobileOpen&&<button className="scrim" onClick={()=>setMobileOpen(false)} aria-label="Close menu"/>}
