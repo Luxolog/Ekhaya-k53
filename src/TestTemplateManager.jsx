@@ -9,6 +9,8 @@ export default function TestTemplateManager({client}){
  const [mediaPreviewUrls,setMediaPreviewUrls]=useState({}); const [previewTemplate,setPreviewTemplate]=useState(null),[deleteTemplate,setDeleteTemplate]=useState(null),[deletePhrase,setDeletePhrase]=useState(''),[editingTemplate,setEditingTemplate]=useState(null);
  const [show,setShow]=useState(false),[preview,setPreview]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState(''),[validation,setValidation]=useState([]);
  async function loadBase(){
+  setError('');
+  try{
   const [v,c,t,s,a]=await Promise.all([
    client.from('content_versions').select('id,version_code,title,status').order('created_at',{ascending:false}).limit(100),
    client.from('content_categories').select('id,name').eq('is_active',true).order('name').limit(100),
@@ -27,6 +29,7 @@ export default function TestTemplateManager({client}){
   if(!assignTemplate&&t.data?.some(x=>x.status==='published'))setAssignTemplate(t.data.find(x=>x.status==='published').id);
   if(!versionId&&v.data?.length)setVersionId(v.data.find(x=>x.status==='published')?.id||v.data[0].id);
   if(!categoryId&&c.data?.length)setCategoryId(c.data[0].id);
+  }catch(e){setError('Practice test data failed to load: '+(e?.message||'Unknown database error'));}
  }
  async function loadQuestions(){
   if(!versionId||!categoryId){
