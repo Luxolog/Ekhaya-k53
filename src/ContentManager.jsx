@@ -337,27 +337,20 @@ async function checkQuestionDuplicates(questionPrompt=prompt,code=questionCode,e
  async function previewVersion(v){
   setVersionPreview(v);setVersionPreviewQuestions([]);setVersionPreviewHasMore(false);setVersionPreviewBusy(true);setError('');setNotice('');
   try{
-   // Fetch the version's questions and their related data independently.
-   // Avoid nested PostgREST relationship joins that can return an empty preview
-   // under the platform's admin-only RLS policies.
-   const {data:base,error:baseError}=await client.from('questions')
-    .select('id,question_code,prompt,status,explanation,category_id')
-    .eq('content_version_id',v.id).order('question_code').range(0,49);
-   if(baseError)throw baseError;
-   const ids=(base||[]).map(q=>q.id);
-   setVersionPreviewHasMore((base||[]).length===50);
-   if(!ids.length){setVersionPreviewQuestions([]);return;}
-   const categoryIds=[...new Set((base||[]).map(q=>q.category_id).filter(Boolean))];
-   const [optionsResult,categoriesResult,mediaResult]=await Promise.all([
-    client.from('question_options').select('id,question_id,option_key,option_text,display_order').in('question_id',ids).order('display_order'),
-    categoryIds.length?client.from('content_categories').select('id,name').in('id',categoryIds):Promise.resolve({data:[],error:null}),
-    client.from('question_media').select('id,question_id,storage_path,alt_text,caption,media_type,display_order').in('question_id',ids).order('display_order')
-   ]);
-   if(optionsResult.error||categoriesResult.error||mediaResult.error)throw optionsResult.error||categoriesResult.error||mediaResult.error;
-   const grouped=(rows,key)=>{const map={};for(const row of rows||[])(map[row[key]]||(map[row[key]]=[])).push(row);return map;};
-   const optionMap=grouped(optionsResult.data,'question_id'),mediaMap=grouped(mediaResult.data,'question_id');
-   const categoryMap=new Map((categoriesResult.data||[]).map(c=>[c.id,c.name]));
-   setVersionPreviewQuestions((base||[]).map(q=>({...q,content_categories:{name:categoryMap.get(q.category_id)||'Uncategorized'},question_options:optionMap[q.id]||[],question_media:mediaMap[q.id]||[]})));
+   // Use the protected admin RPC instead of direct table reads that can stall
+   // under the nested question-bank RLS policies.
+   const rows=[];let offset=0;
+   while(offset<5000){
+    const page=await client.rpc('k53_admin_get_question_bank_page',{p_offset:offset,p_page_size:50});
+    if(page.error)throw page.error;
+    const items=Array.isArray(page.data)?page.data:[];
+    rows.push(...items.filter(q=>q.content_version_id===v.id));
+    if(items.length<50)break;
+    offset+=50;
+   }
+   const versionRows=rows.sort((a,b)=>(a.question_code||'').localeCompare(b.question_code||''));
+   setVersionPreviewHasMore(false);
+   setVersionPreviewQuestions(versionRows.map(q=>({...q,content_categories:q.content_categories||{name:'Uncategorized'},question_options:q.question_options||[],question_media:q.question_media||[]})));
   }catch(e){setError('Could not preview this version: '+(e?.message||'Database error'));setVersionPreviewQuestions([]);}
   finally{setVersionPreviewBusy(false);}
  }
