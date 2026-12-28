@@ -53,8 +53,12 @@ export default function TestBuilderZero({client,user}){
   if(!manualCode.trim()||!manualPrompt.trim()){setError('Enter a unique question reference and question text.');return;}
   if(manualOptions.length<2||manualOptions.length>6||manualOptions.some(o=>!o.option_text.trim())||manualOptions.filter(o=>o.is_correct).length!==1){setError('Provide 2–6 complete answer options and mark exactly one correct answer.');return;}
   if(selected.length>=70){setError('This test is limited to 70 questions.');return;}
-  setBusy(true);setSavePhase('Creating question and answer choices in the database…');
+  setBusy(true);setSavePhase('Checking question reference uniqueness…');
   try{
+   const duplicate=await client.from('questions').select('id').eq('content_version_id',versionId).eq('question_code',manualCode.trim()).limit(1);
+   if(duplicate.error)throw Error('Could not verify question reference uniqueness: '+duplicate.error.message);
+   if(duplicate.data?.length)throw Error('Question reference “'+manualCode.trim()+'” already exists in this content version. Choose a new reference before saving. No new question was created.');
+   setSavePhase('Creating question and answer choices in the database…');
    const payload={p_content_version_id:versionId,p_category_id:categoryId,p_question_code:manualCode.trim(),p_prompt:manualPrompt.trim(),p_explanation:null,p_options:manualOptions.map((o,i)=>({...o,option_key:String.fromCharCode(65+i),option_text:o.option_text.trim()}))};
    const created=await Promise.race([client.rpc('k53_admin_create_question',payload),new Promise((_,reject)=>setTimeout(()=>reject(Error('Database save timed out after 25 seconds. Your form is retained. Check Question Bank before retrying to avoid duplicates.')),25000))]);if(created.error)throw Error('Question save failed: '+created.error.message);const qid=created.data;if(!qid)throw Error('Question save returned no ID. Keep this form and check the Question Bank before retrying.');setPendingApprovalId(qid);
    let imageRow=null;
