@@ -33,11 +33,11 @@ export default function ContentManager({client}) {
   const [c,v,q,h]=await Promise.all([
    client.from('content_categories').select('id,code,name,is_active').order('name'),
    client.from('content_versions').select('id,version_code,title,status').order('created_at',{ascending:false}).limit(50),
-   client.rpc('k53_admin_get_question_bank_page',{p_offset:0,p_page_size:50}),
+   client.rpc('k53_admin_get_question_bank_page',{p_offset:0,p_page_size:10}),
    client.from('k53_question_import_batches').select('id,file_name,total_rows,valid_rows,imported_rows,failed_rows,failures,created_at').order('created_at',{ascending:false}).limit(10)
   ]);
   if(c.error||v.error||q.error||h.error)setError(c.error?.message||v.error?.message||q.error?.message||h.error?.message);
-  if(q.error)setError(q.error.message);setCategories(c.data||[]);setVersions(v.data||[]);setQuestions((q.data||[]).map(x=>({...x,question_options:x.question_options||[],question_media:x.question_media||[]})));setHasMoreQuestions((q.data||[]).length===50);setImportHistory(h.data||[]);
+  if(q.error)setError(q.error.message);setCategories(c.data||[]);setVersions(v.data||[]);setQuestions((q.data||[]).map(x=>({...x,question_options:x.question_options||[],question_media:x.question_media||[]})));setHasMoreQuestions((q.data||[]).length===10);setImportHistory(h.data||[]);
   setCategoryStats([]);
   if(!versionId&&v.data?.length)setVersionId(v.data.find(x=>x.status==='draft'||x.status==='review')?.id||'');
   if(!categoryId&&c.data?.length)setCategoryId(c.data[0].id);
@@ -47,10 +47,10 @@ export default function ContentManager({client}) {
   setQuestionsLoadingMore(true);setError('');
   try{
    const start=questions.length;
-   const {data:base,error:baseError}=await client.rpc('k53_admin_get_question_bank_page',{p_offset:start,p_page_size:50});
+   const {data:base,error:baseError}=await client.rpc('k53_admin_get_question_bank_page',{p_offset:start,p_page_size:10});
    if(baseError)throw baseError;
    setQuestions(old=>[...old,...(base||[]).map(q=>({...q,question_options:q.question_options||[],question_media:q.question_media||[]}))]);
-   setHasMoreQuestions((base||[]).length===50);
+   setHasMoreQuestions((base||[]).length===10);
   }catch(e){setError('Could not load more questions: '+(e?.message||'Unknown database error'));}finally{setQuestionsLoadingMore(false);}
  }
  function parseCsv(text){
