@@ -35,7 +35,7 @@ export default function TestBuilderZero({client,user}){
   setBusy(true);setError('');
   try{
    const all=[];for(let offset=0;offset<5000;offset+=50){const result=await client.rpc('k53_admin_get_question_bank_page',{p_offset:offset,p_page_size:50});if(result.error)throw Error(result.error.message);const page=Array.isArray(result.data)?result.data:[];all.push(...page);if(page.length<50)break;}
-   const rows=all.filter(q=>q.status==='approved'&&Array.isArray(q.question_options)&&q.question_options.filter(o=>o.is_correct).length===1);
+   const rows=all.filter(q=>q.status==='approved'&&Array.isArray(q.question_options)&&q.question_options.filter(o=>o.is_correct).length===1).map(q=>({...q,options:q.question_options||[],media:q.question_media||[]}));
    setQuestions(rows);setSelected(old=>old.filter(id=>rows.some(q=>q.id===id)));
   }catch(e){setQuestions([]);setError('Question bank load failed: '+e.message);}
   finally{setBusy(false);}
