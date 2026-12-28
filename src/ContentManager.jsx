@@ -31,11 +31,11 @@ export default function ContentManager({client}) {
   const [c,v,q,h]=await Promise.all([
    client.from('content_categories').select('id,code,name,is_active').order('name'),
    client.from('content_versions').select('id,version_code,title,status').order('created_at',{ascending:false}).limit(50),
-   client.from('questions').select('id,question_code,prompt,status,category_id,content_version_id,explanation,created_at').order('created_at',{ascending:false}).order('id',{ascending:false}).range(0,49),
+   client.rpc('k53_admin_get_question_bank_page',{p_offset:0,p_page_size:50}),
    client.from('k53_question_import_batches').select('id,file_name,total_rows,valid_rows,imported_rows,failed_rows,failures,created_at').order('created_at',{ascending:false}).limit(10)
   ]);
   if(c.error||v.error||q.error||h.error)setError(c.error?.message||v.error?.message||q.error?.message||h.error?.message);
-  const qids=(q.data||[]).map(x=>x.id);const [o,m]=qids.length?await Promise.all([client.from('question_options').select('id,question_id,option_key,option_text').in('question_id',qids).order('display_order'),client.from('question_media').select('id,question_id,storage_path,alt_text,caption,media_type,display_order').in('question_id',qids).order('display_order')]):[{data:[],error:null},{data:[],error:null}];if(o.error||m.error)setError(o.error?.message||m.error?.message);const group=(rows,key)=>{const map={};for(const r of rows||[])(map[r[key]]||(map[r[key]]=[])).push(r);return map};const om=group(o.data,'question_id'),mm=group(m.data,'question_id'),cm=new Map((c.data||[]).map(x=>[x.id,x.name])),vm=new Map((v.data||[]).map(x=>[x.id,x.title]));setCategories(c.data||[]);setVersions(v.data||[]);setQuestions((q.data||[]).map(x=>({...x,content_categories:{name:cm.get(x.category_id)},content_versions:{title:vm.get(x.content_version_id)},question_options:om[x.id]||[],question_media:mm[x.id]||[]})));setHasMoreQuestions((q.data||[]).length===50);setImportHistory(h.data||[]);
+  if(q.error)setError(q.error.message);setCategories(c.data||[]);setVersions(v.data||[]);setQuestions((q.data||[]).map(x=>({...x,question_options:x.question_options||[],question_media:x.question_media||[]})));setHasMoreQuestions((q.data||[]).length===50);setImportHistory(h.data||[]);
   setCategoryStats([]);
   if(!versionId&&v.data?.length)setVersionId(v.data.find(x=>x.status==='draft'||x.status==='review')?.id||'');
   if(!categoryId&&c.data?.length)setCategoryId(c.data[0].id);
@@ -45,23 +45,9 @@ export default function ContentManager({client}) {
   setQuestionsLoadingMore(true);setError('');
   try{
    const start=questions.length;
-   const {data:base,error:baseError}=await client.from('questions')
-    .select('id,question_code,prompt,status,category_id,content_version_id,explanation,created_at')
-    .order('created_at',{ascending:false}).order('id',{ascending:false}).range(start,start+49);
+   const {data:base,error:baseError}=await client.rpc('k53_admin_get_question_bank_page',{p_offset:start,p_page_size:50});
    if(baseError)throw baseError;
-   const ids=(base||[]).map(q=>q.id);
-   let opts={data:[],error:null},media={data:[],error:null};
-   if(ids.length){
-    [opts,media]=await Promise.all([
-     client.from('question_options').select('id,question_id,option_key,option_text').in('question_id',ids).order('display_order'),
-     client.from('question_media').select('id,question_id,storage_path,alt_text,caption,media_type,display_order').in('question_id',ids).order('display_order')
-    ]);
-   }
-   if(opts.error||media.error)throw opts.error||media.error;
-   const group=(rows,key)=>{const map={};for(const row of rows||[])(map[row[key]]||(map[row[key]]=[])).push(row);return map;};
-   const optionMap=group(opts.data,'question_id'),mediaMap=group(media.data,'question_id');
-   const categoryMap=new Map(categories.map(x=>[x.id,x.name])),versionMap=new Map(versions.map(x=>[x.id,x.title]));
-   setQuestions(old=>[...old,...(base||[]).map(q=>({...q,content_categories:{name:categoryMap.get(q.category_id)},content_versions:{title:versionMap.get(q.content_version_id)},question_options:optionMap[q.id]||[],question_media:mediaMap[q.id]||[]}))]);
+   setQuestions(old=>[...old,...(base||[]).map(q=>({...q,question_options:q.question_options||[],question_media:q.question_media||[]}))]);
    setHasMoreQuestions((base||[]).length===50);
   }catch(e){setError('Could not load more questions: '+(e?.message||'Unknown database error'));}finally{setQuestionsLoadingMore(false);}
  }
