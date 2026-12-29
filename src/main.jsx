@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client';
 import {
   Activity, ArrowRight, BookOpen, Building2, CheckCircle2, ChevronRight, ClipboardCheck,
   CircleHelp, Clock3, GraduationCap, LayoutDashboard, Library, LogOut,
-  Menu, PlayCircle, Plus, School, Settings, ShieldCheck, Users, X
+  Menu, Plus, School, Settings, ShieldCheck, Users, X
 } from 'lucide-react';
 import { isSupabaseConfigured, supabase } from './supabase';
 import './styles.css';
@@ -26,7 +26,7 @@ const sections = [
 ];
 
 function AuthScreen({ branding }) {
-  const [mode, setMode] = useState(()=>new URLSearchParams(window.location.search).get('signup')==='1'?'signup':'signin');
+  const [mode, setMode] = useState('signin');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
@@ -214,18 +214,6 @@ function SchoolRegistration({ client, user }) {
   </section>;
 }
 
-
-function K53HomePage(){
- const [menu,setMenu]=useState(false);
- return <main className="k53-creative-home">
- <header className="k53-creative-nav"><a className="k53-brand" href="/"><svg viewBox="0 0 78 54" role="img" aria-label="Ekhaya K53 road logo"><path d="M5 49 Q27 10 68 3 Q45 20 30 49Z" fill="#ffc900"/><path d="M26 49 Q43 20 68 3 Q53 30 48 49Z" fill="#fff"/><path d="M43 49 Q55 24 68 3 Q65 30 65 49Z" fill="#ffc900"/></svg><span><b>Ekhaya <em>K53</em></b><small>Driving School Platform</small></span></a><button className="k53-menu" onClick={()=>setMenu(!menu)} aria-label="Toggle menu"><Menu/></button><nav className={menu?'open':''}><a href="/">Home</a><a href="#schools">For Driving Schools</a><a href="#learners">For Learners</a><a href="#features">Features</a><a href="#how">How It Works</a><a href="#pricing">Pricing</a><a className="nav-sign" href="/login">Sign In</a><a className="nav-start" href="/login?signup=1">Get Started <ArrowRight/></a></nav></header>
- <section className="k53-creative-hero"><div className="k53-sunset"></div><div className="k53-hero-copy"><div className="k53-pill"><CarFront/> The Complete K53 Platform for Driving Schools</div><h1>Run Your Driving<br/>School Online with<br/><em>Ekhaya K53</em></h1><div className="k53-underline"></div><p>Manage learners, deliver K53 study content, create tests, track progress and know when your learners are ready for the official K53 test.</p><div className="k53-checks"><span><CheckCircle/> K53 learning & practice</span><span><CheckCircle/> Learner & class management</span><span><CheckCircle/> Test creation & assignment</span><span><CheckCircle/> Progress & readiness tracking</span></div><div className="k53-hero-actions"><a href="/login?signup=1" className="k53-primary">Register Your Driving School <ArrowRight/></a><a href="#features" className="k53-secondary"><PlayCircle/> See It In Action</a></div><small className="k53-trust">Built for South African driving schools and learner drivers.</small></div>
- <div className="k53-scene"><div className="k53-sun"></div><div className="k53-road"></div><div className="k53-car"><div className="car-window"></div><div className="car-l"></div><div className="car-wheel one"></div><div className="car-wheel two"></div></div><div className="k53-cone cone-one"></div><div className="k53-cone cone-two"></div>
- <div className="k53-product-card"><div className="k53-product-top"><b>◢ Ekhaya <em>K53</em></b><span>School snapshot <small>Sample dashboard preview</small></span></div><div className="k53-metrics"><div className="metric blue"><i><Users/></i><b>Learners</b><strong>Manage</strong></div><div className="metric purple"><i><ClipboardList/></i><b>Practice tests</b><strong>Assign</strong></div><div className="metric green"><i><ShieldCheck/></i><b>Progress</b><strong>Review</strong></div></div><div className="k53-dashboard-lower"><div className="readiness-card"><b>Learner readiness</b><div className="readiness-ring"><span>76%<small>Sample</small></span></div><small>Monitor practice performance</small></div><div className="progress-card"><b>Practice progress <span>↗</span></b><div className="progress-bars">{[25,38,48,60,72,87].map((h,i)=><i key={i} style={{height:h+"%"}}/>)}</div><small>Spot improvement over time</small></div></div><div className="k53-recent"><b>Recent activity</b><span>✓ Practice completed <small>Review result</small></span><span>▣ Test assigned <small>School workspace</small></span></div></div>
- <div className="k53-phone"><b>◢ Ekhaya <em>K53</em></b><div className="phone-road"><CarFront/></div><strong>K53 Practice</strong><span>▤ Study Material　›</span><span>✓ Practice Tests　›</span><span>▥ My Progress　›</span></div></div>
- <div className="k53-feature-strip" id="features"><div><GraduationCap/><span><b>K53-Aligned Content</b><small>Study and practise with K53 learning material.</small></span></div><div><ChartNoAxesColumnIncreasing/><span><b>Track Learner Progress</b><small>Review performance and improvement over time.</small></span></div><div><Users/><span><b>Manage Learners & Tests</b><small>Register learners, create tests and assign them.</small></span></div><div><Award/><span><b>Know Who Needs Support</b><small>Spot learners who need more practice before test day.</small></span></div></div></section>
- <section className="k53-bottom-section" id="schools"><small>MADE FOR DRIVING SCHOOLS</small><h2>Your school. Your learners. One organised workspace.</h2><p>Keep learner enrolment, study resources, practice tests and results together. Use performance insights to support learners as they prepare for their official test.</p><a href="/login?signup=1">Bring Your School Online <ArrowRight/></a></section><section className="k53-bottom-section learner" id="learners"><small>FOR LEARNERS</small><h2>Build knowledge and confidence, one practice at a time.</h2><p>Study K53 content, take practice tests and check your learning progress.</p><a href="/practice">Start Practising <ArrowRight/></a></section><section className="k53-bottom-section" id="how"><small>HOW IT WORKS</small><h2>Register. Organise. Prepare. Track.</h2><p>Set up your school workspace, add learners, assign study and tests, then review learner practice performance.</p><a href="/login?signup=1">Get Started <ArrowRight/></a></section><section className="k53-bottom-section pricing" id="pricing"><small>START WITH EKHAYA K53</small><h2>Give your driving school a smarter digital workspace.</h2><a href="/login?signup=1">Register Your Driving School <ArrowRight/></a></section><footer className="k53-creative-footer"><a className="k53-brand" href="/"><svg viewBox="0 0 78 54"><path d="M5 49 Q27 10 68 3 Q45 20 30 49Z" fill="#ffc900"/><path d="M26 49 Q43 20 68 3 Q53 30 48 49Z" fill="#fff"/><path d="M43 49 Q55 24 68 3 Q65 30 65 49Z" fill="#ffc900"/></svg><span><b>Ekhaya <em>K53</em></b><small>Driving School Platform</small></span></a><span>Learn • Practise • Track readiness</span><a href="/login">Sign In</a></footer></main>;
-}
 function App() {
  const [session,setSession]=useState(null),[loading,setLoading]=useState(true),[deviceReady,setDeviceReady]=useState(false),[schoolBranding,setSchoolBranding]=useState(null),[section,setSection]=useState(()=>{try{return sections.some(s=>s.id===sessionStorage.getItem('k53-admin-section'))?sessionStorage.getItem('k53-admin-section'):'overview'}catch{return 'overview'}}),[stats,setStats]=useState({schools:0,learners:0,questions:0,versions:0}),[admin,setAdmin]=useState(false),[schoolAccess,setSchoolAccess]=useState(null),[workspaceResolved,setWorkspaceResolved]=useState(false),[schoolChoices,setSchoolChoices]=useState([]),[mobileOpen,setMobileOpen]=useState(false),[recovery,setRecovery]=useState(false),[error,setError]=useState(''),[inviteNotice,setInviteNotice]=useState('');
  useEffect(()=>{
@@ -335,5 +323,5 @@ function App() {
  </div>;
 }
 
-const page = window.location.pathname === '/practice' ? <PublicPractice/> : window.location.pathname === '/' ? <K53HomePage/> : <App/>;
+const page = window.location.pathname === '/practice' ? <PublicPractice/> : <App/>;
 createRoot(document.getElementById('root')).render(<React.StrictMode>{page}</React.StrictMode>);
