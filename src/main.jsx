@@ -323,36 +323,3 @@ function App() {
  </div>;
 }
 
-
-import React, { useEffect, useMemo, useState } from 'react';
-import { createRoot } from 'react-dom/client';
-import {
-  Activity, ArrowRight, BookOpen, Building2, CheckCircle2, ChevronRight, ClipboardCheck,
-  CircleHelp, Clock3, GraduationCap, LayoutDashboard, Library, LogOut,
-  Menu, Plus, School, Settings, ShieldCheck, Users, X
-} from 'lucide-react';
-import { isSupabaseConfigured, supabase } from './supabase';
-import './styles.css';
-import LearnerPortal from './LearnerPortal';
-import PublicPractice from './PublicPractice';
-import ContentManager from './ContentManager';
-import TestBuilderZero from './TestBuilderZero';
-import SchoolBranding from './SchoolBranding';
-import SchoolDashboard from './SchoolDashboard';
-import InstructorWorkspace from './InstructorWorkspace';
-import { registerCurrentDevice, revokeCurrentDevice } from './deviceSession';
-
-const sections = [
-  { id: 'overview', label: 'Overview', icon: LayoutDashboard },
-  { id: 'schools', label: 'Driving schools', icon: Building2 },
-  { id: 'content', label: 'Question bank', icon: Library },
-  { id: 'tests', label: 'Test Builder', icon: ClipboardCheck },
-  { id: 'versions', label: 'Content versions', icon: BookOpen },
-  { id: 'learners', label: 'Learners', icon: Users }
-];
-
-
-
-const page = window.location.pathname === '/practice' ? <PublicPractice/> : (window.location.pathname === '/' && !new URLSearchParams(window.location.search).has('signin') && !new URLSearchParams(window.location.search).has('signup') ? <PublicK53Home/> : <App/>);
-createRoot(document.getElementById('root')).render(<React.StrictMode>{page}</React.StrictMode>);
-createRoot(document.getElementById('root')).render(<React.StrictMode>{page}</React.StrictMode>);
