@@ -40,7 +40,7 @@ test("question image workflow opens attachment manager after save and validates 
   assert.ok(upload.includes("if(file.size>MAX_IMAGE_BYTES)"));
   assert.ok(upload.includes(".storage.from('k53-content').upload(path,file"));
   assert.ok(upload.includes("option_id:mediaOptionId||null"));
-  assert.ok(upload.includes("if(inserted.error){await client.storage.from('k53-content').remove([path])"));
+  assert.ok(upload.includes("if(inserted.error){const cleanup=await client.storage.from('k53-content').remove([path])"));
 });
 
 test("question media database migration supports whole-question, answer-option images and sizing", async () => {
@@ -93,7 +93,7 @@ test("database template validation preserves approved status, category/version, 
 
 test("test paper import supports PDF/DOCX integrity checks, review validation and direct per-question image attachment", async () => {
   const ui = await read("src/TestPaperImport.jsx");
-  assert.ok(ui.includes("application/pdf,.pdf,.docx"));
+  assert.ok(ui.includes("accept=".pdf,.docx,application/pdf""));
   assert.ok(ui.includes("selected.slice(0, 4).arrayBuffer()"));
   assert.ok(ui.includes("mammoth.extractRawText"));
   assert.ok(ui.includes("setExtractionWarnings"));
