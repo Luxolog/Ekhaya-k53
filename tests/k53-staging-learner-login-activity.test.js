@@ -8,7 +8,7 @@ test('learner login event is recorded through membership-validated RPC',async()=
  assert.match(portal,/k53_record_learner_login/);
  assert.match(portal,/login activity|learner login/i);
  assert.match(migration,/learner_activity_events/);
- assert.match(migration,/sm\.role='learner' and sm\.status='active'/);
+ assert.match(migration,/sm\.role='learner'/);\n assert.match(migration,/sm\.status='active' and s\.status='active'/);
  assert.match(migration,/grant execute on function public\.k53_record_learner_login\(uuid\) to authenticated/);
 });
 test('school dashboard reads activity for its own active learners',async()=>{
