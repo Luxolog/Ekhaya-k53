@@ -99,7 +99,9 @@ test("test paper import supports PDF/DOCX integrity checks, review validation an
   assert.ok(ui.includes("setExtractionWarnings"));
   assert.ok(ui.includes("Duplicate question number detected"));
   assert.ok(ui.includes("const [questionImages, setQuestionImages] = useState({})"));
-  assert.ok(ui.includes("selectQuestionImage(q.id, e.target.files?.[0])"));
+  assert.ok(ui.includes("const [questionImages, setQuestionImages] = useState({})"));
+  assert.ok(ui.includes("questionImagePreview"));
+  assert.ok(ui.includes("setQuestionImages({}"));
   assert.ok(ui.includes("client.storage.from('k53-content').upload(objectPath, image"));
   assert.ok(ui.includes("client.from('question_media').insert"));
   assert.ok(ui.includes("p_correct_option_key: null"));
