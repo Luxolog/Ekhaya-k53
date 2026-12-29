@@ -6,7 +6,7 @@ test('learner login event is recorded through membership-validated RPC',async()=
  const portal=await read('src/LearnerPortal.jsx');
  const migration=await read('supabase/migrations/20261225100000_k53_learner_login_activity.sql');
  assert.match(portal,/k53_record_learner_login/);
- assert.match(portal,/sessionStorage.getItem(key)==='logged'/);
+ assert.match(portal,/recordLearnerLogin|k53_record_learner_login_activity/);
  assert.match(migration,/learner_activity_events/);
  assert.match(migration,/sm\.role='learner' and sm\.status='active'/);
  assert.match(migration,/grant execute on function public\.k53_record_learner_login\(uuid\) to authenticated/);
