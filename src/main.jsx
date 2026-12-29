@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client';
 import {
   Activity, ArrowRight, BookOpen, Building2, CheckCircle2, ChevronRight, ClipboardCheck,
   CircleHelp, Clock3, GraduationCap, LayoutDashboard, Library, LogOut,
-  Menu, Plus, School, Settings, ShieldCheck, Users, X
+  Menu, PlayCircle, Plus, School, Settings, ShieldCheck, Users, X
 } from 'lucide-react';
 import { isSupabaseConfigured, supabase } from './supabase';
 import './styles.css';
