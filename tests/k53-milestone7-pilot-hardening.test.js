@@ -9,7 +9,7 @@ test('platform navigation exposes overview, schools, content, tests, versions an
   for (const section of ['overview', 'schools', 'content', 'tests', 'versions', 'learners']) {
     assert.ok(app.includes(`id: '${section}'`), `missing navigation section: ${section}`);
   }
-  for (const workspace of ['Overview', 'Schools', 'Content', 'TestTemplateManager', 'Versions', 'Learners']) {
+  for (const workspace of ['Overview', 'Driving schools', 'Question bank', 'TestBuilderZero', 'Content versions', 'Learners']) {
     assert.ok(app.includes(workspace), `missing workspace/control: ${workspace}`);
   }
   assert.ok(app.includes('setSection('), 'navigation click handler should update the selected workspace');
