@@ -674,7 +674,7 @@ test("K53 PDF question import save path reports thrown failures and always relea
  assert.ok(importer.includes("Generation complete: "));
  assert.ok(importer.includes("finally { setBusy(false); }"));
  assert.ok(importer.includes("Generation complete: "));
- assert.ok(importer.includes("imported answer keys remain blank"));
+ assert.ok(importer.includes("correct_option_key: q.correct_option_key || ''"));
 });
 
 
