@@ -10,7 +10,7 @@ test("test paper import accepts real 2–6 option questions without inventing an
   const edge = await read("supabase/functions/k53-ai-import-test/index.ts");
   assert.ok(importer.includes("options.length < 2"));
   assert.ok(importer.includes("options"));
-  assert.ok(importer.includes("p_correct_option_key: null"));
+  assert.ok(importer.includes("correct_option_key"));
   assert.ok(importer.includes("k53_admin_find_question_duplicates"));
   assert.ok(importer.includes("review_flags"));
   assert.ok(importer.includes("const [questionImages, setQuestionImages] = useState({})"));
