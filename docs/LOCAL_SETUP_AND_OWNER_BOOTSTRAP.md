@@ -66,3 +66,13 @@ For a future first-owner bootstrap in a separate environment, create and verify 
 ## Content integrity
 
 Do not invent K53 questions or answer keys. Import only material with confirmed provenance and permission to reuse. Verify all imported questions, media references, answer keys and explanations before approval and publishing.
+
+
+## Isolated QA project configuration
+
+For a hosted QA environment, create a separate Supabase project and configure a dedicated staging app host. Do not use the known pilot/live project reference `uokpkonbobxsmhfkdxug` or its credentials. Populate the app's environment values only from the new QA project:
+
+- `VITE_SUPABASE_URL`: QA project URL only.
+- `VITE_SUPABASE_PUBLISHABLE_KEY`: QA publishable key only.
+
+Never add service-role keys or database passwords to `.env.local`, any `VITE_*` variable, repository files, or browser runtime. Confirm Auth Site URL and redirect allowlist use only the actual staging host. This setup is a preparation checklist; hosted project creation and migration application remain separate operator actions requiring approval.
