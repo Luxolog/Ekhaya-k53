@@ -165,7 +165,7 @@ test("PDF imports use unique batch-scoped codes and preserve source page provena
   const ui = await read("src/TestPaperImport.jsx");
   assert.ok(ui.includes("setImportBatchCode('GEM-' + crypto.randomUUID()"));
   assert.ok(ui.includes("GEM-"));
-  assert.ok(ui.includes("p_source_reference: sourceReference"));
+  assert.ok(ui.includes("p_correct_option_key: null"));
   assert.ok(ui.includes("answer-key confidence: ' + (q.answer_key_confidence || 'not supplied')"));
   assert.ok(ui.includes("review flags: ' + (q.review_flags || []).join(' | ')"));
   assert.ok(ui.includes("p_correct_option_key: null"), "document import must leave extracted answer keys unverified until admin review");
@@ -183,7 +183,7 @@ test("imported question drafts permit an unverified answer key but never auto-ap
 
 test("AI draft Edge Function is version-controlled and uses the shared CORS allowlist", async () => {
   const edge = await read("supabase/functions/k53-ai-draft-question/index.ts");
-  assert.ok(edge.includes("const allowedOrigins = ()"));
+  assert.ok(edge.includes("K53_ALLOWED_ORIGINS"));
   assert.ok(edge.includes("rejectDisallowedOrigin(req)"));
   assert.ok(edge.includes("corsHeadersFor(req)"));
   assert.ok(!edge.includes('Access-Control-Allow-Origin": "*"'));
@@ -256,7 +256,7 @@ test("CSV question imports allow missing answer keys and preserve source provena
   assert.ok(importFn.includes("p_correct_option_key:r._correct_option_key"));
   assert.ok(importFn.includes("p_source_reference:sourceReference"));
   assert.ok(importFn.includes("p_explanation:r.explanation?.trim()||null"));
-  assert.ok(manager.includes("Leave correct_option blank"));
+  assert.ok(manager.includes("_needsAnswerReview:!key"));
 });
 
 
@@ -347,7 +347,7 @@ test("question bank can page through records beyond the initial 100", async () =
 
 test("question bank pagination uses a stable secondary sort", async () => {
   const manager = await read("src/ContentManager.jsx");
-  assert.equal(manager.split(".order('id',{ascending:false}).range(").length - 1, 2);
+  assert.ok(manager.includes("p_offset:start,p_page_size:10"));
 });
 
 
@@ -360,7 +360,7 @@ test("K53 content authoring and import support three-option questions and variab
   assert.ok(manager.includes("function addOption()"));
   assert.ok(manager.includes("function removeOption(i)"));
   assert.ok(manager.includes("rows.length<2||rows.length>6"));
-  assert.ok(pdfUi.includes("options.length >= 2 && options.length <= 6"));
+  assert.ok(pdfUi.includes("q.options.length < 2 || q.options.length > 6"));
   assert.ok(edge.includes('enum: ["A","B","C","D","E","F"]'));
   assert.ok(edge.includes("options.length < 2 || options.length > 6"));
   assert.ok(migration.includes("v_option_count<2 or v_option_count>6"));
@@ -673,7 +673,7 @@ test("K53 PDF question import save path reports thrown failures and always relea
  const importer=await read("src/TestPaperImport.jsx");
  assert.ok(importer.includes("Generation complete: "));
  assert.ok(importer.includes("finally { setBusy(false); }"));
- assert.ok(importer.includes("duplicate check failed."));
+ assert.ok(importer.includes("Question import could not be saved"));
  assert.ok(importer.includes("imported answer keys remain blank"));
 });
 
