@@ -8,7 +8,7 @@ test("test paper import accepts real 2–6 option questions without inventing an
   const importer = await read("src/TestPaperImport.jsx");
   const migration = await read("supabase/migrations/20261224130000_k53_imported_question_drafts_support_two_to_six_options.sql");
   const edge = await read("supabase/functions/k53-ai-import-test/index.ts");
-  assert.ok(importer.includes("options.length < 2 || options.length > 6"));
+  assert.ok(importer.includes("q.options.length < 2 || q.options.length > 6"));
   assert.ok(importer.includes("['A','B','C','D','E','F'].slice(0, optionKeys.length)"));
   assert.ok(importer.includes("p_correct_option_key: null"));
   assert.ok(importer.includes("k53_admin_find_question_duplicates"));
