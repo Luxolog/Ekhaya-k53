@@ -48,3 +48,25 @@ Never place credentials, service-role keys, access tokens, learner PII, or priva
 For every checkpoint record: PASS / FAIL / BLOCKED, timestamp, role used, sanitized screenshot or UI message, and relevant request/RPC name. Never attach passwords, JWTs, private answer keys, or real learner data.
 
 A passing QA run requires every checkpoint above to pass on the same QA environment. Unit tests, SQL fixture tests, or a successful Vite build alone do not constitute end-to-end acceptance.
+
+
+## Staging environment safety gate (added 2026-12-29)
+
+This runbook must be executed only against a separately created Supabase QA project and an isolated staging app host. The configured project URL must not equal the known pilot/live project URL. Never reuse the pilot project's publishable key, service-role key, database password, or test/customer records for QA.
+
+Before starting:
+- [ ] Confirm the staging Supabase project reference and dashboard owner.
+- [ ] Confirm the staging host and its deployment source/branch.
+- [ ] Confirm staging Auth Site URL and exact allowed redirect URLs.
+- [ ] Confirm only staging publishable key is used in the app; privileged keys remain server-side and out of the browser.
+- [ ] Confirm the QA project is empty of customer/production data and has a recoverable backup/snapshot.
+- [ ] Review migration order and object-level effects against staging schema; apply only to staging with explicit approval.
+- [ ] Create three separate verified QA identities (platform admin, school owner, learner); never place credentials in repository files.
+- [ ] Use synthetic questions/answers only unless content provenance and reuse permission are independently confirmed.
+- [ ] Record environment reference, commit SHA, migration versions, test run date, and sanitized evidence.
+- [ ] Stop immediately if the configured endpoint resolves to pilot/live or environment identity cannot be proven.
+
+## Current execution status
+- Repository contains a local-only disposable Supabase migration replay script and CI Postgres contracts.
+- The authenticated admin → school owner → learner runbook is defined but has not been demonstrated against a separately provisioned hosted staging Supabase project.
+- This documentation update does not provision cloud resources, apply hosted migrations, deploy functions, or publish an app.
