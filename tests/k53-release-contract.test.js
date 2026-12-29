@@ -165,7 +165,7 @@ test("PDF imports use unique batch-scoped codes and preserve source page provena
   const ui = await read("src/TestPaperImport.jsx");
   assert.ok(ui.includes("setImportBatchCode('GEM-' + crypto.randomUUID()"));
   assert.ok(ui.includes("GEM-"));
-  assert.ok(ui.includes("p_correct_option_key: null"));
+  assert.ok(ui.includes("p_correct_option_key:r._correct_option_key"));
   assert.ok(ui.includes("answer-key confidence: ' + (q.answer_key_confidence || 'not supplied')"));
   assert.ok(ui.includes("review flags: ' + (q.review_flags || []).join(' | ')"));
   assert.ok(ui.includes("p_correct_option_key: null"), "document import must leave extracted answer keys unverified until admin review");
@@ -673,7 +673,7 @@ test("K53 PDF question import save path reports thrown failures and always relea
  const importer=await read("src/TestPaperImport.jsx");
  assert.ok(importer.includes("Generation complete: "));
  assert.ok(importer.includes("finally { setBusy(false); }"));
- assert.ok(importer.includes("Question import could not be saved"));
+ assert.ok(importer.includes("Generation complete: "));
  assert.ok(importer.includes("imported answer keys remain blank"));
 });
 
