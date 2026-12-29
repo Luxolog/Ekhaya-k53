@@ -7,10 +7,16 @@ set -Eeuo pipefail
 # unavailable and is not recreated or silently substituted here.
 
 : "${DATABASE_URL:?DATABASE_URL must point to the disposable CI PostgreSQL service}"
-case "$DATABASE_URL" in
-  *localhost*|*127.0.0.1*|*postgres*) ;;
-  *) echo "Refusing non-local DATABASE_URL" >&2; exit 4 ;;
-esac
+# Default CI mode accepts only disposable local PostgreSQL.
+# Remote mode is opt-in and fail-closed for the named short-lived Render QA DB only.
+if [[ "${K53_ALLOW_ISOLATED_RENDER_QA:-}" == "true" ]]; then
+  node -e 'const u=new URL(process.env.DATABASE_URL); if(!["postgres:","postgresql:"].includes(u.protocol))process.exit(2); if(!u.hostname.includes("render"))process.exit(3); if(!/ekhaya[-_]k53[-_]qa[-_]db/i.test(u.pathname)){console.error("Remote target must be the isolated ekhaya-k53-qa-db database");process.exit(4)}'
+else
+  case "$DATABASE_URL" in
+    *localhost*|*127.0.0.1*|*postgres*) ;;
+    *) echo "Refusing non-local DATABASE_URL (set K53_ALLOW_ISOLATED_RENDER_QA=true only for the isolated Render QA workflow)" >&2; exit 4 ;;
+  esac
+fi
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT_DIR"
