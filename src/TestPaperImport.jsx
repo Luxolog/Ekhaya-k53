@@ -57,7 +57,8 @@ export default function TestPaperImport({ client, categories, versions, onImport
       let body;
       if (isPdf) {
         const pdf = await pdfjsLib.getDocument({ data: await selected.arrayBuffer() }).promise;
-        const pages = [];\n        const redPdfTexts = [];
+        const pages = [];
+        const redPdfTexts = [];
         for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber++) {
           const page = await pdf.getPage(pageNumber);
           const textContent = await page.getTextContent();
