@@ -14,7 +14,7 @@ export default function SchoolTestBuilder({client,school}){
     client.from('content_categories').select('id,name').eq('is_active',true).order('name'),
     client.from('test_templates').select('id,code,title,status,duration_minutes,pass_mark_percent,content_versions(title),content_categories(name),test_template_questions(question_id)').eq('school_id',school.id).order('created_at',{ascending:false}),
     client.from('school_memberships').select('user_id').eq('school_id',school.id).eq('role','learner').eq('status','active').order('created_at',{ascending:false}),
-    client.from('school_test_templates').select('test_template_id,test_templates(id,code,title,status,duration_minutes,pass_mark_percent)').eq('school_id',school.id)
+    client.from('school_test_templates').select('test_template_id,test_templates(id,code,title,status,duration_minutes,pass_mark_percent,school_id)').eq('school_id',school.id)
    ]);
    if(ve||ce||te||le||cte)throw ve||ce||te||le||cte;
    setVersions(v||[]);setCategories(c||[]);setTests(t||[]);setCentralTests((ct||[]).map(x=>x.test_templates).filter(x=>x&&x.school_id==null&&x.status==='published'));
