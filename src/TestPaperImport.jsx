@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import mammoth from 'mammoth';
+import JSZip from 'jszip';
 import * as pdfjsLib from 'pdfjs-dist';
 pdfjsLib.GlobalWorkerOptions.workerSrc = new URL('pdfjs-dist/build/pdf.worker.min.mjs', import.meta.url).toString();
 import { ImagePlus, UploadCloud, X } from 'lucide-react';
@@ -74,7 +75,7 @@ export default function TestPaperImport({ client, categories, versions, onImport
         const parsed = new DOMParser().parseFromString(html, 'text/html');
         const redMarkedText = [...parsed.querySelectorAll('span[style], strong[style], b[style], em[style], mark[style]')].filter(el=>{const s=(el.getAttribute('style')||'').toLowerCase();return /color\s*:\s*(red|#f00|#ff0000|rgb\(\s*255\s*,\s*0\s*,\s*0\s*\))/i.test(s);}).map(el=>el.textContent.trim()).filter(Boolean);
         setSourceAnswerMarks(Object.fromEntries(redMarkedText.map(text=>[text,'red-highlight'])));
-        setAnswerMarkReport(redMarkedText.length?'DOCX: found '+redMarkedText.length+' red-styled text segment(s). Answer matching will be suggested for review.':'DOCX: no red font styling found in extracted HTML; verify answer choices manually.');
+        setAnswerMarkReport(redMarkedText.length?'DOCX XML: found '+redMarkedText.length+' red-font/red-highlighted runs. Matched options will be suggested for review.':'DOCX XML: no red font/highlight runs found; verify answers manually.');
         const rawResult = await mammoth.extractRawText({ arrayBuffer });
         const text = String(rawResult.value || '').trim();
         setExtractionWarnings((result.messages || []).filter(m => m.type === 'warning').map(m => String(m.message || 'DOCX formatting could not be fully extracted.')).slice(0, 10));
