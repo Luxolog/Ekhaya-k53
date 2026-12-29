@@ -26,7 +26,7 @@ const sections = [
 ];
 
 function AuthScreen({ branding }) {
-  const [mode, setMode] = useState('signin');
+  const [mode, setMode] = useState(()=>new URLSearchParams(window.location.search).get('signup')==='1'?'signup':'signin');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
