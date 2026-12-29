@@ -333,16 +333,16 @@ function PublicK53Home(){
  ];
  return <main className="k53-marketing">
   <style>{`
-   .k53-marketing{background:#f7f8fa;color:#152238;font-family:Inter,Arial,sans-serif;min-height:100vh}
+   .k53-marketing{background:#f7f8fa;color:#152238;font-family:Inter,Arial,sans-serif;min-height:100vh;width:100%;max-width:none;overflow-x:hidden}
    .k53-marketing *{box-sizing:border-box}.k53-marketing a{text-decoration:none}
-   .k53-wrap{width:min(1160px,92%);margin:auto}
+   .k53-wrap{width:calc(100% - 72px);max-width:1600px;margin-left:auto;margin-right:auto}
    .k53-header{height:82px;display:flex;align-items:center;justify-content:space-between;gap:24px}
    .k53-logo{font-weight:900;font-size:24px;letter-spacing:-1px;color:#14233b}.k53-logo em{font-style:normal;color:#d79f00}.k53-logo small{display:block;font-size:10px;letter-spacing:1.8px;color:#68778a;font-weight:700;margin-top:2px}
    .k53-nav{display:flex;align-items:center;gap:27px;font-size:14px;font-weight:650}.k53-nav a{color:#43516a}
    .k53-btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;border-radius:9px;padding:14px 20px;font-weight:800;font-size:14px}
    .k53-btn.gold{background:#e5b323;color:#172238;box-shadow:0 7px 18px #d9a61b30}.k53-btn.ghost{border:1px solid #d4dbe4;color:#26364e;background:#fff}
    .k53-hero{padding:58px 0 72px;background:radial-gradient(ellipse at 78% 45%,#e9eef5 0,transparent 44%),linear-gradient(110deg,#fff 45%,#f1f4f8)}
-   .k53-hero-grid{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:64px}
+   .k53-hero-grid{display:grid;grid-template-columns:minmax(0,0.95fr) minmax(0,1.05fr);align-items:center;gap:clamp(32px,5vw,84px)}
    .k53-kicker{font-size:12px;font-weight:850;letter-spacing:1.6px;color:#a77b00;text-transform:uppercase;display:flex;align-items:center;gap:10px}
    .k53-kicker:before{content:'';width:25px;height:2px;background:#e1b11f}
    .k53-hero h1{font-size:clamp(42px,5.2vw,66px);line-height:1.04;letter-spacing:-2.8px;margin:20px 0;color:#15243c;font-weight:900}
@@ -360,7 +360,7 @@ function PublicK53Home(){
    .k53-features{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}.k53-feature{padding:25px;background:#fff;border:1px solid #e4e8ee;border-radius:13px}.k53-feature-num{font-size:11px;font-weight:900;color:#b88b13;background:#fbf5e4;padding:8px 10px;border-radius:7px;display:inline-block}.k53-feature h3{font-size:17px;margin:20px 0 10px}.k53-feature p{font-size:13px;color:#788599;line-height:1.7;margin:0}
    .k53-band{background:#172842;color:white;border-radius:17px;padding:40px 45px;display:flex;align-items:center;justify-content:space-between;gap:25px}.k53-band h2{font-size:29px;letter-spacing:-.8px;margin:0 0 9px}.k53-band p{color:#bac6d7;margin:0;font-size:14px}
    .k53-footer{padding:30px 0;color:#8290a2;font-size:12px;display:flex;justify-content:space-between;gap:20px;border-top:1px solid #e2e6ec;margin-top:60px}
-   @media(max-width:900px){.k53-hero-grid{grid-template-columns:1fr;gap:40px}.k53-features{grid-template-columns:repeat(2,1fr)}.k53-nav{gap:15px}.k53-hero{padding:45px 0}.k53-preview{transform:none}}
+   @media(max-width:900px){.k53-wrap{width:calc(100% - 40px)}.k53-hero-grid{grid-template-columns:1fr;gap:40px}.k53-features{grid-template-columns:repeat(2,1fr)}.k53-nav{gap:15px}.k53-hero{padding:45px 0}.k53-preview{transform:none}}
    @media(max-width:600px){.k53-header{height:auto;padding:18px 0;align-items:flex-start}.k53-nav a:not(.k53-btn){display:none}.k53-nav{gap:8px}.k53-nav .k53-btn{padding:11px 13px}.k53-hero h1{letter-spacing:-1.8px}.k53-features{grid-template-columns:1fr}.k53-band{padding:28px;display:block}.k53-band .k53-btn{margin-top:22px}.k53-section-head h2{font-size:29px}.k53-side{grid-template-columns:70px 1fr}.k53-side-nav{font-size:8px}.k53-dash{padding:10px}.k53-metric b{font-size:15px}.k53-footer{display:block;line-height:2.1}}
   `}</style>
   <header className="k53-wrap k53-header"><a href="/" className="k53-logo">EKHAYA <em>K53</em><small>DRIVING SCHOOL PLATFORM</small></a><nav className="k53-nav"><a href="#schools">For Schools</a><a href="#features">Platform</a><a href="/practice">Learner Practice</a><a href="?signin=1" className="k53-btn ghost">Sign in</a><a href="?signup=1" className="k53-btn gold">Get started <ArrowRight size={15}/></a></nav></header>
