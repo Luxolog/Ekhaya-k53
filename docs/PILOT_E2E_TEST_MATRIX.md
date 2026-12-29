@@ -286,3 +286,17 @@ The isolated Chromium test covers learner sign-in, school workspace, practice li
 - M1 is **not yet marked Completed**. The technical implementation and separate synthetic test layers pass, but the required integrated isolated learner journey is still outstanding.
 - M2 remains prepared only and must not start until M1 passes its acceptance gate.
 - No live database migration, Auth change, Edge Function deployment, preview deployment, production deployment or branch merge occurred in this execution.
+
+
+## Authenticated first-test-to-learner QA gate — 2026-12-29
+
+The source-level M5/M6 milestone contracts and disposable SQL acceptance are implemented, but do not count as authenticated hosted-staging acceptance. Required execution remains:
+- Admin signs in, authors/reviews a test (maximum 70 questions), publishes it, and confirms persistence after refresh.
+- School owner assigns the published test to a specific active learner; confirm assignment survives refresh.
+- Assigned learner sees and starts the test; a second learner without assignment cannot see or start it.
+- Learner answers, saves, refreshes/resumes, submits once, and sees persisted score/history.
+- School owner/instructor sees only permitted learner results; cross-school and unassigned learner requests are denied.
+- Record sanitized evidence and exact staging project reference + commit SHA. Do not include credentials, JWTs, private answer keys or customer data.
+- Run only on an isolated hosted QA environment after it is provisioned and migration plan approved. No live/pilot changes are authorized by this checklist.
+
+**Status: BLOCKED — isolated hosted staging project/URL and QA identities not yet provisioned.** Code/CI green is not acceptance.
