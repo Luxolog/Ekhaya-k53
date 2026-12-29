@@ -17,7 +17,7 @@ test('Milestone 4 builder selects approved questions and stores configured marks
 });
 
 test('Milestone 4 supports ordered questions and learner-facing preview',()=>{
- assert.match(builder,/function move/);
+ assert.match(builder,/move\(id,delta\)/);
  assert.match(builder,/const ordered=selected.map/);
  assert.match(builder,/display_order/);
  assert.match(builder,/TEST PREVIEW/);
