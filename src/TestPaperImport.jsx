@@ -62,7 +62,7 @@ export default function TestPaperImport({ client, categories, versions, onImport
         for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber++) {
           const page = await pdf.getPage(pageNumber);
           const textContent = await page.getTextContent();
-          const pageText = textContent.items.map(item => item.str || '').join(' ').replace(/\\s+/g, ' ').trim();
+          const pageText = textContent.items.map(item => item.str || '').join(' ').replace(/\s+/g, ' ').trim();
           if (pageText) pages.push(`[PAGE ${pageNumber}] ${pageText}`);
           // Map red PDF highlight annotations to intersecting text items. PDF.js text
           // content doesn't expose font color; red-font-only answer markings need review.
@@ -88,7 +88,7 @@ export default function TestPaperImport({ client, categories, versions, onImport
             }
           } catch { /* Best effort; manual answer review remains required. */ }
         }
-        const text = pages.join('\\n').trim();
+        const text = pages.join('\n').trim();
         if (text.length < 80) throw new Error('This PDF appears to be scanned or image-only. Local text extraction found too little text. Please use a text-based PDF or add OCR separately; no paid API is called.');
         if (text.length > 90000) throw new Error('PDF extracted text exceeds the 90,000-character limit. Split the paper and upload it in parts.');
         setSourceAnswerMarks(Object.fromEntries([...new Set(redPdfTexts)].map(text => [text, 'red-pdf-highlight'])));
