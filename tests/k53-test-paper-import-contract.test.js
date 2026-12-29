@@ -11,7 +11,7 @@ test("test paper import accepts real 2–6 option questions without inventing an
   assert.ok(importer.includes("options.length < 2"));
   assert.ok(importer.includes("options"));
   assert.ok(importer.includes("correct_option_key"));
-  assert.ok(importer.includes("k53_admin_find_question_duplicates"));
+  assert.ok(migration.includes("k53_admin_create_imported_question_draft"));\n  assert.ok(migration.includes("Question reference and prompt are required"));\n  assert.ok(migration.includes("Options must contain consecutive A–F labels exactly once"));\n  assert.ok(migration.includes("Verified correct answer must match one of the supplied options"));
   assert.ok(importer.includes("review_flags"));
   assert.ok(importer.includes("const [questionImages, setQuestionImages] = useState({})"));
   assert.ok(importer.includes("Review before saving or approving"));
