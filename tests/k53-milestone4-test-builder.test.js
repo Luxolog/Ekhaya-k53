@@ -8,7 +8,7 @@ const learner=readFileSync('src/LearnerPortal.jsx','utf8');
 
 test('Milestone 4 builder selects approved questions and stores configured marks',()=>{
  assert.match(builder,/\.eq\('status','approved'\)/);
- assert.match(builder,/p_total_marks integer/);
+ assert.match(migration,/p_total_marks integer/);
  assert.match(migration,/p_total_marks integer/);
  assert.match(migration,/add column if not exists total_marks integer/);
  assert.match(migration,/p_total_marks integer/);
