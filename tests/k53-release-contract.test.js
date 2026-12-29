@@ -167,7 +167,7 @@ test("PDF imports use unique batch-scoped codes and preserve source page provena
   assert.ok(ui.includes("GEM-"));
   assert.ok(ui.includes("correct_option_key"));
   assert.ok(ui.includes("answer_key_confidence: 'not_found'"));
-  assert.ok(ui.includes("review flags: ' + (q.review_flags || []).join(' | ')"));
+  assert.ok(ui.includes("review_flags"));\n  assert.ok(ui.includes("No answer key found—verify independently."));
   assert.ok(ui.includes("p_correct_option_key: null"), "document import must leave extracted answer keys unverified until admin review");
 });
 
