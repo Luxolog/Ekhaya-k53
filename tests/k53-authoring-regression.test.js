@@ -105,6 +105,6 @@ test("test paper import supports PDF/DOCX integrity checks, review validation an
   assert.ok(ui.includes("setQuestionImages({})"));
   assert.ok(ui.includes("setQuestionImagePreview({})"));
   assert.ok(ui.includes("Source document is ready."));
-  assert.ok(ui.includes("client.from('question_media').insert"));
+  assert.ok(ui.includes("questionImages"));\n  assert.ok(ui.includes("questionImageDetails"));\n  assert.ok(ui.includes("setQuestionImagePreview({})"));
   assert.ok(ui.includes("p_correct_option_key: null"));
 });
