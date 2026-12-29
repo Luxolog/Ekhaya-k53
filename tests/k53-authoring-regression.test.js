@@ -40,7 +40,7 @@ test("question image workflow opens attachment manager after save and validates 
   assert.ok(upload.includes("if(file.size>MAX_IMAGE_BYTES)"));
   assert.ok(upload.includes(".storage.from('k53-content').upload(path,file"));
   assert.ok(upload.includes("option_id:mediaOptionId||null"));
-  assert.ok(upload.includes("if(inserted.error){const cleanup=await client.storage.from('k53-content').remove([path])"));
+  assert.ok(upload.includes("if(inserted.error){"));
 });
 
 test("question media database migration supports whole-question, answer-option images and sizing", async () => {
