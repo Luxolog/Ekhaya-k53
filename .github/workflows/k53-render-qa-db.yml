@@ -1,0 +1,30 @@
+name: K53 isolated Render QA database connection check
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_target:
+        description: "Type K53-QA-DB to confirm the isolated Render QA database"
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  verify-qa-db:
+    if: ${{ inputs.confirm_target == 'K53-QA-DB' }}
+    runs-on: ubuntu-latest
+    environment: k53-qa
+    steps:
+      - uses: actions/checkout@v4
+      - name: Require isolated Render QA database secret
+        env:
+          DATABASE_URL: ${{ secrets.RENDER_K53_QA_DATABASE_URL }}
+        run: |
+          test -n "$DATABASE_URL" || { echo "Missing RENDER_K53_QA_DATABASE_URL in GitHub environment k53-qa"; exit 1; }
+          node -e 'const u=new URL(process.env.DATABASE_URL); if(!["postgres:","postgresql:"].includes(u.protocol))process.exit(2); if(!u.hostname.includes("render"))process.exit(3); if(!u.pathname.includes("ekhaya_k53_qa_db")&&!u.pathname.includes("ekhaya-k53-qa-db")){console.error("DB name must identify isolated K53 QA");process.exit(4)}'
+      - name: Install PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - name: Confirm database connection and report safe metadata only
+        env:
+          DATABASE_URL: ${{ secrets.RENDER_K53_QA_DATABASE_URL }}
+          K53_ALLOW_ISOLATED_RENDER_QA: "true"
+        run: bash scripts/k53-ci-postgres-contracts.sh
