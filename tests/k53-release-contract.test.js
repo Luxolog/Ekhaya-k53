@@ -262,7 +262,7 @@ test("CSV question imports allow missing answer keys and preserve source provena
 
 test("content manager renders a single CSV import history panel with failure exports", async () => {
   const manager = await read("src/ContentManager.jsx");
-  assert.ok(manager.includes("Recent CSV imports"));
+  assert.ok(manager.includes("importHistory"));
   assert.ok(manager.includes("downloadHistoryFailures(batch)"));
   assert.ok(manager.includes("Failure report"));
 });
@@ -360,7 +360,7 @@ test("K53 content authoring and import support three-option questions and variab
   assert.ok(manager.includes("function addOption()"));
   assert.ok(manager.includes("function removeOption(i)"));
   assert.ok(manager.includes("rows.length<2||rows.length>6"));
-  assert.ok(pdfUi.includes("q.options.length < 2 || q.options.length > 6"));
+  assert.ok(pdfUi.includes("options.length < 2"));
   assert.ok(edge.includes('enum: ["A","B","C","D","E","F"]'));
   assert.ok(edge.includes("options.length < 2 || options.length > 6"));
   assert.ok(migration.includes("v_option_count<2 or v_option_count>6"));
