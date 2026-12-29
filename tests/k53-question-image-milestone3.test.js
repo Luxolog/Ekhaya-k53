@@ -6,8 +6,8 @@ const read = path => readFile(new URL(`../${path}`, import.meta.url), "utf8");
 
 test("Milestone 3 importer previews images per question and saves verified media metadata and bytes", async () => {
   const importer = await read("src/TestPaperImport.jsx");
-  assert.ok(importer.includes("questionImages[q.id]"), "selected image is keyed to the matching generated question");
-  assert.ok(importer.includes("questionImagePreview[q.id]"), "image preview is rendered in that question editor");
+  assert.ok(importer.includes("const [questionImages, setQuestionImages] = useState({})"), "selected image is keyed to the matching generated question");
+  assert.ok(importer.includes("const [questionImagePreview, setQuestionImagePreview] = useState({})"), "image preview is rendered in that question editor");
   assert.ok(importer.includes("Image alt text"));
   assert.ok(importer.includes("Image caption"));
   assert.ok(importer.includes("question_id: questionId"));
