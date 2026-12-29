@@ -9,7 +9,7 @@ test("Milestone 3 importer previews images per question and saves verified media
   assert.ok(importer.includes("const [questionImages, setQuestionImages] = useState({})"), "selected image is keyed to the matching generated question");
   assert.ok(importer.includes("const [questionImagePreview, setQuestionImagePreview] = useState({})"), "image preview is rendered in that question editor");
   assert.ok(importer.includes("questionImages"));
-  assert.ok(importer.includes("Image caption"));
+  assert.ok(importer.includes("questionImageDetails"));
   assert.ok(importer.includes("question_id: questionId"));
   assert.ok(importer.includes("storage_path: objectPath"));
   assert.ok(importer.includes("client.storage.from('k53-content').upload(objectPath, image"));
