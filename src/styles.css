@@ -227,3 +227,6 @@ table{width:100%;border-collapse:collapse;background:#fff}thead th{text-align:le
 .k53-home .k53-hero-copy h1{color:#f8fafc!important;text-shadow:none!important;opacity:1!important}
 .k53-home .k53-hero-copy h1 em{color:#ffc400!important}
 .k53-home .k53-hero-copy h1 span{color:#f8fafc!important}
+
+/* Compact homepage dashboard preview readiness cue */
+.k53-mock-readiness{display:flex;flex-direction:column;gap:5px;background:#eaf4ff;border:1px solid #cfe0f8;border-radius:8px;padding:10px;margin-top:10px;font-size:9px;color:#17345e}.k53-mock-readiness>span{display:flex;justify-content:space-between;align-items:center}.k53-mock-readiness strong{font-size:15px;color:#13845e}.k53-mock-readiness small{font-size:8px;color:#61758e;line-height:1.35}
