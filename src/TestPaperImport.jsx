@@ -63,11 +63,36 @@ export default function TestPaperImport({ client, categories, versions, onImport
           const textContent = await page.getTextContent();
           const pageText = textContent.items.map(item => item.str || '').join(' ').replace(/\\s+/g, ' ').trim();
           if (pageText) pages.push(`[PAGE ${pageNumber}] ${pageText}`);
+          // Map red PDF highlight annotations to intersecting text items. PDF.js text
+          // content doesn't expose font color; red-font-only answer markings need review.
+          try {
+            const annotations = await page.getAnnotations({ intent: 'display' });
+            const viewport = page.getViewport({ scale: 1 });
+            const redHighlights = annotations.filter(annotation => {
+              const color = annotation.color || [];
+              return annotation.subtype === 'Highlight' && color.length >= 3 &&
+                color[0] > 180 && color[1] < 100 && color[2] < 100 && Array.isArray(annotation.rect);
+            });
+            for (const annotation of redHighlights) {
+              const rect = viewport.convertToViewportRectangle(annotation.rect);
+              const left = Math.min(rect[0], rect[2]), right = Math.max(rect[0], rect[2]);
+              const top = Math.min(rect[1], rect[3]), bottom = Math.max(rect[1], rect[3]);
+              for (const item of textContent.items) {
+                if (!item.str?.trim() || !item.transform) continue;
+                const x = item.transform[4], y = viewport.height - item.transform[5];
+                const itemWidth = Math.max(1, item.width || item.str.length * 5);
+                const itemHeight = Math.max(8, Math.abs(item.transform[3]) || 10);
+                if (x <= right && x + itemWidth >= left && y - itemHeight <= bottom && y >= top) redPdfTexts.push(item.str.trim());
+              }
+            }
+          } catch { /* Best effort; manual answer review remains required. */ }
         }
         const text = pages.join('\\n').trim();
         if (text.length < 80) throw new Error('This PDF appears to be scanned or image-only. Local text extraction found too little text. Please use a text-based PDF or add OCR separately; no paid API is called.');
         if (text.length > 90000) throw new Error('PDF extracted text exceeds the 90,000-character limit. Split the paper and upload it in parts.');
-        body = { file_name: selected.name, mime_type: 'text/plain', source_text: text, category: categories.find(c => c.id === categoryId)?.name || 'K53' }; setAnswerMarkReport('PDF: text extracted, but this build cannot reliably identify red-highlighted answers in PDF content. Verify correct choices manually.');
+        setSourceAnswerMarks(Object.fromEntries([...new Set(redPdfTexts)].map(text => [text, 'red-pdf-highlight'])));
+        setAnswerMarkReport(redPdfTexts.length ? 'PDF: red highlight annotations intersected ' + redPdfTexts.length + ' text item(s). Matched answers are suggestions only; verify against the original.' : 'PDF: text extracted, but no red highlight annotations were mapped to text. Red font coloring may not be detectable; verify answers manually.');
+        body = { file_name: selected.name, mime_type: 'text/plain', source_text: text, category: categories.find(c => c.id === categoryId)?.name || 'K53' };
       } else {
         const arrayBuffer = await selected.arrayBuffer();
         const result = await mammoth.convertToHtml({ arrayBuffer });
@@ -237,7 +262,7 @@ export default function TestPaperImport({ client, categories, versions, onImport
           return { ...q, question_number: number, review_flags: [...new Set(flags)], id: 'gemini-' + accumulated.length + '-' + i, selected: true, correct_option_key: q.correct_option_key || '', options: (q.options || []).map(o=>({...o,option_key:String(o.option_key||o.key||'').toUpperCase()})) };
         });
         accumulated = [...accumulated, ...reviewedQuestions];
-        setRows(accumulated.map(q=>{const marked=(q.options||[]).find(o=>sourceAnswerMarks[String(o.option_text||o.text||'').trim()]);return marked?{...q,correct_option_key:marked.option_key,answer_key_confidence:'red-mark-match',review_flags:[...(q.review_flags||[]),'Possible red-highlighted answer matched from DOCX text formatting; verify against source.']}:q;})); setGenerationBatchIndex(batchIndex + 1);
+        setRows(accumulated.map(q=>{const marked=(q.options||[]).find(o=>{const optionText=String(o.option_text||o.text||'').trim().toLowerCase();return Object.keys(sourceAnswerMarks).some(mark=>{const sourceMark=mark.toLowerCase();return sourceMark&&optionText&&(optionText===sourceMark||optionText.includes(sourceMark)||sourceMark.includes(optionText));});});return marked?{...q,correct_option_key:marked.option_key,answer_key_confidence:'red-mark-match',review_flags:[...(q.review_flags||[]),'Possible red-marked answer text matched to this option; verify against source.']}:q;})); setGenerationBatchIndex(batchIndex + 1);
         setTitle(data.document_title || file?.name || 'K53 source test');
         setQuestionImages({}); setQuestionImageDetails({}); setQuestionImagePreview({});
       }
