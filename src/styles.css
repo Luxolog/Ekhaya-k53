@@ -230,3 +230,6 @@ table{width:100%;border-collapse:collapse;background:#fff}thead th{text-align:le
 
 /* Compact homepage dashboard preview readiness cue */
 .k53-mock-readiness{display:flex;flex-direction:column;gap:5px;background:#eaf4ff;border:1px solid #cfe0f8;border-radius:8px;padding:10px;margin-top:10px;font-size:9px;color:#17345e}.k53-mock-readiness>span{display:flex;justify-content:space-between;align-items:center}.k53-mock-readiness strong{font-size:15px;color:#13845e}.k53-mock-readiness small{font-size:8px;color:#61758e;line-height:1.35}
+
+/* Homepage dashboard preview metric hierarchy and compact readiness summary */
+.k53-mock-stats span{min-width:0}.k53-mock-stats small{font-size:8px;line-height:1.25}.k53-mock-stats strong{font-size:12px;overflow-wrap:anywhere}.k53-mock-readiness{padding:8px 10px;gap:4px}.k53-mock-readiness>b{font-size:10px}.k53-mock-readiness>span{font-size:8px;line-height:1.35;display:block}.k53-mock-readiness>span strong{font-size:10px;display:inline;color:#13845e;margin-left:5px}.k53-mock-readiness small{font-size:7px;line-height:1.3}
