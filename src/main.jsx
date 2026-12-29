@@ -342,7 +342,7 @@ function PublicK53Home(){
    .k53-btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;border-radius:9px;padding:14px 20px;font-weight:800;font-size:14px}
    .k53-btn.gold{background:#e5b323;color:#172238;box-shadow:0 7px 18px #d9a61b30}.k53-btn.ghost{border:1px solid #d4dbe4;color:#26364e;background:#fff}
    .k53-hero{padding:58px 0 72px;background:radial-gradient(ellipse at 78% 45%,#e9eef5 0,transparent 44%),linear-gradient(110deg,#fff 45%,#f1f4f8)}
-   .k53-hero-grid{display:grid;grid-template-columns:minmax(0,0.95fr) minmax(0,1.05fr);align-items:center;gap:clamp(32px,5vw,84px)}
+   .k53-hero-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:clamp(28px,4vw,64px);width:100%}.k53-hero-grid>div:first-child{min-width:0}.k53-hero-grid>.k53-preview{width:100%;min-width:0}.k53-hero{width:100%;padding:58px 0 72px}.k53-wrap{width:calc(100% - 64px);max-width:none}.k53-hero h1{font-size:clamp(38px,4.5vw,68px);overflow-wrap:normal}
    .k53-kicker{font-size:12px;font-weight:850;letter-spacing:1.6px;color:#a77b00;text-transform:uppercase;display:flex;align-items:center;gap:10px}
    .k53-kicker:before{content:'';width:25px;height:2px;background:#e1b11f}
    .k53-hero h1{font-size:clamp(42px,5.2vw,66px);line-height:1.04;letter-spacing:-2.8px;margin:20px 0;color:#15243c;font-weight:900}
