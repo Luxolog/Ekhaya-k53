@@ -22,7 +22,10 @@ export default function TestPaperImport({ client, categories, versions, onImport
   const [questionImages, setQuestionImages] = useState({});
   const [questionImageDetails, setQuestionImageDetails] = useState({});
   const [questionImagePreview, setQuestionImagePreview] = useState({});
-  const [aiPrompt, setAiPrompt] = useState('Extract every question faithfully, preserve wording and options, flag unclear text, and do not guess correct answers.');
+  const [aiPrompt, setAiPrompt] = useState('Build a complete K53 test from the uploaded document. Preserve question wording and all answer options. The correct answer is the option highlighted in red in the source; identify that marked option for each question. If red formatting cannot be read or an answer is unclear, flag it for manual review and do not guess.');
+  const [savingTest, setSavingTest] = useState(false);
+  const [testDuration, setTestDuration] = useState(45);
+  const [testPassMark, setTestPassMark] = useState(80);
 
   // Props can arrive after the Question Bank's asynchronous category/version load.
   // Keep the import workflow's defaults synchronized so users aren't blocked by stale empty state.
@@ -174,7 +177,7 @@ export default function TestPaperImport({ client, categories, versions, onImport
         });
       }
     }
-    return questions.slice(0, 200).map((question, index) => ({ ...question, id: 'local-' + index, selected: true }));
+    return questions.slice(0, 200).map((question, index) => ({ ...question, id: 'local-' + index, selected: true, correct_option_key: '', answer_key_confidence: 'needs_review', review_flags: ['Check red-highlighted correct answer against original document.'] }));
   }
 
   async function generateQuestions() {
@@ -222,7 +225,7 @@ export default function TestPaperImport({ client, categories, versions, onImport
           if (!Array.isArray(q.options) || q.options.length < 2) flags.push('Fewer than two answer options; review source.');
           if (seenNumbers.has(number)) flags.push('Duplicate question number detected.');
           seenNumbers.add(number);
-          return { ...q, question_number: number, review_flags: [...new Set(flags)], id: 'gemini-' + accumulated.length + '-' + i, selected: true, correct_option_key: q.correct_option_key || '', options: q.options || [] };
+          return { ...q, question_number: number, review_flags: [...new Set(flags)], id: 'gemini-' + accumulated.length + '-' + i, selected: true, correct_option_key: q.correct_option_key || '', options: (q.options || []).map(o=>({...o,option_key:String(o.option_key||o.key||'').toUpperCase()})) };
         });
         accumulated = [...accumulated, ...reviewedQuestions];
         setRows(accumulated); setGenerationBatchIndex(batchIndex + 1);
@@ -249,14 +252,44 @@ export default function TestPaperImport({ client, categories, versions, onImport
   }
 
 
+  async function saveAsTestDraft(){
+    if(!rows.length){setError('Generate questions from the document first.');return;}
+    if(!title.trim()){setError('Enter a name for this test.');return;}
+    const incomplete=rows.filter(q=>!q.prompt?.trim()||!Array.isArray(q.options)||q.options.length<2||!q.correct_option_key||!q.options.some(o=>String(o.option_key).toUpperCase()===String(q.correct_option_key).toUpperCase()));
+    if(incomplete.length){setError(incomplete.length+' question(s) still need a verified correct answer. Review each question and select the correct option before saving.');return;}
+    if(rows.length>70){setError('A test can contain at most 70 questions. Split this imported paper into separate tests.');return;}
+    setSavingTest(true);setBusy(true);setError('');setMessage('');
+    try{
+      const prep=await ensureImportPrerequisites(); const savedIds=[];
+      for(let i=0;i<rows.length;i++){
+        const q=rows[i];setMessage('Saving and approving question '+(i+1)+' of '+rows.length+' to the Question Bank…');
+        const code='DOC-'+(importBatchCode||Date.now().toString(36)).replace(/[^A-Za-z0-9]/g,'').slice(0,8).toUpperCase()+'-'+String(i+1).padStart(3,'0');
+        const options=q.options.map((o,j)=>({option_key:String(o.option_key||String.fromCharCode(65+j)).toUpperCase(),option_text:String(o.option_text||o.text||'').trim(),is_correct:String(o.option_key||String.fromCharCode(65+j)).toUpperCase()===String(q.correct_option_key).toUpperCase()}));
+        if(options.some(o=>!o.option_text)||options.filter(o=>o.is_correct).length!==1)throw Error('Question '+(i+1)+' has incomplete options or an invalid answer key.');
+        const created=await client.rpc('k53_admin_create_question',{p_content_version_id:prep.versionId,p_category_id:prep.categoryId,p_question_code:code,p_prompt:String(q.prompt).trim(),p_explanation:null,p_options:options});
+        if(created.error)throw Error('Question '+(i+1)+' could not be saved: '+created.error.message);
+        const id=created.data;if(!id)throw Error('Question '+(i+1)+' save returned no ID.');
+        const approved=await client.rpc('k53_admin_review_question',{p_question_id:id,p_approved:true});
+        if(approved.error)throw Error('Question '+(i+1)+' was saved but approval failed: '+approved.error.message+' Saved questions are retained; do not restart the import blindly.');
+        savedIds.push(id);
+      }
+      setMessage('Creating saved test draft with '+savedIds.length+' questions…');
+      const result=await client.rpc('k53_admin_create_test_template_independent',{p_code:title.trim(),p_title:title.trim(),p_description:'Imported from '+(file?.name||'document')+'; review against original source before publishing.',p_duration_minutes:Number(testDuration),p_pass_mark_percent:Number(testPassMark),p_question_ids:savedIds});
+      if(result.error)throw Error('Questions were saved and approved, but test draft creation failed: '+result.error.message);
+      setMessage('Test draft created successfully with '+savedIds.length+' imported questions. It remains unpublished; preview and validate before publishing.');
+      if(onImported)onImported();
+    }catch(e){setError(e?.message||'Could not save imported test.');}
+    finally{setSavingTest(false);setBusy(false);}
+  }
+
   return <div className="test-paper-import">
     <h2>Import Test Paper</h2>
     <input type="file" accept=".pdf,.docx,application/pdf" onChange={e => extract(e.target.files?.[0])} />
     <label>Title <input value={title} onChange={e => setTitle(e.target.value)} /></label>
-    <label>Instructions <textarea value={aiPrompt} onChange={e => setAiPrompt(e.target.value)} /></label>
+    <label>Instructions <textarea value={aiPrompt} onChange={e => setAiPrompt(e.target.value)} /></label><div className="form-grid"><label>Duration (minutes)<input type="number" min="1" max="240" value={testDuration} onChange={e=>setTestDuration(Number(e.target.value))}/></label><label>Pass mark (%)<input type="number" min="1" max="100" value={testPassMark} onChange={e=>setTestPassMark(Number(e.target.value))}/></label></div>
     <button type="button" disabled={busy || !sourceBody} onClick={generateQuestions}>{busy ? 'Working…' : 'Generate questions'}</button>
     {error && <p role="alert">{error}</p>}{message && <p>{message}</p>}
-    <p>{rows.length} draft questions extracted/generated. Review before saving or approving.</p>
+    <p>{rows.length} generated draft questions. Check wording, options and correct answer for each before saving.</p>{rows.map((q,i)=><fieldset key={q.id} className="import-question-review"><legend>Question {i+1}</legend><label>Question text<textarea value={q.prompt||''} onChange={e=>setRows(old=>old.map((x,j)=>j===i?{...x,prompt:e.target.value}:x))}/></label>{(q.options||[]).map((o,j)=><label key={j} className="import-option-review"><input type="radio" name={'correct-'+q.id} checked={String(q.correct_option_key||'')===String(o.option_key||o.key||String.fromCharCode(65+j))} onChange={()=>setRows(old=>old.map((x,k)=>k===i?{...x,correct_option_key:String(o.option_key||o.key||String.fromCharCode(65+j))}:x))}/>{String(o.option_key||o.key||String.fromCharCode(65+j))}. <input value={o.option_text||o.text||''} onChange={e=>setRows(old=>old.map((x,k)=>k===i?{...x,options:x.options.map((z,l)=>l===j?{...z,option_text:e.target.value}:z)}:x))}/><span>Select as correct answer</span></label>)}{q.review_flags?.length>0&&<p className="muted">Review flags: {q.review_flags.join(' ')}</p>}</fieldset>)}<button type="button" disabled={busy||savingTest||!rows.length} onClick={saveAsTestDraft}>{savingTest?'Saving questions and test…':'Save questions and build test draft'}</button>
     <button type="button" onClick={onClose}>Close</button>
   </div>;
 }
