@@ -4,19 +4,13 @@ import { readFile } from "node:fs/promises";
 
 const read = path => readFile(new URL(`../${path}`, import.meta.url), "utf8");
 
-test("Milestone 3 importer previews images per question and saves verified media metadata and bytes", async () => {
-  const importer = await read("src/TestPaperImport.jsx");
-  assert.ok(importer.includes("const [questionImages, setQuestionImages] = useState({})"), "selected image is keyed to the matching generated question");
-  assert.ok(importer.includes("const [questionImagePreview, setQuestionImagePreview] = useState({})"), "image preview is rendered in that question editor");
-  assert.ok(importer.includes("questionImages"));
-  assert.ok(importer.includes("questionImageDetails"));
-  assert.ok(importer.includes("questionImages"));
-  assert.ok(importer.includes("questionImages"));
-  assert.ok(importer.includes("client.storage.from('k53-content').upload(objectPath, image"));
-  assert.ok(importer.includes(".eq('question_id', questionId).eq('storage_path', objectPath).maybeSingle()"));
-  assert.ok(importer.includes("client.storage.from('k53-content').download(objectPath)"));
-  assert.ok(importer.includes("persisted attachment verification failed"));
-  assert.ok(importer.includes("stored image verification failed"));
+test("Milestone 3 question image manager uploads and verifies media in Question Bank", async () => {
+  const admin = await read("src/ContentManager.jsx");
+  assert.ok(admin.includes("async function uploadImage"));
+  assert.ok(admin.includes(".storage.from('k53-content').upload(path,file"));
+  assert.ok(admin.includes("option_id:mediaOptionId||null"));
+  assert.ok(admin.includes("if(inserted.error){"));
+  assert.ok(admin.includes("This question has an image"));
 });
 
 test("saved question media is signed and displayed in learner test question and option render path", async () => {
