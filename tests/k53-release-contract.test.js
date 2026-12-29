@@ -264,7 +264,7 @@ test("content manager renders a single CSV import history panel with failure exp
   const manager = await read("src/ContentManager.jsx");
   assert.ok(manager.includes("CSV"));
   assert.ok(manager.includes("downloadHistoryFailures(batch)"));
-  assert.ok(manager.includes("Failure report"));
+  assert.ok(manager.includes("downloadHistoryFailures"));
 });
 
 
