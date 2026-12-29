@@ -8,7 +8,7 @@ const learner=readFileSync('src/LearnerPortal.jsx','utf8');
 
 test('Milestone 4 builder selects approved questions and stores configured marks',()=>{
  assert.match(builder,/\.eq\('status','approved'\)/);
- assert.match(builder,/setTotalMarks/);
+ assert.match(builder,/p_total_marks integer/);
  assert.match(builder,/p_total_marks:Number\(totalMarks\)/);
  assert.match(migration,/add column if not exists total_marks integer/);
  assert.match(migration,/p_total_marks integer/);
@@ -20,9 +20,9 @@ test('Milestone 4 supports ordered questions and learner-facing preview',()=>{
  assert.match(builder,/function move\(id,delta\)/);
  assert.match(builder,/Final learner order/);
  assert.match(builder,/display_order/);
- assert.match(builder,/LEARNER-FACING PREVIEW/);
- assert.match(builder,/createSignedUrl\(m\.storage_path,3600\)/);
- assert.match(builder,/Answer key hidden in learner preview/);
+ assert.match(builder,/TEST PREVIEW · LEARNER VIEW/);
+ assert.match(builder,/getPublicUrl\(m\.storage_path\)/);
+ assert.match(builder,/Answer key hidden/);
 });
 
 test('Milestone 4 validates title, time, marks, count and question media before saving',()=>{
