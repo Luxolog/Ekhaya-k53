@@ -41,7 +41,7 @@ test("QA guard refuses privileged key formats", () => {
   assert.match(result.stderr, /privileged\/secret key/);
 });
 
-test("QA guard accepts isolated HTTPS hosted Supabase config", () => {
+test("QA guard refuses URL with embedded credentials or query", () => {\n  const result = run({\n    VITE_SUPABASE_URL: "https://qa-user:password@isolated-qa-example.supabase.co?debug=1",\n    VITE_SUPABASE_PUBLISHABLE_KEY: "sb_publishable_placeholder",\n  });\n  assert.notEqual(result.status, 0);\n  assert.match(result.stderr, /clean project origin/);\n});\n\ntest("QA guard refuses placeholder publishable key", () => {\n  const result = run({\n    VITE_SUPABASE_URL: "https://isolated-qa-example.supabase.co",\n    VITE_SUPABASE_PUBLISHABLE_KEY: "placeholder-key",\n  });\n  assert.notEqual(result.status, 0);\n  assert.match(result.stderr, /placeholder/);\n});\n\ntest("QA guard accepts isolated HTTPS hosted Supabase config", () => {
   const result = run({
     VITE_SUPABASE_URL: "https://isolated-qa-example.supabase.co",
     VITE_SUPABASE_PUBLISHABLE_KEY: "sb_publishable_placeholder",
