@@ -85,7 +85,7 @@ export default function TestBuilderZero({client,user}){
  async function saveDraft(){
   const issues=validate();if(issues.length){setError(issues.join(' '));return;}
   setBusy(true);setError('');setMessage('');
-  try{const {error}=await client.rpc('k53_admin_create_test_template_independent',{p_code:title.trim(),p_title:title.trim(),p_description:description.trim(),p_duration_minutes:Number(duration),p_pass_mark_percent:Number(passMark),p_question_ids:selected});if(error)throw error;setMessage('Draft saved. It is not published or assigned yet.');setSelected([]);setStep(4);await loadLists();}
+  try{const savedQuestionCount=selected.length;const {error}=await client.rpc('k53_admin_create_test_template_independent',{p_code:title.trim(),p_title:title.trim(),p_description:description.trim(),p_duration_minutes:Number(duration),p_pass_mark_percent:Number(passMark),p_question_ids:selected});if(error)throw error;const remaining=Math.max(0,65-savedQuestionCount);setMessage('Draft saved with '+savedQuestionCount+' questions. It is not published or assigned. Production publishing requires 65–70 questions; '+(remaining?('add at least '+remaining+' more before publishing.'):('you are within the required question-count range; approval and answer-key checks still apply.')));setSelected([]);setStep(4);await loadLists();}
   catch(e){setError('Draft save failed: '+e.message);}finally{setBusy(false);}
  }
  async function publishContentVersion(id){
