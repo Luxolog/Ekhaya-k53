@@ -108,5 +108,7 @@ test("test paper import supports PDF/DOCX integrity checks, review validation an
   assert.ok(ui.includes("const [questionImages, setQuestionImages] = useState({})"));
   assert.ok(ui.includes("const [questionImageDetails, setQuestionImageDetails] = useState({})"));
   assert.ok(ui.includes("const [questionImagePreview, setQuestionImagePreview] = useState({})"));
-  assert.ok(ui.includes("p_correct_option_key: null"));
+  assert.ok(ui.includes("correct_option_key: ''"));
+  assert.ok(ui.includes("answer_key_confidence: 'not_found'"));
+  assert.ok(ui.includes("No answer key found—verify independently."));
 });
