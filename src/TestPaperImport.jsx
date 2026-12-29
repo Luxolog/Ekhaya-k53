@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react';
 import mammoth from 'mammoth';
-import JSZip from 'jszip';
 import * as pdfjsLib from 'pdfjs-dist';
 pdfjsLib.GlobalWorkerOptions.workerSrc = new URL('pdfjs-dist/build/pdf.worker.min.mjs', import.meta.url).toString();
 import { ImagePlus, UploadCloud, X } from 'lucide-react';
@@ -57,7 +56,7 @@ export default function TestPaperImport({ client, categories, versions, onImport
       let body;
       if (isPdf) {
         const pdf = await pdfjsLib.getDocument({ data: await selected.arrayBuffer() }).promise;
-        const pages = [];
+        const pages = [];\n        const redPdfTexts = [];
         for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber++) {
           const page = await pdf.getPage(pageNumber);
           const textContent = await page.getTextContent();
@@ -67,7 +66,7 @@ export default function TestPaperImport({ client, categories, versions, onImport
         const text = pages.join('\\n').trim();
         if (text.length < 80) throw new Error('This PDF appears to be scanned or image-only. Local text extraction found too little text. Please use a text-based PDF or add OCR separately; no paid API is called.');
         if (text.length > 90000) throw new Error('PDF extracted text exceeds the 90,000-character limit. Split the paper and upload it in parts.');
-        body = { file_name: selected.name, mime_type: 'text/plain', source_text: text, category: categories.find(c => c.id === categoryId)?.name || 'K53' }; setAnswerMarkReport('PDF: extracted text, but exact red font/highlight association is not yet reliable in this PDF parser. Confirm correct choices in review.');
+        body = { file_name: selected.name, mime_type: 'text/plain', source_text: text, category: categories.find(c => c.id === categoryId)?.name || 'K53' }; setAnswerMarkReport('PDF: text extracted, but this build cannot reliably identify red-highlighted answers in PDF content. Verify correct choices manually.');
       } else {
         const arrayBuffer = await selected.arrayBuffer();
         const result = await mammoth.convertToHtml({ arrayBuffer });
