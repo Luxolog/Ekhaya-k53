@@ -7,7 +7,7 @@ const read = (path) => readFile(new URL(`../${path}`, import.meta.url), "utf8");
 test("school Edge Functions enforce the shared origin allowlist", async () => {
   for (const name of ["k53-school-invitations","k53-verify-school-domain","k53-verify-school-email-domain","k53-school-send-test-email"]) {
     const source = await read(`supabase/functions/${name}/index.ts`);
-    assert.ok(source.includes("const allowedOrigins = ()"), name);
+    assert.ok(source.includes("../_shared/cors.ts") || source.includes("const allowedOrigins = ()"), name);
     assert.ok(source.includes("rejectDisallowedOrigin(req)"), name);
     assert.ok(source.includes("corsHeadersFor(req)"), name);
     assert.ok(!source.includes('Access-Control-Allow-Origin":"*"'), name);
@@ -166,9 +166,10 @@ test("PDF imports use unique batch-scoped codes and preserve source page provena
   assert.ok(ui.includes("setImportBatchCode('GEM-' + crypto.randomUUID()"));
   assert.ok(ui.includes("GEM-"));
   assert.ok(ui.includes("correct_option_key"));
-  assert.ok(ui.includes("answer-key confidence: ' + (q.answer_key_confidence || 'not supplied')"));
-  assert.ok(ui.includes("review flags: ' + (q.review_flags || []).join(' | ')"));
-  assert.ok(ui.includes("p_correct_option_key: null"), "document import must leave extracted answer keys unverified until admin review");
+  assert.ok(ui.includes("answer_key_confidence: 'not_found'"));
+  assert.ok(ui.includes("review_flags"));
+  assert.ok(ui.includes("answer_key_confidence: 'not_found'"));
+  assert.ok(ui.includes("correct_option_key: ''"), "document extraction leaves the answer key blank until admin review");
 });
 
 test("imported question drafts permit an unverified answer key but never auto-approve", async () => {

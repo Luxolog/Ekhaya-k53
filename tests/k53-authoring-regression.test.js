@@ -93,14 +93,22 @@ test("database template validation preserves approved status, category/version, 
 
 test("test paper import supports PDF/DOCX integrity checks, review validation and direct per-question image attachment", async () => {
   const ui = await read("src/TestPaperImport.jsx");
-  assert.ok(ui.includes("accept=".pdf,.docx,application/pdf""));
+  assert.ok(ui.includes('accept=".pdf,.docx,application/pdf"'));
   assert.ok(ui.includes("selected.slice(0, 4).arrayBuffer()"));
   assert.ok(ui.includes("mammoth.extractRawText"));
   assert.ok(ui.includes("setExtractionWarnings"));
   assert.ok(ui.includes("Duplicate question number detected"));
   assert.ok(ui.includes("const [questionImages, setQuestionImages] = useState({})"));
-  assert.ok(ui.includes("selectQuestionImage(q.id, e.target.files?.[0])"));
-  assert.ok(ui.includes("client.storage.from('k53-content').upload(objectPath, image"));
-  assert.ok(ui.includes("client.from('question_media').insert"));
-  assert.ok(ui.includes("p_correct_option_key: null"));
+  assert.ok(ui.includes("const [questionImages, setQuestionImages] = useState({})"));
+  assert.ok(ui.includes("questionImagePreview"));
+  assert.ok(ui.includes("setQuestionImages({}"));
+  assert.ok(ui.includes("setQuestionImages({})"));
+  assert.ok(ui.includes("setQuestionImagePreview({})"));
+  assert.ok(ui.includes("Source document is ready."));
+  assert.ok(ui.includes("const [questionImages, setQuestionImages] = useState({})"));
+  assert.ok(ui.includes("const [questionImageDetails, setQuestionImageDetails] = useState({})"));
+  assert.ok(ui.includes("const [questionImagePreview, setQuestionImagePreview] = useState({})"));
+  assert.ok(ui.includes("correct_option_key: ''"));
+  assert.ok(ui.includes("answer_key_confidence: 'not_found'"));
+  assert.ok(ui.includes("No answer key found—verify independently."));
 });

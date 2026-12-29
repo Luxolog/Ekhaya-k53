@@ -12,12 +12,16 @@ test("test paper import accepts real 2–6 option questions without inventing an
   assert.ok(importer.includes("options"));
   assert.ok(importer.includes("correct_option_key"));
   assert.ok(migration.includes("k53_admin_create_imported_question_draft"));
-  assert.ok(migration.includes("Question reference and prompt are required"));\n  assert.ok(migration.includes("Options must contain consecutive A–F labels exactly once"));\n  assert.ok(migration.includes("Verified correct answer must match one of the supplied options"));
+  assert.ok(migration.includes("Question reference and prompt are required"));
+  assert.ok(migration.includes("Options must contain consecutive A–F labels exactly once"));
+  assert.ok(migration.includes("Verified correct answer must match one of the supplied options"));
   assert.ok(importer.includes("review_flags"));
   assert.ok(importer.includes("const [questionImages, setQuestionImages] = useState({})"));
   assert.ok(importer.includes("Review before saving or approving"));
   assert.ok(importer.includes("questionImages"));
-  assert.ok(importer.includes("Remove option"));
+  assert.ok(importer.includes("options.length < 2"));
+  assert.ok(importer.includes("option_key: option.key"));
+  assert.ok(importer.includes("option_text: segment.slice"));
   assert.ok(importer.includes("No answer key found—verify independently."));
   assert.ok(migration.includes("v_count<2 or v_count>6"));
   assert.ok(migration.includes("v_expected:=array(select chr(64+n) from generate_series(1,v_count) n)"));

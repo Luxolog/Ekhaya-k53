@@ -50,3 +50,18 @@ test('school and instructor performance queries enforce school/assigned learner 
   assert.match(instructor, /\.eq\('instructor_user_id',user\.id\)/);
   assert.match(instructor, /\.in\('learner_user_id',ids\)/);
 });
+
+
+test('school-assigned learner test uses exam-style progress header and displays question and option images', () => {
+  assert.match(learner, /test-player-exam-layout/);
+  assert.match(learner, /test-exit-link/);
+  assert.match(learner, /test-exam-heading/);
+  assert.match(learner, /Question \{currentQuestionIndex\+1\} of \{orderedQuestions\.length\}/);
+  assert.match(learner, /\(\(currentQuestionIndex\+1\)\/Math\.max\(orderedQuestions\.length,1\)\*100\)\+'%'/);
+  assert.match(learner, /currentQuestion\.question_media/);
+  assert.match(learner, /opt\.question_media/);
+  const styles = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
+  assert.match(styles, /\.test-player-exam-layout \.answer-option\{min-height:72px/);
+  assert.match(styles, /max-height:420px/);
+  assert.match(styles, /@media\(max-width:650px\)/);
+});
