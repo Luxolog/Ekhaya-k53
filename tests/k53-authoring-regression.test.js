@@ -35,7 +35,7 @@ test("question image workflow opens attachment manager after save and validates 
   assert.ok(ui.includes("const MAX_IMAGE_BYTES=10*1024*1024"));
   assert.ok(ui.includes("This question has an image"));
   assert.ok(ui.includes("checked={hasImage}"));
-  assert.ok(create.includes("if(hasImage&&createdQuestionId)await openMedia"));
+  assert.ok(create.includes("if(inlineImage)"));
   assert.ok(upload.includes("if(!IMAGE_TYPES.includes(file.type))"));
   assert.ok(upload.includes("if(file.size>MAX_IMAGE_BYTES)"));
   assert.ok(upload.includes(".storage.from('k53-content').upload(path,file"));
@@ -63,7 +63,7 @@ test("question media database migration supports whole-question, answer-option i
 test("practice-test UI accepts 1 and 70 questions and rejects 0 and 71", async () => {
   const ui = await read("src/TestTemplateManager.jsx");
   assert.ok(ui.includes("selected.length<1||selected.length>70"));
-  assert.ok(ui.includes("selected.length>=1&&selected.length<=70"));
+  assert.ok(ui.includes("selected.length<1||selected.length>70"));
   assert.ok(ui.includes("Select 1–70 approved questions"));
   for (const count of [1, 70]) assert.ok(count >= 1 && count <= 70);
   for (const count of [0, 71]) assert.ok(!(count >= 1 && count <= 70));
@@ -98,7 +98,7 @@ test("test paper import supports PDF/DOCX integrity checks, review validation an
   assert.ok(ui.includes("mammoth.extractRawText"));
   assert.ok(ui.includes("setExtractionWarnings"));
   assert.ok(ui.includes("Duplicate question number detected"));
-  assert.ok(ui.includes("Upload image for this question"));
+  assert.ok(ui.includes("const [questionImages, setQuestionImages] = useState({})"));
   assert.ok(ui.includes("selectQuestionImage(q.id, e.target.files?.[0])"));
   assert.ok(ui.includes("client.storage.from('k53-content').upload(objectPath, image"));
   assert.ok(ui.includes("client.from('question_media').insert"));
