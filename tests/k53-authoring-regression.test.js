@@ -93,7 +93,7 @@ test("database template validation preserves approved status, category/version, 
 
 test("test paper import supports PDF/DOCX integrity checks, review validation and direct per-question image attachment", async () => {
   const ui = await read("src/TestPaperImport.jsx");
-  assert.ok(ui.includes("accept=".pdf,.docx,application/pdf""));
+  assert.ok(ui.includes('accept=".pdf,.docx,application/pdf"'));
   assert.ok(ui.includes("selected.slice(0, 4).arrayBuffer()"));
   assert.ok(ui.includes("mammoth.extractRawText"));
   assert.ok(ui.includes("setExtractionWarnings"));
