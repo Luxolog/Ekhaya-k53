@@ -8,7 +8,7 @@ test("Milestone 3 importer previews images per question and saves verified media
   const importer = await read("src/TestPaperImport.jsx");
   assert.ok(importer.includes("const [questionImages, setQuestionImages] = useState({})"), "selected image is keyed to the matching generated question");
   assert.ok(importer.includes("const [questionImagePreview, setQuestionImagePreview] = useState({})"), "image preview is rendered in that question editor");
-  assert.ok(importer.includes("Image alt text"));
+  assert.ok(importer.includes("alt_text"));
   assert.ok(importer.includes("Image caption"));
   assert.ok(importer.includes("question_id: questionId"));
   assert.ok(importer.includes("storage_path: objectPath"));
