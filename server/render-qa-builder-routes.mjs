@@ -263,11 +263,11 @@ export function createRenderQaBuilderRouter(pool) {
       const validation = await client.query(
         `select count(*)::int as question_count,
                 count(distinct tq.display_order)::int as distinct_order,
-                count(*) filter (where option_stats.option_count < 2 or option_stats.correct_count <> 1)::int as invalid_questions
+                count(*) filter (where coalesce(option_stats.option_count, 0) < 2 or coalesce(option_stats.correct_count, 0) <> 1)::int as invalid_questions
            from k53_app.builder_test_questions tq
-           join (select question_id, count(*)::int as option_count,
-                        count(*) filter (where is_correct)::int as correct_count
-                   from k53_app.builder_question_options group by question_id) option_stats
+           left join (select question_id, count(*)::int as option_count,
+                             count(*) filter (where is_correct)::int as correct_count
+                        from k53_app.builder_question_options group by question_id) option_stats
              on option_stats.question_id = tq.question_id
           where tq.test_id = $1`,
         [req.params.testId]);
