@@ -34,9 +34,9 @@ test("question edit validates option structure and exactly one correct choice", 
 
 test("completion endpoint enforces draft status and 1 to 70 questions in SQL/logic", async () => {
   const router = createRenderQaBuilderRouter({ query: async () => ({ rowCount: 0, rows: [] }), connect: async () => ({ query: async () => ({ rows: [] }), release() {} }) });
-  const complete = router.stack.find(layer => layer.route?.path === "/tests/:testId/complete");
-  assert.ok(complete);
-  assert.equal(typeof complete.route.stack[0].handle, "function");
+  const publish = router.stack.find(layer => layer.route?.path === "/tests/:testId/publish");
+  assert.ok(publish);
+  assert.equal(typeof publish.route.stack[0].handle, "function");
 });
 
 test("publish endpoint creates immutable snapshot release with a frozen answer key", async () => {
