@@ -4,7 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 const root = path.resolve("scripts/render-migrations");
-const migrationFiles = fs.readdirSync(root).filter(name => /^\\d{3}_/.test(name) && name.endsWith(".sql") && !name.includes("_verify")).sort();
+const migrationFiles = fs.readdirSync(root).filter(name => /^\d{3}_/.test(name) && name.endsWith(".sql") && !name.includes("_verify")).sort();
 
 test("Render QA migration files are sequential, scoped and present", () => {
   assert.deepEqual(migrationFiles, [
@@ -17,9 +17,9 @@ test("Render QA migration files are sequential, scoped and present", () => {
   ]);
   for (const name of migrationFiles) {
     const sql = fs.readFileSync(path.join(root, name), "utf8");
-    assert.match(sql, /k53_app\\./, name);
+    assert.match(sql, /k53_app\./, name);
     assert.doesNotMatch(sql, /drop database|truncate .* cascade/i, name);
-    assert.doesNotMatch(sql, /supabase\\.com|auth\\.users/i, name);
+    assert.doesNotMatch(sql, /supabase\.com|auth\.users/i, name);
   }
 });
 
