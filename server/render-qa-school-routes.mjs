@@ -51,21 +51,30 @@ export function createRenderQaSchoolRouter(pool) {
     if (role !== undefined && !["admin", "instructor", "learner"].includes(role)) return res.status(400).json({ error: "invalid_role" });
     if (status !== undefined && !["active", "suspended", "removed"].includes(status)) return res.status(400).json({ error: "invalid_membership_status" });
     if (role === undefined && status === undefined) return res.status(400).json({ error: "no_changes" });
+    const client = await pool.connect();
     try {
-      const result = await pool.query(
+      await client.query("begin");
+      const result = await client.query(
         `update k53_app.school_memberships
             set role = coalesce($1, role), status = coalesce($2, status), updated_at = now()
           where school_id = $3 and user_id = $4
             and role <> 'owner'
           returning school_id, user_id, role, status`,
         [role ?? null, status ?? null, req.params.schoolId, req.params.userId]);
-      if (!result.rowCount) return res.status(404).json({ error: "membership_not_found_or_owner_protected" });
-      await pool.query(
+      if (!result.rowCount) {
+        await client.query("rollback");
+        return res.status(404).json({ error: "membership_not_found_or_owner_protected" });
+      }
+      await client.query(
         `insert into k53_app.audit_events (actor_user_id, school_id, event_type, target_type, target_id, metadata)
          values ($1, $2, 'school.membership.updated', 'user', $3, $4::jsonb)`,
         [req.k53Actor.userId, req.params.schoolId, req.params.userId, JSON.stringify({ role: role ?? null, status: status ?? null })]);
+      await client.query("commit");
       return res.json({ membership: result.rows[0] });
-    } catch { return res.status(503).json({ error: "membership_update_unavailable" }); }
+    } catch {
+      await client.query("rollback").catch(() => {});
+      return res.status(503).json({ error: "membership_update_unavailable" });
+    } finally { client.release(); }
   });
 
   return router;
