@@ -115,6 +115,24 @@ export function createRenderQaLearnerRouter(pool) {
     } finally { client?.release(); }
   });
 
+  router.get("/:schoolId/assignments", requireSchoolRole(pool, ["owner", "admin", "instructor"]), async (req, res) => {
+    try {
+      const result = await pool.query(
+        `select a.id, a.learner_user_id, u.display_name as learner_name,
+                u.email_normalized as learner_email, a.test_id,
+                r.title_snapshot as title, r.release_number, r.question_count,
+                r.pass_mark_percent, a.status, a.assigned_at
+           from k53_app.learner_test_assignments a
+           join k53_app.users u on u.id = a.learner_user_id
+           join k53_app.builder_test_releases r on r.id = a.release_id
+          where a.school_id = $1 and a.status in ('assigned','started','submitted')
+            and r.test_id = a.test_id
+          order by a.assigned_at desc, u.email_normalized`,
+        [req.params.schoolId]);
+      return res.json({ assignments: result.rows });
+    } catch { return res.status(503).json({ error: "school_assignments_unavailable" }); }
+  });
+
   router.get("/me/assignments", async (req, res) => {
     try {
       const result = await pool.query(
