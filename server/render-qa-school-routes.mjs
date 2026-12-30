@@ -51,20 +51,40 @@ export function createRenderQaSchoolRouter(pool) {
     if (role !== undefined && !["admin", "instructor", "learner"].includes(role)) return res.status(400).json({ error: "invalid_role" });
     if (status !== undefined && !["active", "suspended", "removed"].includes(status)) return res.status(400).json({ error: "invalid_membership_status" });
     if (role === undefined && status === undefined) return res.status(400).json({ error: "no_changes" });
+    if (req.params.userId === req.k53Actor.userId && status !== undefined && status !== "active") {
+      return res.status(409).json({ error: "cannot_suspend_or_remove_own_membership" });
+    }
     let client;
     try {
       client = await pool.connect();
       await client.query("begin");
+      // Serialize membership administration and prevent a school from losing its
+      // last active owner/admin through concurrent role or status changes.
+      await client.query(
+        `select id from k53_app.schools where id = $1 for update`,
+        [req.params.schoolId]);
+      const current = await client.query(
+        `select role, status from k53_app.school_memberships
+          where school_id = $1 and user_id = $2 for update`,
+        [req.params.schoolId, req.params.userId]);
+      if (!current.rowCount || current.rows[0].role === "owner") {
+        await client.query("rollback");
+        return res.status(404).json({ error: "membership_not_found_or_owner_protected" });
+      }
       const result = await client.query(
         `update k53_app.school_memberships
             set role = coalesce($1, role), status = coalesce($2, status), updated_at = now()
           where school_id = $3 and user_id = $4
-            and role <> 'owner'
           returning school_id, user_id, role, status`,
         [role ?? null, status ?? null, req.params.schoolId, req.params.userId]);
-      if (!result.rowCount) {
+      const leadership = await client.query(
+        `select count(*)::int as active_admins
+           from k53_app.school_memberships
+          where school_id = $1 and status = 'active' and role = any(array['owner','admin']::text[])`,
+        [req.params.schoolId]);
+      if (leadership.rows[0].active_admins < 1) {
         await client.query("rollback");
-        return res.status(404).json({ error: "membership_not_found_or_owner_protected" });
+        return res.status(409).json({ error: "school_requires_active_owner_or_admin" });
       }
       await client.query(
         `insert into k53_app.audit_events (actor_user_id, school_id, event_type, target_type, target_id, metadata)
