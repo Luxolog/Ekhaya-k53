@@ -47,3 +47,11 @@ test("completed test content, links and assignment history are locked", () => {
   assert.match(sql, /prevent_assignment_reset_after_attempt/);
   assert.match(sql, /builder_test_question_completed_lock_trg/);
 });
+
+
+test("Render QA schema apply is blocked until explicit parity confirmation", () => {
+  const runner = fs.readFileSync(path.resolve("scripts/render-k53-migrate.mjs"), "utf8");
+  assert.match(runner, /K53_RENDER_QA_SCHEMA_PARITY_CONFIRMED === "YES"/);
+  assert.match(runner, /if \(apply && !dryRun && !schemaParityConfirmed\)/);
+  assert.match(runner, /Refusing schema apply: confirm reviewed full Render K53 schema parity first/);
+});
