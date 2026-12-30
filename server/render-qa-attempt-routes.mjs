@@ -1,7 +1,7 @@
 import express from "express";
 import { requireRenderQaSession } from "./render-qa-authz.mjs";
 
-const UUID = /^[0-9a-f-]{36}$/i;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
  * Learner attempt API for Render QA.
