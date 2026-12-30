@@ -92,7 +92,7 @@ export function createRenderQaAttemptRouter(pool) {
         await client.query(
           `insert into k53_app.learner_test_answers (attempt_id, release_question_id, release_option_id)
            values ($1, $2, $3)
-           on conflict (attempt_id, release_question_id) do update set release_option_id = excluded.release_option_id, updated_at = now()`,
+           on conflict (attempt_id, release_question_id) where release_question_id is not null do update set release_option_id = excluded.release_option_id, updated_at = now()`,
           [attempt.rows[0].id, answer.questionId, answer.optionId]);
       }
       await client.query("commit");
@@ -116,6 +116,7 @@ export function createRenderQaAttemptRouter(pool) {
                 correct_count, total_count, score_percent, passed
            from k53_app.submit_learner_test_attempt($1)`,
         [attempt.rows[0].id]);
+      if (!submitted.rowCount) { await client.query("rollback"); return res.status(409).json({ error: "attempt_submission_rejected" }); }
       await client.query(
         `update k53_app.learner_test_assignments set status = 'completed', updated_at = now() where id = (select assignment_id from k53_app.learner_test_attempts where id = $1)`,
         [attempt.rows[0].id]);
