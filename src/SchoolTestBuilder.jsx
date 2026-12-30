@@ -4,6 +4,7 @@ import {BookOpen,ClipboardCheck,Clock3,Plus,RefreshCw} from 'lucide-react';
 export default function SchoolTestBuilder({client,school}){
  const [versions,setVersions]=useState([]),[categories,setCategories]=useState([]),[questions,setQuestions]=useState([]),[tests,setTests]=useState([]),[learners,setLearners]=useState([]),[selectedLearners,setSelectedLearners]=useState([]),[centralTests,setCentralTests]=useState([]),[centralTestId,setCentralTestId]=useState(''),[centralLearnerId,setCentralLearnerId]=useState(''),[publishedTestId,setPublishedTestId]=useState(''),[publishedLearnerId,setPublishedLearnerId]=useState('');
  const [versionId,setVersionId]=useState(''),[categoryId,setCategoryId]=useState(''),[selected,setSelected]=useState([]);
+ const [preview,setPreview]=useState(null);
  const [code,setCode]=useState('FIRST-TEST'),[title,setTitle]=useState('First school practice test'),[description,setDescription]=useState(''),[duration,setDuration]=useState(30),[passMark,setPassMark]=useState(80);
  const [busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');
  async function load(){
@@ -32,7 +33,20 @@ export default function SchoolTestBuilder({client,school}){
  useEffect(()=>{load()},[school.id]);
  useEffect(()=>{loadQuestions()},[versionId,categoryId]);
  function toggle(id){setSelected(old=>old.includes(id)?old.filter(x=>x!==id):[...old,id])}
- async function create(e){
+ async function previewTest(id){
+  setBusy(true);setError('');setNotice('');
+  try{
+   const test=tests.find(t=>t.id===id);if(!test)throw new Error('Test not found.');
+   const ids=(test.test_template_questions||[]).map(row=>row.question_id);
+   if(!ids.length)throw new Error('This test has no questions to preview.');
+   const {data:rows,error}=await client.from('questions').select('id,question_code,prompt,question_options(id,option_key,option_text),question_media(id,storage_path,alt_text,caption,media_type,display_order,option_id)').in('id',ids);
+   if(error)throw error;
+   const byId=new Map((rows||[]).map(q=>[q.id,q]));
+   const ordered=(test.test_template_questions||[]).sort((a,b)=>a.display_order-b.display_order).map(row=>byId.get(row.question_id)).filter(Boolean);
+   setPreview({test,questions:ordered});
+  }catch(e){setError(e.message||'Could not preview test.')}finally{setBusy(false)}
+ }
+async function create(e){
   e.preventDefault();setBusy(true);setError('');setNotice('');
   try{
    const {data,error}=await client.rpc('k53_school_create_test_template',{p_school_id:school.id,p_content_version_id:versionId,p_category_id:categoryId,p_code:code.trim(),p_title:title.trim(),p_description:description.trim(),p_duration_minutes:Number(duration),p_pass_mark_percent:Number(passMark),p_question_ids:selected});
@@ -85,7 +99,8 @@ export default function SchoolTestBuilder({client,school}){
   </section>
   <section className="surface table-surface" aria-label="Assign published test to learner"><div className="section-heading"><div><p className="eyebrow">INDIVIDUAL ACCESS</p><h2>Assign a published test</h2><p className="muted">Choose a published school test and one active learner. Only that learner receives access.</p></div></div><form className="form-grid" onSubmit={assignPublishedTest}><label>Published school test<select required value={publishedTestId} onChange={e=>setPublishedTestId(e.target.value)}><option value="">Choose published test</option>{tests.filter(t=>t.status==="published").map(t=><option key={t.id} value={t.id}>{t.title} · {t.code}</option>)}</select></label><label>School learner<select required value={publishedLearnerId} onChange={e=>setPublishedLearnerId(e.target.value)}><option value="">Choose learner</option>{learners.map(m=><option key={m.user_id} value={m.user_id}>{m.full_name||"Learner account"}</option>)}</select></label><div className="form-actions"><button className="primary" disabled={busy||!publishedTestId||!publishedLearnerId}>{busy?"Assigning…":"Assign published test"}</button></div></form></section>
   <div className="section-heading"><h3>Assign tests to individual learners</h3><span className="tag">{selectedLearners.length} selected</span></div><p className="muted">Select active learners before publishing. Published school tests will only be visible to learners individually assigned here.</p><div className="question-picker">{learners.map(m=><label className="question-pick" key={m.user_id}><input type="checkbox" checked={selectedLearners.includes(m.user_id)} onChange={()=>setSelectedLearners(old=>old.includes(m.user_id)?old.filter(x=>x!==m.user_id):[...old,m.user_id])}/><span><b>{m.full_name||"Learner account"}</b><small>{m.user_id.slice(0,8)}…</small></span></label>)}{!learners.length&&<p className="muted">No active learners in this school yet.</p>}</div><div className="section-heading"><h3>School test library</h3><span className="tag">{tests.length} tests</span></div>
-  {!tests.length?<p className="muted">No school test created yet.</p>:<div className="table-wrap"><table><thead><tr><th>Test</th><th>Questions</th><th>Time</th><th>Pass mark</th><th>Status</th><th>Action</th></tr></thead><tbody>{tests.map(t=><tr key={t.id}><td><b>{t.title}</b><small>{t.code}</small></td><td>{t.test_template_questions?.length||0}</td><td><span className="table-meta"><Clock3 size={13}/>{t.duration_minutes} min</span></td><td>{t.pass_mark_percent}%</td><td><span className={'tag '+(t.status==='published'?'green':'')}>{t.status}</span></td><td>{t.status==='draft'?<button className="mini-approve" disabled={busy||selectedLearners.length===0} onClick={()=>publish(t.id)}>Publish & assign</button>:<span className="muted">Assigned to school</span>}</td></tr>)}</tbody></table></div>}
+  {!tests.length?<p className="muted">No school test created yet.</p>:<div className="table-wrap"><table><thead><tr><th>Test</th><th>Questions</th><th>Time</th><th>Pass mark</th><th>Status</th><th>Action</th></tr></thead><tbody>{tests.map(t=><tr key={t.id}><td><b>{t.title}</b><small>{t.code}</small></td><td>{t.test_template_questions?.length||0}</td><td><span className="table-meta"><Clock3 size={13}/>{t.duration_minutes} min</span></td><td>{t.pass_mark_percent}%</td><td><span className={'tag '+(t.status==='published'?'green':'')}>{t.status}</span></td><td><button className="mini-approve" disabled={busy} onClick={()=>previewTest(t.id)}>Preview</button>{t.status==='draft'?<button className="mini-approve" disabled={busy||selectedLearners.length===0} onClick={()=>publish(t.id)}>Publish & assign</button>:<span className="muted">Assigned to school</span>}</td></tr>)}</tbody></table></div>}
+  {preview&&<section className="surface table-surface" aria-label="Test preview"><div className="section-heading"><div><p className="eyebrow">PRE-PUBLISH REVIEW</p><h2>{preview.test.title}</h2><p className="muted">{preview.questions.length} questions · {preview.test.duration_minutes} minutes · Pass mark {preview.test.pass_mark_percent}%</p></div><button className="secondary" onClick={()=>setPreview(null)}>Close preview</button></div>{preview.questions.map((q,i)=><article className="question-pick" key={q.id}><b>{i+1}. {q.question_code}</b><p>{q.prompt}</p>{(q.question_media||[]).filter(m=>!m.option_id).map(m=><div key={m.id}><p>{m.alt_text||m.caption||'Question image'}</p><small>Private media attachment — preview loads image via signed URL when available.</small></div>)}<ol type="A">{(q.question_options||[]).sort((a,b)=>a.option_key.localeCompare(b.option_key)).map(o=><li key={o.id}>{o.option_text}</li>)}</ol></article>)}</section>}
   <p className="fine-print"><BookOpen size={14}/> Learners only see published tests assigned to their own school. The server validates school ownership and approved question keys.</p>
  </section>;
 }
