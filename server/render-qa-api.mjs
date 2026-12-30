@@ -1,0 +1,77 @@
+import express from "express";
+import pg from "pg";
+
+const { Pool } = pg;
+const app = express();
+app.disable("x-powered-by");
+app.use(express.json({ limit: "1mb" }));
+
+const port = Number(process.env.PORT || 10000);
+const databaseUrl = process.env.RENDER_DATABASE_URL;
+const target = process.env.K53_DATABASE_TARGET;
+
+if (target !== "render-qa") {
+  console.error("K53 Render API refuses startup: K53_DATABASE_TARGET must be render-qa.");
+  process.exit(1);
+}
+if (!databaseUrl || !/^postgres(ql)?:\/\//i.test(databaseUrl)) {
+  console.error("K53 Render API requires a server-side PostgreSQL RENDER_DATABASE_URL.");
+  process.exit(1);
+}
+if (/localhost|127\.0\.0\.1/i.test(databaseUrl)) {
+  console.error("K53 Render API refuses local DB URLs.");
+  process.exit(1);
+}
+
+const pool = new Pool({
+  connectionString: databaseUrl,
+  ssl: { rejectUnauthorized: true },
+  max: 5,
+  connectionTimeoutMillis: 10000,
+  idleTimeoutMillis: 30000,
+  application_name: "ekhaya-k53-render-qa-api",
+});
+
+app.get("/api/health", async (_req, res) => {
+  try {
+    const result = await pool.query(
+      "select current_database() as database_name, current_user as database_user, version() as postgres_version"
+    );
+    if (!/ekhaya_k53_qa_db/i.test(result.rows[0].database_name)) {
+      return res.status(503).json({ status: "blocked", reason: "unexpected_database" });
+    }
+    return res.json({
+      status: "ok",
+      service: "ekhaya-k53-render-qa-api",
+      database: result.rows[0].database_name,
+      postgres: result.rows[0].postgres_version,
+      applicationParity: false,
+    });
+  } catch {
+    return res.status(503).json({ status: "unavailable", database: "unreachable" });
+  }
+});
+
+// K53 functional endpoints are intentionally not exposed until the Render schema,
+// authentication/session layer, and tenant authorization contracts are implemented.
+app.all("/api/*", (_req, res) => {
+  res.status(501).json({
+    error: "render_migration_incomplete",
+    message: "K53 API functionality is not enabled on Render QA yet.",
+  });
+});
+
+app.get("*", (_req, res) => {
+  res.status(404).send("K53 Render QA API is online. Frontend routing is not configured here.");
+});
+
+const server = app.listen(port, "0.0.0.0", () => {
+  console.log(`K53 Render QA API listening on port ${port}`);
+});
+
+async function shutdown() {
+  server.close();
+  await pool.end();
+}
+process.on("SIGTERM", shutdown);
+process.on("SIGINT", shutdown);
