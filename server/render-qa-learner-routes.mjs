@@ -19,6 +19,53 @@ export function createRenderQaLearnerRouter(pool) {
     } catch { return res.status(503).json({ error: "learners_unavailable" }); }
   });
 
+  // Enroll an already verified Render-QA account by email. This is a safe
+  // "add student" path; email invitations are kept disabled until delivery,
+  // token acceptance, and expiry can be implemented end-to-end.
+  router.post("/:schoolId/learners", requireSchoolRole(pool, ["owner", "admin", "instructor"]), async (req, res) => {
+    const email = typeof req.body?.email === "string" ? req.body.email.trim().toLowerCase() : "";
+    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/i.test(email)) return res.status(400).json({ error: "invalid_learner_email" });
+    let client;
+    try {
+      client = await pool.connect();
+      await client.query("begin");
+      const verified = await client.query(
+        `select u.id, u.email_normalized, u.display_name
+           from k53_app.users u
+           join k53_app.auth_identities i on i.user_id = u.id
+          where u.email_normalized = $1 and u.account_status = 'active'
+            and i.email_verified = true
+          order by i.created_at limit 1
+          for share of u`,
+        [email]);
+      if (!verified.rowCount) {
+        await client.query("rollback");
+        return res.status(404).json({ error: "verified_account_not_found", message: "The student must sign in with a verified account before the school can add them." });
+      }
+      const inserted = await client.query(
+        `insert into k53_app.school_memberships (school_id, user_id, role, status, invited_by, joined_at)
+         values ($1, $2, 'learner', 'active', $3, now())
+         on conflict (school_id, user_id) do update
+           set role = 'learner', status = 'active', updated_at = now(), joined_at = coalesce(school_memberships.joined_at, now())
+         where school_memberships.status in ('invited','removed')
+         returning school_id, user_id, role, status`,
+        [req.params.schoolId, verified.rows[0].id, req.k53Actor.userId]);
+      if (!inserted.rowCount) {
+        await client.query("rollback");
+        return res.status(409).json({ error: "school_membership_already_active_or_incompatible" });
+      }
+      await client.query(
+        `insert into k53_app.audit_events (actor_user_id, school_id, event_type, target_type, target_id, metadata)
+         values ($1, $2, 'school.learner.added', 'user', $3, $4::jsonb)`,
+        [req.k53Actor.userId, req.params.schoolId, verified.rows[0].id, JSON.stringify({ email })]);
+      await client.query("commit");
+      return res.status(201).json({ learner: { ...verified.rows[0], ...inserted.rows[0] } });
+    } catch {
+      if (client) await client.query("rollback").catch(() => {});
+      return res.status(503).json({ error: "learner_add_unavailable" });
+    } finally { client?.release(); }
+  });
+
   router.post("/:schoolId/learners/:learnerId/assignments", requireSchoolRole(pool, ["owner", "admin", "instructor"]), async (req, res) => {
     const testId = req.body?.testId;
     if (typeof testId !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(testId)) return res.status(400).json({ error: "invalid_test_id" });
