@@ -58,6 +58,23 @@ before update on k53_app.learner_test_assignments
 for each row execute function k53_app.prevent_assignment_reset_after_attempt();
 
 
+-- Serialize assignment upserts against attempts/history. The assignment route
+-- takes a SHARE lock on this row before checking learner/test and inserting.
+-- Any assignment state change must wait for active attempt transactions and then
+-- re-check history after the lock is held.
+create or replace function k53_app.prevent_assignment_reset_after_attempt()
+returns trigger language plpgsql set search_path = pg_catalog, k53_app
+as $
+begin
+  if exists (select 1 from k53_app.learner_test_attempts a where a.assignment_id = old.id)
+     and (new.status <> old.status or new.learner_user_id <> old.learner_user_id
+       or new.test_id <> old.test_id or new.school_id <> old.school_id) then
+    raise exception 'Assignment with learner history cannot be reset or reassigned' using errcode = '23514';
+  end if;
+  return new;
+end;
+$;
+
 -- Keep completed-test question membership/order immutable too; otherwise a link
 -- could be removed and its source question edited after the test was published.
 create or replace function k53_app.prevent_completed_test_link_mutation()
