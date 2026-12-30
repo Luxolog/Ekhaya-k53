@@ -1,3 +1,5 @@
+begin;
+
 -- Render QA migration 002: identity, sessions, schools and memberships.
 -- No passwords or Supabase Auth hashes are imported by this DDL.
 -- App requests must be mediated by the Render API; client DB access is prohibited.
@@ -119,5 +121,7 @@ comment on table k53_app.invitations is
   'Store only hashed one-time invitation tokens; API must enforce expiry, role limits and single acceptance.';
 comment on table k53_app.audit_events is
   'Server-authored audit trail. Never accept actor_user_id as trusted client input.';
+
+commit;
 
 commit;
