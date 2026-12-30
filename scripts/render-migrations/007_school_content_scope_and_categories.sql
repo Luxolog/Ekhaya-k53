@@ -81,12 +81,15 @@ declare
 begin
   select content_scope, school_id into v_test_scope, v_test_school
     from k53_app.builder_tests where id = new.test_id;
+  if not found then
+    raise exception 'Test does not exist' using errcode = '23503';
+  end if;
+
   select content_scope, school_id, moderation_status
     into v_question_scope, v_question_school, v_question_status
     from k53_app.builder_questions where id = new.question_id;
-
   if not found then
-    raise exception 'Test or question does not exist' using errcode = '23503';
+    raise exception 'Question does not exist' using errcode = '23503';
   end if;
 
   if v_question_status <> 'approved' then
@@ -122,7 +125,7 @@ begin
   if new.category_id is null then return new; end if;
   select content_scope, school_id into v_cat_scope, v_cat_school
     from k53_app.question_categories where id = new.category_id;
-  if not found or v_cat_scope <> new.content_scope
+  if not found or v_cat_scope is null or v_cat_scope <> new.content_scope
      or v_cat_school is distinct from new.school_id then
     raise exception 'Question category must match question content scope' using errcode = '23514';
   end if;
