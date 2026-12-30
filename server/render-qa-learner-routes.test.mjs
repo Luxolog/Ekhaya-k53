@@ -18,4 +18,7 @@ test("assignment endpoint is transaction-oriented and validates completed test /
   assert.match(source, /role = 'learner' and status = 'active'/);
   assert.match(source, /status = 'completed'/);
   assert.match(source, /learner\.test\.assigned/);
+  const assignmentRoute = source.slice(source.indexOf('router.post("/:schoolId/learners/:learnerId/assignments"'), source.indexOf('router.get("/me/assignments"'));
+  assert.match(assignmentRoute, /s\.status = 'active'/);
+  assert.match(assignmentRoute, /u\.account_status = 'active'/);
 });
