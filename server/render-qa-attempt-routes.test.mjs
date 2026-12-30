@@ -80,3 +80,19 @@ test("database submission integrity failures return conflict while unexpected er
  assert.match(route,/status\(503\)\.json\(\{ error: "attempt_submit_unavailable" \}\)/);
  assert.match(route,/await client\.query\("rollback"\)\.catch\(\(\) => \{\}\)/);
 });
+
+test("attempt transaction routes catch connection failures and safely release optional clients", async () => {
+ const source=(await import("node:fs")).readFileSync(new URL("./render-qa-attempt-routes.mjs",import.meta.url),"utf8");
+ for (const routeStart of [
+   'router.post("/:assignmentId/start"',
+   'router.put("/:attemptId/answers"',
+   'router.post("/:attemptId/submit"',
+ ]) {
+   const start=source.indexOf(routeStart);
+   assert.notEqual(start,-1);
+   const route=source.slice(start,source.indexOf("\n  router.",start+10));
+   assert.match(route,/let client;/);
+   assert.ok(route.indexOf("try {") < route.indexOf("client = await pool.connect()"));
+   assert.match(route,/client\?\.release\(\)/);
+ }
+});
