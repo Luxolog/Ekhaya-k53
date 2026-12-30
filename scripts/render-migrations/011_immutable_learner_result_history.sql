@@ -49,8 +49,22 @@ begin
     raise exception 'Submitted attempt release is missing' using errcode = '23514';
   end if;
   if new.total_count <> v_release.question_count
-     or new.score_percent <> round((new.correct_count::numeric / new.total_count::numeric) * 100, 2) then
-    raise exception 'Submitted attempt score does not match its pinned release' using errcode = '23514';
+     or new.score_percent <> round((new.correct_count::numeric / new.total_count::numeric) * 100, 2)
+     or new.correct_count > new.total_count
+     or new.correct_count <> (
+       select count(*)
+         from k53_app.learner_test_answers a
+         join k53_app.builder_test_release_questions q
+           on q.id = a.release_question_id and q.release_id = new.release_id
+         join k53_app.builder_test_release_options o
+           on o.id = a.release_option_id and o.release_question_id = q.id and o.is_correct
+        where a.attempt_id = new.id
+     )
+     or (select count(*) from k53_app.learner_test_answers a
+          join k53_app.builder_test_release_questions q
+            on q.id = a.release_question_id and q.release_id = new.release_id
+         where a.attempt_id = new.id) <> new.total_count then
+    raise exception 'Submitted attempt score or answer completeness does not match its pinned release' using errcode = '23514';
   end if;
   insert into k53_app.learner_test_attempt_results (
     attempt_id, assignment_id, school_id, learner_user_id, test_id, release_id,
