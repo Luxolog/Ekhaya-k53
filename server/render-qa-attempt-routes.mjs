@@ -22,7 +22,7 @@ export function createRenderQaAttemptRouter(pool) {
            from k53_app.learner_test_assignments a
            join k53_app.builder_tests t on t.id = a.test_id
           where a.id = $1 and a.learner_user_id = $2
-            and a.status in ('assigned','started') and t.status = 'published'
+            and a.status in ('assigned','started') and t.status = 'completed'
           for update of a`,
         [req.params.assignmentId, req.k53Actor.userId]);
       if (!assignment.rowCount) { await client.query("rollback"); return res.status(404).json({ error: "assignment_not_found" }); }
@@ -57,15 +57,15 @@ export function createRenderQaAttemptRouter(pool) {
         [req.params.attemptId, req.k53Actor.userId]);
       if (!attempt.rowCount) return res.status(404).json({ error: "attempt_not_found" });
       const questions = await pool.query(
-        `select q.id, q.prompt, q.image_storage_path, tq.position,
+        `select q.id, q.prompt, q.image_path, tq.display_order,
                 coalesce(json_agg(json_build_object('id', o.id, 'text', o.option_text)
-                  order by o.position) filter (where o.id is not null), '[]'::json) as options
+                  order by o.display_order) filter (where o.id is not null), '[]'::json) as options
            from k53_app.builder_test_questions tq
            join k53_app.builder_questions q on q.id = tq.question_id
            left join k53_app.builder_question_options o on o.question_id = q.id
           where tq.test_id = $1
-          group by q.id, q.prompt, q.image_storage_path, tq.position
-          order by tq.position`,
+          group by q.id, q.prompt, q.image_path, tq.display_order
+          order by tq.display_order`,
         [attempt.rows[0].test_id]);
       return res.json({ status: attempt.rows[0].status, questions: questions.rows });
     } catch { return res.status(503).json({ error: "attempt_questions_unavailable" }); }
