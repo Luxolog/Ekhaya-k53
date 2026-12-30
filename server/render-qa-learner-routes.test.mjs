@@ -33,3 +33,10 @@ test("learner assignment feed is pinned to the assignment's immutable release sn
  assert.match(source,/r.release_status in ('published','retired')/);
  assert.match(source,/r.test_id = a.test_id/);
 });
+
+
+test("assignment conflict cannot reset started status or switch release after a learner begins", async () => {
+ const source=(await import("node:fs")).readFileSync(new URL("./render-qa-learner-routes.mjs",import.meta.url),"utf8");
+ assert.match(source,/where learner_test_assignments\.status = 'assigned'/);
+ assert.match(source,/not exists \(\s+select 1 from k53_app\.learner_test_attempts a\s+where a\.assignment_id = learner_test_assignments\.id/);
+});
