@@ -341,6 +341,16 @@ export function createRenderQaBuilderRouter(pool) {
         `select coalesce(max(release_number), 0)::int as latest
            from k53_app.builder_test_releases where test_id = $1`,
         [req.params.testId]);
+      const releaseQuestions = await client.query(
+        `select q.id, q.prompt, q.image_path, tq.display_order
+           from k53_app.builder_test_questions tq
+           join k53_app.builder_questions q on q.id = tq.question_id
+          where tq.test_id = $1 order by tq.display_order`,
+        [req.params.testId]);
+      if (releaseQuestions.rowCount !== v.question_count) {
+        await client.query("rollback");
+        return res.status(400).json({ error: "test_release_snapshot_incomplete" });
+      }
       const releaseNumber = prior.rows[0].latest + 1;
       if (prior.rows[0].latest > 0) {
         await client.query(
@@ -358,22 +368,26 @@ export function createRenderQaBuilderRouter(pool) {
          values ($1, $2, 'published', $3, $4, $5, $6)
          returning id, test_id, release_number, release_status, title_snapshot, question_count, pass_mark_percent, published_at`,
         [req.params.testId, releaseNumber, test.rows[0].title, v.question_count, passMark, req.k53Actor.userId]);
-      await client.query(
-        `insert into k53_app.builder_test_release_questions
-           (release_id, source_question_id, position, prompt_snapshot, image_object_key_snapshot)
-         select $1, q.id, tq.display_order, q.prompt, q.image_path
-           from k53_app.builder_test_questions tq
-           join k53_app.builder_questions q on q.id = tq.question_id
-          where tq.test_id = $2 order by tq.display_order`,
-        [release.rows[0].id, req.params.testId]);
-      await client.query(
-        `insert into k53_app.builder_test_release_options
-           (release_question_id, position, option_text_snapshot, is_correct)
-         select rq.id, o.display_order, o.option_text, o.is_correct
-           from k53_app.builder_test_release_questions rq
-           join k53_app.builder_question_options o on o.question_id = rq.source_question_id
-          where rq.release_id = $1 order by rq.position, o.display_order`,
-        [release.rows[0].id]);
+      const releaseQuestionIds = new Map();
+      for (const q of releaseQuestions.rows) {
+        const rq = await client.query(
+          `insert into k53_app.builder_test_release_questions
+             (release_id, source_question_id, position, prompt_snapshot, image_object_key_snapshot)
+           values ($1, $2, $3, $4, $5) returning id`,
+          [release.rows[0].id, q.id, q.display_order, q.prompt, q.image_path]);
+        releaseQuestionIds.set(q.id, rq.rows[0].id);
+        const options = await client.query(
+          `select option_text, display_order, is_correct
+             from k53_app.builder_question_options where question_id = $1 order by display_order`,
+          [q.id]);
+        for (const option of options.rows) {
+          await client.query(
+            `insert into k53_app.builder_test_release_options
+               (release_question_id, position, option_text_snapshot, is_correct)
+             values ($1, $2, $3, $4)`,
+            [rq.rows[0].id, option.display_order, option.option_text, option.is_correct]);
+        }
+      }
       const completed = await client.query(
         `update k53_app.builder_tests set status = 'completed', completed_at = now()
           where id = $1 returning id, title, status, completed_at`,
