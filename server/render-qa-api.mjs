@@ -13,6 +13,24 @@ const app = express();
 app.disable("x-powered-by");
 app.use(express.json({ limit: "1mb" }));
 
+// Browser QA frontend is cross-origin hosted. Allow exactly one configured HTTPS
+// origin; no wildcard, cookies, or credentialed CORS. API auth remains bearer-token.
+const qaFrontendOrigin = process.env.K53_RENDER_QA_FRONTEND_ORIGIN;
+app.use((req, res, next) => {
+  const origin = req.headers.origin;
+  if (!origin) return next(); // non-browser clients / health checks
+  if (!qaFrontendOrigin || origin !== qaFrontendOrigin || !/^https:\/\//i.test(origin)) {
+    return res.status(403).json({ error: "render_qa_origin_not_allowed" });
+  }
+  res.setHeader("Access-Control-Allow-Origin", origin);
+  res.setHeader("Vary", "Origin");
+  res.setHeader("Access-Control-Allow-Methods", "GET,POST,PATCH,OPTIONS");
+  res.setHeader("Access-Control-Allow-Headers", "Authorization,Content-Type");
+  res.setHeader("Access-Control-Max-Age", "600");
+  if (req.method === "OPTIONS") return res.status(204).end();
+  return next();
+});
+
 const port = Number(process.env.PORT || 10000);
 const databaseUrl = process.env.RENDER_DATABASE_URL;
 const target = process.env.K53_DATABASE_TARGET;
