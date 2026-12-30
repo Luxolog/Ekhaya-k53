@@ -9,7 +9,7 @@ import { isSupabaseConfigured, supabase } from './supabase';
 import './styles.css';
 import LearnerPortal from './LearnerPortal';
 import PublicPractice from './PublicPractice';
-import PublicHome from './PublicHome';
+
 import ContentManager from './ContentManager';
 import QuestionBankSimple from './QuestionBankSimple';
 import TestBuilderZero from './TestBuilderZero';
@@ -361,5 +361,5 @@ function K53Homepage(){
 
 const path = window.location.pathname || '/';
 const authRequested = new URLSearchParams(window.location.search).has('auth');
-const page = path === '/practice' ? <PublicPractice/> : path === '/' && !authRequested ? <PublicHome/> : <App/>;
+const page = path === '/practice' ? <PublicPractice/> : path === '/' && !authRequested ? <K53Homepage/> : <App/>;
 createRoot(document.getElementById('root')).render(<React.StrictMode>{page}</React.StrictMode>);
