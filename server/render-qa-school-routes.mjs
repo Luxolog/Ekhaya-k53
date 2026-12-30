@@ -91,9 +91,6 @@ export function createRenderQaSchoolRouter(pool) {
                 r.total_count, r.score_percent, r.pass_mark_percent, r.passed,
                 r.submitted_at
            from k53_app.learner_test_attempt_results r
-           join k53_app.school_memberships m
-             on m.school_id = r.school_id and m.user_id = r.learner_user_id
-            and m.role = 'learner' and m.status = 'active'
            join k53_app.users u on u.id = r.learner_user_id
           where r.school_id = $1 and ($2::uuid is null or r.learner_user_id = $2)
           order by r.submitted_at desc
