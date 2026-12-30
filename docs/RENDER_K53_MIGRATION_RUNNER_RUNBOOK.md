@@ -10,6 +10,7 @@ This is a safe, server-side migration harness for the isolated Render QA databas
 - Uses a dedicated `migration_meta` ledger to track each migration file and SHA-256.
 - Takes a transaction per migration file; errors roll back that file.
 - Supports `--dry-run` (default) and explicit `--apply`.
+- Blocks `--apply` unless `K53_RENDER_QA_SCHEMA_PARITY_CONFIRMED=YES` is explicitly set after a separate full schema/API parity review. This is a safety acknowledgment, not a substitute for user approval or tests.
 - Does not read or connect to Supabase, Auth, Storage, or any production database.
 - Does not embed credentials or copy data.
 - Migration SQL must be manually reviewed and placed in `scripts/render-migrations/`; runner rejects files outside that folder and records checksums.
@@ -42,7 +43,7 @@ node scripts/render-k53-migrate.mjs --dry-run
 Apply reviewed SQL scripts to the QA database:
 
 ```sh
-node scripts/render-k53-migrate.mjs --apply
+K53_RENDER_QA_SCHEMA_PARITY_CONFIRMED=YES node scripts/render-k53-migrate.mjs --apply
 ```
 
 ## Review workflow
@@ -50,7 +51,7 @@ node scripts/render-k53-migrate.mjs --apply
 1. Add a numbered SQL file to `scripts/render-migrations/`.
 2. Have it reviewed for schema completeness, auth/tenant checks, least-privilege grants, and private media design.
 3. Run dry-run and confirm the target is the Render QA database.
-4. Apply with `--apply` only after review.
+4. Set `K53_RENDER_QA_SCHEMA_PARITY_CONFIRMED=YES` only after full schema/API parity review and explicit authorization; apply with `--apply` only after review.
 5. Verify catalog contracts and application security tests before importing data or connecting the app.
 
 This tool does not itself prove migration completeness or authorize deployment.
