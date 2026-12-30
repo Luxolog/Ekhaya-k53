@@ -4,7 +4,6 @@ begin;
 -- No passwords or Supabase Auth hashes are imported by this DDL.
 -- App requests must be mediated by the Render API; client DB access is prohibited.
 
-begin;
 
 create table if not exists k53_app.users (
   id uuid primary key default gen_random_uuid(),
@@ -124,4 +123,3 @@ comment on table k53_app.audit_events is
 
 commit;
 
-commit;
