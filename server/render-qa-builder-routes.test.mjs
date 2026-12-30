@@ -41,7 +41,7 @@ test("completion endpoint enforces draft status and 1 to 70 questions in SQL/log
 
 test("test completion uses a left join so linked questions with zero options fail validation", async () => {
   const source = (await import("node:fs")).readFileSync(new URL("./render-qa-builder-routes.mjs", import.meta.url), "utf8");
-  assert.match(source, /left join \(select question_id, count\(\)::int as option_count/);
+  assert.match(source, /left join \(select question_id, count\(\*\)::int as option_count/);
   assert.match(source, /coalesce\(option_stats\.option_count, 0\) < 2/);
   assert.match(source, /coalesce\(option_stats\.correct_count, 0\) <> 1/);
 });
