@@ -131,6 +131,15 @@ export function createRenderQaBuilderRouter(pool) {
         await client.query("rollback");
         return res.status(404).json({ error: "question_not_found" });
       }
+      const publishedUse = await client.query(
+        `select 1 from k53_app.builder_test_questions tq
+          join k53_app.builder_tests t on t.id = tq.test_id
+         where tq.question_id = $1 and t.status = 'completed' limit 1`,
+        [req.params.questionId]);
+      if (publishedUse.rowCount) {
+        await client.query("rollback");
+        return res.status(409).json({ error: "question_locked_by_completed_test" });
+      }
       await client.query(
         `update k53_app.builder_questions set prompt = $1, image_path = $2 where id = $3`,
         [prompt, imagePath || null, req.params.questionId]);
