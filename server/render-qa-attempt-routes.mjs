@@ -77,6 +77,24 @@ export function createRenderQaAttemptRouter(pool) {
     } catch { return res.status(503).json({ error: "attempt_questions_unavailable" }); }
   });
 
+  router.get("/:attemptId/answers", async (req, res) => {
+    if (!UUID.test(req.params.attemptId)) return res.status(400).json({ error: "invalid_attempt_id" });
+    try {
+      const attempt = await pool.query(
+        `select id, status from k53_app.learner_test_attempts
+          where id = $1 and learner_user_id = $2`,
+        [req.params.attemptId, req.k53Actor.userId]);
+      if (!attempt.rowCount) return res.status(404).json({ error: "attempt_not_found" });
+      const answers = await pool.query(
+        `select release_question_id as question_id, release_option_id as option_id
+           from k53_app.learner_test_answers
+          where attempt_id = $1
+          order by release_question_id`,
+        [attempt.rows[0].id]);
+      return res.json({ status: attempt.rows[0].status, answers: answers.rows });
+    } catch { return res.status(503).json({ error: "attempt_answers_unavailable" }); }
+  });
+
   router.put("/:attemptId/answers", async (req, res) => {
     if (!UUID.test(req.params.attemptId) || !Array.isArray(req.body?.answers) || req.body.answers.length > 70)
       return res.status(400).json({ error: "invalid_answers" });
