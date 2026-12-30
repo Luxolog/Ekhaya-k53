@@ -17,6 +17,8 @@ test("Render QA migration files are sequential, scoped and present", () => {
   ]);
   for (const name of migrationFiles) {
     const sql = fs.readFileSync(path.join(root, name), "utf8");
+    assert.match(sql.trimStart(), /^begin;/i, name);
+    assert.match(sql.trimEnd(), /commit;$/i, name);
     assert.match(sql, /k53_app\./, name);
     assert.doesNotMatch(sql, /drop database|truncate .* cascade/i, name);
     assert.doesNotMatch(sql, /supabase\.com|auth\.users/i, name);
