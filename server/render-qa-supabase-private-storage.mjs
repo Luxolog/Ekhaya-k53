@@ -14,7 +14,7 @@ export function createSupabasePrivateK53Storage({
       bucket !== "k53-content") {
     throw new Error("Private K53 storage requires server-only Supabase URL and service role key configuration.");
   }
-  const client = createClient(supabaseUrl, serviceRoleKey, {
+  const client = clientFactory(supabaseUrl, serviceRoleKey, {
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
   });
   return {
