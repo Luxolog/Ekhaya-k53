@@ -270,7 +270,12 @@ export function createRenderQaBuilderRouter(pool) {
            join k53_app.builder_questions q on q.id = $2
              and (q.created_by = t.created_by or q.content_scope = 'platform_shared'
                or (q.content_scope = 'school_owned' and q.school_id = t.school_id))
-          where t.id = $1 and t.created_by = $4 and t.status = 'draft'
+          where t.id = $1 and t.status = 'draft'
+            and (t.created_by = $4 or (t.school_id is not null and exists (
+              select 1 from k53_app.school_memberships staff
+               where staff.school_id = t.school_id and staff.user_id = $4
+                 and staff.status = 'active' and staff.role = any(array['owner','admin','instructor']::text[])
+            )))
             and (t.content_scope = 'platform_shared' and q.content_scope = 'platform_shared'
               or t.content_scope = 'school_owned' and
                 (q.content_scope = 'platform_shared' or q.school_id = t.school_id))
@@ -287,7 +292,12 @@ export function createRenderQaBuilderRouter(pool) {
         `delete from k53_app.builder_test_questions tq
           using k53_app.builder_tests t
           where tq.test_id = t.id and tq.test_id = $1 and tq.question_id = $2
-            and t.created_by = $3 and t.status = 'draft'
+            and t.status = 'draft'
+            and (t.created_by = $3 or (t.school_id is not null and exists (
+              select 1 from k53_app.school_memberships staff
+               where staff.school_id = t.school_id and staff.user_id = $3
+                 and staff.status = 'active' and staff.role = any(array['owner','admin','instructor']::text[])
+            )))
           returning tq.question_id`,
         [req.params.testId, req.params.questionId, req.k53Actor.userId]);
       if (!result.rowCount) return res.status(404).json({ error: "test_question_link_not_found" });
