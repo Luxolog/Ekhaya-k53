@@ -224,3 +224,38 @@ table{width:100%;border-collapse:collapse;background:#fff}thead th{text-align:le
 @media(max-width:1100px){.k53-home-header-inner{padding:12px 22px}.k53-home-header nav{gap:13px}.k53-home-header nav a{font-size:11px}.k53-home-hero-inner{padding:45px 24px;gap:22px}.k53-home-dashboard{grid-template-columns:110px 1fr}.k53-home-features-inner{padding:20px 24px}.k53-home-features article{padding:13px}.k53-home-how{padding:50px 24px;grid-template-columns:1fr}.k53-home-pricing{padding:50px 24px;grid-template-columns:1fr}.k53-home-footer{flex-wrap:wrap}}
 @media(max-width:760px){.k53-home-header-inner{flex-wrap:wrap;padding:12px 16px}.k53-home-header nav{width:100%;overflow-x:auto;justify-content:flex-start;padding-bottom:4px}.k53-home-header nav a{white-space:nowrap}.k53-home-hero-inner{grid-template-columns:1fr;padding:38px 18px 28px}.k53-home-copy h1{font-size:clamp(37px,9vw,52px)}.k53-home-copy>p{font-size:15px}.k53-home-preview{transform:none}.k53-home-dashboard{grid-template-columns:95px 1fr;min-height:260px}.k53-home-dashboard aside{padding:12px 8px;font-size:9px;gap:12px}.k53-home-dashmain{padding:14px 10px}.k53-home-dashmain h2{font-size:19px}.k53-home-stats article{padding:8px 5px}.k53-home-stats article b{font-size:13px}.k53-home-dash-lower{grid-template-columns:1fr}.k53-home-preview-foot{font-size:8px}.k53-home-features-inner{grid-template-columns:1fr 1fr;padding:18px}.k53-home-features article{gap:9px}.k53-home-features article>svg{width:25px;height:25px}.k53-home-features b{font-size:12px}.k53-home-features p{font-size:10px}.k53-home-how{padding:42px 18px;gap:24px}.k53-home-steps{grid-template-columns:1fr 1fr}.k53-home-steps article{min-height:155px;padding:15px}.k53-home-benefits{grid-template-columns:1fr;padding:42px 18px;gap:25px}.k53-home-learner-card{justify-content:flex-start}.k53-home-pricing{padding:42px 18px;gap:24px}.k53-home-plans{grid-template-columns:1fr 1fr}.k53-home-footer{padding:22px 18px;gap:15px}.k53-home-footer nav{width:100%;flex-wrap:wrap;gap:12px}.k53-home-footer>span{order:3;width:100%}}
 @media(max-width:390px){.k53-home-features-inner{grid-template-columns:1fr}.k53-home-dashboard{grid-template-columns:78px 1fr}.k53-home-stats{gap:4px}.k53-home-stats article span{font-size:7px}.k53-home-plans{grid-template-columns:1fr}.k53-home-actions>*{width:100%}.k53-home-learner-card{flex-direction:column;align-items:flex-start}}
+
+
+/* Homepage visual correction pass (scoped; dashboard/auth styles untouched). */
+.k53-home{background:#071426!important;color:#f5f7fb!important}
+.k53-home>header:first-child{margin:0!important}
+.k53-home>section:first-of-type{margin-top:0!important}
+.k53-home .k53-home-hero{padding-top:clamp(34px,4vw,58px)!important}
+.k53-home .k53-home-benefits{background:#f4f7fb!important;color:#142238!important}
+.k53-home .k53-home-benefits h2{color:#142238!important}
+.k53-home .k53-home-benefits h2 span{color:#b88700!important}
+.k53-home .k53-home-benefits .k53-home-kicker{color:#b88700!important}
+.k53-home .k53-home-benefits ul,.k53-home .k53-home-benefits li{color:#34465d!important}
+.k53-home .k53-home-benefits li svg{color:#b88700!important}
+.k53-home .k53-home-learner-card>p{color:#5d6d82!important}
+.k53-home .k53-home-phone{background:#071629!important;color:#f7f9fc!important}
+.k53-home .k53-home-phone h3{color:#f7f9fc!important}
+.k53-home .k53-home-phone>div{background:#142b47!important;color:#f5f7fb!important}
+.k53-home .k53-home-phone>div svg{color:#ffc400!important}
+.k53-home .k53-home-section-intro h2{color:#142238!important}
+.k53-home .k53-home-section-intro h2 span{color:#b88700!important}
+.k53-home .k53-home-section-intro p{color:#5d6d82!important}
+.k53-home .k53-home-steps b{color:#142238!important}
+.k53-home .k53-home-steps p{color:#5d6d82!important}
+.k53-home .k53-home-pricing-intro h2{color:#f7f9fc!important}
+.k53-home .k53-home-pricing-intro p{color:#c2cedc!important}
+.k53-home .k53-home-bottom h2{color:#071629!important}
+.k53-home .k53-home-bottom h2 span{color:#0b3154!important}
+.k53-home .k53-home-bottom p{color:#26384d!important}
+.k53-home .k53-home-header nav a{white-space:nowrap}
+.k53-home .k53-home-hero-inner,.k53-home .k53-home-features-inner{width:100%}
+@media(max-width:760px){
+ .k53-home .k53-home-header-inner{min-height:70px}
+ .k53-home .k53-home-hero{padding-top:30px!important}
+ .k53-home .k53-home-benefits{padding:38px 18px!important}
+}
