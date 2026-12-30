@@ -22,7 +22,7 @@ export function createRenderQaAttemptRouter(pool) {
            from k53_app.learner_test_assignments a
            join k53_app.builder_test_releases r on r.id = a.release_id
           where a.id = $1 and a.learner_user_id = $2
-            and a.status in ('assigned','started') and r.release_status = 'published'
+            and a.status in ('assigned','started') and r.release_status in ('published','retired')
           for update of a`,
         [req.params.assignmentId, req.k53Actor.userId]);
       if (!assignment.rowCount) { await client.query("rollback"); return res.status(404).json({ error: "assignment_not_found" }); }
