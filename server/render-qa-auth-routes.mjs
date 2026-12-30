@@ -41,9 +41,10 @@ export function createRenderQaAuthRouter(pool, {
       const email = identity.email.trim().toLowerCase();
       if (!EMAIL.test(email)) return res.status(401).json({ error: "verified_identity_required" });
 
-      const client = await pool.connect();
+      let client;
       let localUserId;
       try {
+        client = await pool.connect();
         await client.query("begin");
         const user = await client.query(
           `insert into k53_app.users (email_normalized, display_name, account_status)
@@ -75,10 +76,10 @@ export function createRenderQaAuthRouter(pool, {
         }
         await client.query("commit");
       } catch (error) {
-        await client.query("rollback").catch(() => {});
+        if (client) await client.query("rollback").catch(() => {});
         throw error;
       } finally {
-        client.release();
+        client?.release();
       }
 
       const session = await createSession(pool, localUserId, { userAgent: req.headers["user-agent"] || "" });
