@@ -178,3 +178,39 @@
  .k53-home-dashboard aside{gap:6px;padding:9px 7px}
  .k53-home-features{padding:10px 0}
 }
+
+/* Final above-the-fold tuning based on staging screenshot: remove oversized hero top void and shrink dashboard mockup. */
+@media (min-width:1001px) {
+ .k53-home-hero{padding-top:0!important;padding-bottom:12px!important}
+ .k53-home-hero-inner{margin-top:0!important;padding-top:0!important;align-items:start!important}
+ .k53-home-copy{padding-top:18px!important}
+ .k53-home-preview{padding:8px!important;border-radius:12px!important}
+ .k53-home-preview-head{padding:3px 5px 7px!important}
+ .k53-home-dashboard{min-height:0!important;grid-template-columns:105px minmax(0,1fr)!important}
+ .k53-home-dashboard aside{gap:5px!important;padding:8px 6px!important;font-size:9px!important}
+ .k53-home-dashboard aside b{font-size:10px!important;margin-bottom:3px!important}
+ .k53-home-dashboard aside div{padding:5px 4px!important}
+ .k53-home-dashmain{padding:10px 9px!important}
+ .k53-home-dashmain>small{font-size:8px!important}
+ .k53-home-dashmain h2{font-size:17px!important;margin:6px 0 9px!important}
+ .k53-home-stats{gap:5px!important}
+ .k53-home-stats article{padding:7px 6px!important}
+ .k53-home-stats article span{font-size:7px!important}
+ .k53-home-stats article b{font-size:12px!important;margin:5px 0 3px!important}
+ .k53-home-stats article small{font-size:8px!important}
+ .k53-home-dash-lower{gap:6px!important;margin-top:7px!important}
+ .k53-home-dash-lower section{padding:7px!important;font-size:9px!important}
+ .k53-home-dash-lower section>small{font-size:8px!important}
+ .k53-home-dash-lower p{font-size:8px!important;margin:5px 0!important}
+ .k53-home-bars{height:32px!important;padding:4px 0!important}
+ .k53-home-preview-foot{padding:6px 2px 0!important;font-size:8px!important;gap:7px!important}
+ .k53-home-copy h1{font-size:clamp(38px,3.4vw,52px)!important;line-height:1.02!important;margin:10px 0!important}
+ .k53-home-copy>p{font-size:13px!important;line-height:1.45!important}
+ .k53-home-actions{margin:12px 0 9px!important;gap:8px!important}
+ .k53-home-actions .large,.k53-home-outline{padding:10px 12px!important;font-size:11px!important}
+ .k53-home-proof{font-size:9px!important}
+ .k53-home-features{padding:9px 0!important}
+ .k53-home-features article{padding:8px 11px!important}
+ .k53-home-features b{font-size:11px!important}
+ .k53-home-features p{font-size:9px!important;margin-top:3px!important}
+}
