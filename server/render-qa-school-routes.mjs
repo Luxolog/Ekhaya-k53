@@ -38,39 +38,11 @@ export function createRenderQaSchoolRouter(pool) {
     } catch { return res.status(503).json({ error: "school_members_unavailable" }); }
   });
 
-  router.post("/:schoolId/invitations", requireSchoolRole(pool, ["owner", "admin"]), async (req, res) => {
-    const email = typeof req.body?.email === "string" ? req.body.email.trim().toLowerCase() : "";
-    const role = req.body?.role;
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254 ||
-        !["admin", "instructor", "learner"].includes(role)) {
-      return res.status(400).json({ error: "invalid_invitation" });
-    }
-    // Token generation/delivery and acceptance must be implemented with the verified identity provider.
-    try {
-      const existing = await pool.query(
-        `select id from k53_app.users where email_normalized = $1 limit 1`, [email]);
-      if (!existing.rowCount) return res.status(409).json({ error: "identity_not_onboarded", message: "Invitee must complete verified account onboarding first." });
-      const userId = existing.rows[0].id;
-      const client = await pool.connect();
-      try {
-        await client.query("begin");
-        await client.query(
-          `insert into k53_app.school_memberships (school_id, user_id, role, status, invited_by)
-           values ($1, $2, $3, 'active', $4)
-           on conflict (school_id, user_id) do update
-             set role = excluded.role, status = 'active', updated_at = now()`,
-          [req.params.schoolId, userId, role, req.k53Actor.userId]);
-        await client.query(
-          `insert into k53_app.audit_events (actor_user_id, school_id, event_type, target_type, target_id, metadata)
-           values ($1, $2, 'school.membership.granted', 'user', $3, $4::jsonb)`,
-          [req.k53Actor.userId, req.params.schoolId, userId, JSON.stringify({ role, email })]);
-        await client.query("commit");
-        return res.status(201).json({ membership: { schoolId: req.params.schoolId, userId, email, role, status: "active" } });
-      } catch {
-        await client.query("rollback").catch(() => {});
-        return res.status(503).json({ error: "membership_grant_unavailable" });
-      } finally { client.release(); }
-    } catch { return res.status(503).json({ error: "identity_lookup_unavailable" }); }
+  router.post("/:schoolId/invitations", requireSchoolRole(pool, ["owner", "admin"]), async (_req, res) => {
+    // Do not activate a membership from an unauthenticated email-only invite.
+    // One-time token creation, delivery, verified acceptance and expiry handling
+    // must be implemented before this endpoint can safely create invitations.
+    return res.status(501).json({ error: "verified_invitation_flow_not_implemented" });
   });
 
   router.patch("/:schoolId/members/:userId", requireSchoolRole(pool, ["owner", "admin"]), async (req, res) => {
