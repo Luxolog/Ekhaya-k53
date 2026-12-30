@@ -15,6 +15,7 @@ export function createRenderQaBuilderRouter(pool) {
           where (t.created_by = $1 or (t.school_id = $2 and exists (
                   select 1 from k53_app.school_memberships m
                    where m.school_id = t.school_id and m.user_id = $1 and m.status = 'active'
+                    and m.role = any(array['owner','admin','instructor']::text[])
                 ))) group by t.id
           order by t.created_at desc, t.id`,
         [req.k53Actor.userId, typeof req.query.schoolId === "string" ? req.query.schoolId : null]);
@@ -95,6 +96,7 @@ export function createRenderQaBuilderRouter(pool) {
              or (q.school_id = $2 and q.content_scope = 'school_owned' and exists (
                select 1 from k53_app.school_memberships m
                 where m.school_id = q.school_id and m.user_id = $1 and m.status = 'active'
+                  and m.role = any(array['owner','admin','instructor']::text[])
              ))) group by q.id
           order by q.created_at desc, q.id`,
         [req.k53Actor.userId, typeof req.query.schoolId === "string" ? req.query.schoolId : null]);
