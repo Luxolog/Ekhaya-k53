@@ -232,3 +232,9 @@
 .k53-home-cta,.k53-home-dashboard aside div.active,.k53-home-steps article>span{background:#e8c56d;border-color:#e8c56d}
 .k53-home-cta:hover{background:#f0d58d}
 .k53-home-preview-foot span svg{color:#b18b39}
+
+/* Back link to the Ekhaya Technologies parent homepage */
+.k53-home-back{display:inline-flex;align-items:center;gap:9px;color:#d4deea;text-decoration:none;font-size:13px;font-weight:650;white-space:nowrap;margin-right:auto;padding:10px 14px;border:1px solid #3d536e;border-radius:9px;transition:background .2s,color .2s,border-color .2s}
+.k53-home-back:hover{color:#e8c56d;background:#10243c;border-color:#e8c56d}
+.k53-home-header-inner{display:flex;align-items:center;gap:22px}
+@media(max-width:900px){.k53-home-back{font-size:11px;padding:8px 10px}.k53-home-header-inner{gap:12px}}
