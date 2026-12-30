@@ -12,7 +12,7 @@ export function createRenderQaBuilderRouter(pool) {
                 count(tq.question_id)::int as question_count
            from k53_app.builder_tests t
            left join k53_app.builder_test_questions tq on tq.test_id = t.id
-          where (t.created_by = $1 or (t.school_id = $2 and exists (
+          where ((t.created_by = $1 and t.school_id is null) or (t.school_id = $2 and exists (
                   select 1 from k53_app.school_memberships m
                    where m.school_id = t.school_id and m.user_id = $1 and m.status = 'active'
                     and m.role = any(array['owner','admin','instructor']::text[])
@@ -327,7 +327,7 @@ export function createRenderQaBuilderRouter(pool) {
           order by tq.display_order`,
         [req.params.testId, req.k53Actor.userId]);
       if (!result.rowCount) {
-        const owned = await pool.query(`select id, title, status from k53_app.builder_tests where id = $1 and created_by = $2`, [req.params.testId, req.k53Actor.userId]);
+        const owned = await pool.query(`select id, title, status from k53_app.builder_tests where id = $1 and created_by = $2 and school_id is null`, [req.params.testId, req.k53Actor.userId]);
         if (!owned.rowCount) return res.status(404).json({ error: "test_not_found" });
         return res.json({ test: owned.rows[0], questions: [] });
       }
