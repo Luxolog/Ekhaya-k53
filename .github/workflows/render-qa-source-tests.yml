@@ -3,10 +3,10 @@ name: K53 Render QA source checks
 on:
   push:
     branches:
-      - migration/render-postgres-k53-only-20261230
+      - migration/render-postgres-k53-only
   pull_request:
     branches:
-      - migration/render-postgres-k53-only-20261230
+      - migration/render-postgres-k53-only
 
 jobs:
   source-tests:
