@@ -247,6 +247,19 @@ export function createRenderQaBuilderRouter(pool) {
         await client.query("rollback");
         return res.status(409).json({ error: "test_not_draft" });
       }
+      // Serialize publication against concurrent edits to the question bank.
+      // Editors lock the question row before replacing its options; publication
+      // takes the same locks before validating and freezing the test.
+      await client.query(
+        `select q.id from k53_app.builder_test_questions tq
+          join k53_app.builder_questions q on q.id = tq.question_id
+         where tq.test_id = $1 order by q.id for update of q`,
+        [req.params.testId]);
+      await client.query(
+        `select o.id from k53_app.builder_test_questions tq
+          join k53_app.builder_question_options o on o.question_id = tq.question_id
+         where tq.test_id = $1 order by o.id for update of o`,
+        [req.params.testId]);
       const validation = await client.query(
         `select count(*)::int as question_count,
                 count(distinct tq.display_order)::int as distinct_order,
