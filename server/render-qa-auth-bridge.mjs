@@ -99,11 +99,7 @@ export async function upsertVerifiedSupabaseIdentity(pool, identity) {
 }
 
 export function createRenderQaAuthBridgeRouter(pool, {
-  verifyToken = createSupabaseTokenVerifier({
-    issuer: process.env.SUPABASE_AUTH_ISSUER,
-    audience: process.env.SUPABASE_AUTH_AUDIENCE || "authenticated",
-    jwksUrl: process.env.SUPABASE_AUTH_JWKS_URL,
-  }),
+  verifyToken = createSupabaseUserVerifier(),
   createRenderSession = createSession,
 } = {}) {
   const router = express.Router();
