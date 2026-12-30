@@ -10,6 +10,7 @@ import './styles.css';
 import LearnerPortal from './LearnerPortal';
 import PublicPractice from './PublicPractice';
 import ContentManager from './ContentManager';
+import QuestionBankSimple from './QuestionBankSimple';
 import TestBuilderZero from './TestBuilderZero';
 import SchoolBranding from './SchoolBranding';
 import SchoolDashboard from './SchoolDashboard';
@@ -314,7 +315,7 @@ function App() {
     {inviteNotice&&<div className="notice success">{inviteNotice}</div>}{error&&<div className="notice error global-error">{error}</div>}
     {section==='overview'&&<Overview stats={stats} email={session.user.email}/>}
     {section==='schools'&&<Schools client={supabase}/>}
-    {section==='content'&&<ContentManager client={supabase}/>}
+    {section==='content'&&<QuestionBankSimple client={supabase}/>}
     {section==='tests'&&<TestBuilderZero client={supabase} user={session.user}/>}
     {section==='versions'&&<Versions client={supabase}/>}
     {section==='learners'&&<Learners client={supabase}/>}
