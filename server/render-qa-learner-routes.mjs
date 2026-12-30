@@ -69,10 +69,14 @@ export function createRenderQaLearnerRouter(pool) {
   router.get("/me/assignments", async (req, res) => {
     try {
       const result = await pool.query(
-        `select a.id, a.school_id, a.test_id, t.title, a.status, a.assigned_at
+        `select a.id, a.school_id, a.test_id, r.title_snapshot as title,
+                a.status, a.assigned_at, a.release_id, r.release_number,
+                r.question_count, r.pass_mark_percent
            from k53_app.learner_test_assignments a
-           join k53_app.builder_tests t on t.id = a.test_id
-          where a.learner_user_id = $1 and a.status in ('assigned','started') and t.status = 'completed'
+           join k53_app.builder_test_releases r on r.id = a.release_id
+          where a.learner_user_id = $1 and a.status in ('assigned','started')
+            and r.release_status in ('published','retired')
+            and r.test_id = a.test_id
           order by a.assigned_at desc`,
         [req.k53Actor.userId]);
       return res.json({ assignments: result.rows });
