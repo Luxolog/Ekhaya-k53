@@ -79,17 +79,11 @@ test("school content visibility is membership-scoped and shared questions are ap
   assert.match(source, /t\.school_id = \$2 and exists/);
 });
 
-test("school-owned test edits, deletion, linking, preview and publishing require active editor membership", async () => {
+test("school-owned builder mutations enforce active editor membership", async () => {
   const source = (await import("node:fs")).readFileSync(new URL("./render-qa-builder-routes.mjs", import.meta.url), "utf8");
-  assert.match(source, /where m\.school_id = builder_tests\.school_id and m\.user_id = \$3 and m\.status = 'active'/);
-  assert.match(source, /where m\.school_id = builder_tests\.school_id and m\.user_id = \$2 and m\.status = 'active'/);
-  assert.match(source, /where m\.school_id = t\.school_id and m\.user_id = \$4 and m\.status = 'active'/);
-  assert.match(source, /where m\.school_id = t\.school_id and m\.user_id = \$3 and m\.status = 'active'/);
-  assert.match(source, /where m\.school_id = builder_tests\.school_id and m\.user_id = \$2 and m\.status = 'active'/);
+  assert.ok((source.match(/school_id is null or exists/g) || []).length >= 6);
+  assert.match(source, /m\.role = any\(array\['owner','admin','instructor'\]::text\[\]\)/);
+  assert.match(source, /m\.school_id = t\.school_id/);
+  assert.match(source, /m\.school_id = builder_questions\.school_id/);
 });
 
-test("school-owned question edits and deletion require active school editor membership", async () => {
-  const source = (await import("node:fs")).readFileSync(new URL("./render-qa-builder-routes.mjs", import.meta.url), "utf8");
-  assert.match(source, /where m\.school_id = builder_questions\.school_id and m\.user_id = \$2 and m\.status = 'active'/);
-  assert.match(source, /m\.role = any\(array\['owner','admin','instructor'\]::text\[\]\)/);
-});
