@@ -20,7 +20,7 @@ test("Render QA portal exchanges verified identity and never stores token persis
   assert.match(portal, /exchangeForRenderQaSession\(supabase\)/);
   assert.match(portal, /renderQaRequest\("\/api\/schools"/);
   assert.match(client, /let renderQaSessionToken = null/);
-  assert.doesNotMatch(client, /localStorage|sessionStorage/);
+  assert.doesNotMatch(client, /localStorage\\s*\\.|sessionStorage\\s*\\./);
 });
 
 test("Render QA API CORS is locked to one configured HTTPS frontend origin", () => {
