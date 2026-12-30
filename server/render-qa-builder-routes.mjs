@@ -12,21 +12,36 @@ export function createRenderQaBuilderRouter(pool) {
                 count(tq.question_id)::int as question_count
            from k53_app.builder_tests t
            left join k53_app.builder_test_questions tq on tq.test_id = t.id
-          where t.created_by = $1 group by t.id
+          where (t.created_by = $1 or (t.school_id = $2 and exists (
+                  select 1 from k53_app.school_memberships m
+                   where m.school_id = t.school_id and m.user_id = $1 and m.status = 'active'
+                ))) group by t.id
           order by t.created_at desc, t.id`,
-        [req.k53Actor.userId]);
+        [req.k53Actor.userId, typeof req.query.schoolId === "string" ? req.query.schoolId : null]);
       return res.json({ tests: result.rows });
     } catch { return res.status(503).json({ error: "builder_tests_unavailable" }); }
   });
 
   router.post("/tests", async (req, res) => {
     const title = typeof req.body?.title === "string" ? req.body.title.trim() : "";
+    const schoolId = typeof req.body?.schoolId === "string" ? req.body.schoolId : null;
     if (!title || title.length > 160) return res.status(400).json({ error: "invalid_test_title" });
     try {
-      const result = await pool.query(
-        `insert into k53_app.builder_tests (title, created_by)
-         values ($1, $2) returning id, title, status, created_at`,
-        [title, req.k53Actor.userId]);
+      const result = schoolId
+        ? await pool.query(
+          `insert into k53_app.builder_tests (title, created_by, school_id, content_scope)
+           select $1, $2, s.id, 'school_owned' from k53_app.schools s
+            where s.id = $3 and s.status = 'active' and exists (
+              select 1 from k53_app.school_memberships m
+               where m.school_id = s.id and m.user_id = $2 and m.status = 'active'
+                 and m.role = any(array['owner','admin','instructor']::text[])
+            ) returning id, title, status, created_at, school_id, content_scope`,
+          [title, req.k53Actor.userId, schoolId])
+        : await pool.query(
+          `insert into k53_app.builder_tests (title, created_by)
+           values ($1, $2) returning id, title, status, created_at`,
+          [title, req.k53Actor.userId]);
+      if (!result.rowCount) return res.status(403).json({ error: "school_content_edit_denied" });
       return res.status(201).json({ test: result.rows[0] });
     } catch { return res.status(503).json({ error: "builder_test_create_unavailable" }); }
   });
@@ -66,9 +81,13 @@ export function createRenderQaBuilderRouter(pool) {
                 ) order by o.display_order) filter (where o.id is not null), '[]'::json) as options
            from k53_app.builder_questions q
            left join k53_app.builder_question_options o on o.question_id = q.id
-          where q.created_by = $1 group by q.id
+          where (q.created_by = $1 or (q.content_scope = 'platform_shared' and q.moderation_status = 'approved')
+             or (q.school_id = $2 and q.content_scope = 'school_owned' and exists (
+               select 1 from k53_app.school_memberships m
+                where m.school_id = q.school_id and m.user_id = $1 and m.status = 'active'
+             ))) group by q.id
           order by q.created_at desc, q.id`,
-        [req.k53Actor.userId]);
+        [req.k53Actor.userId, typeof req.query.schoolId === "string" ? req.query.schoolId : null]);
       return res.json({ questions: result.rows });
     } catch { return res.status(503).json({ error: "builder_questions_unavailable" }); }
   });
@@ -76,6 +95,8 @@ export function createRenderQaBuilderRouter(pool) {
   router.post("/questions", async (req, res) => {
     const prompt = typeof req.body?.prompt === "string" ? req.body.prompt.trim() : "";
     const options = req.body?.options;
+    const schoolId = typeof req.body?.schoolId === "string" ? req.body.schoolId : null;
+    const categoryId = typeof req.body?.categoryId === "string" ? req.body.categoryId : null;
     const imagePath = typeof req.body?.imagePath === "string" ? req.body.imagePath.trim() : null;
     if (!prompt || prompt.length > 8000 || !Array.isArray(options) ||
         options.length < 2 || options.length > 6 ||
@@ -87,10 +108,36 @@ export function createRenderQaBuilderRouter(pool) {
     const client = await pool.connect();
     try {
       await client.query("begin");
-      const question = await client.query(
-        `insert into k53_app.builder_questions (prompt, image_path, created_by)
-         values ($1, $2, $3) returning id, prompt, image_path, created_at`,
-        [prompt, imagePath || null, req.k53Actor.userId]);
+      const question = schoolId
+        ? await client.query(
+          `insert into k53_app.builder_questions
+             (prompt, image_path, created_by, school_id, content_scope, category_id)
+           select $1, $2, $3, s.id, 'school_owned', c.id
+             from k53_app.schools s
+             left join k53_app.question_categories c on c.id = $5
+               and c.school_id = s.id and c.content_scope = 'school_owned' and c.status = 'active'
+           where s.id = $4 and s.status = 'active'
+             and ($5::uuid is null or c.id is not null)
+             and exists (select 1 from k53_app.school_memberships m
+               where m.school_id = s.id and m.user_id = $3 and m.status = 'active'
+                 and m.role = any(array['owner','admin','instructor']::text[]))
+           returning id, prompt, image_path, created_at, school_id, content_scope, category_id`,
+          [prompt, imagePath || null, req.k53Actor.userId, schoolId, categoryId])
+        : categoryId
+          ? await client.query(
+            `insert into k53_app.builder_questions (prompt, image_path, created_by, category_id)
+             select $1, $2, $3, c.id from k53_app.question_categories c
+              where c.id = $4 and c.content_scope = 'platform_shared' and c.school_id is null and c.status = 'active'
+             returning id, prompt, image_path, created_at, category_id`,
+            [prompt, imagePath || null, req.k53Actor.userId, categoryId])
+          : await client.query(
+            `insert into k53_app.builder_questions (prompt, image_path, created_by)
+             values ($1, $2, $3) returning id, prompt, image_path, created_at`,
+            [prompt, imagePath || null, req.k53Actor.userId]);
+      if (!question.rowCount) {
+        await client.query("rollback");
+        return res.status(403).json({ error: "school_or_category_access_denied" });
+      }
       const savedOptions = [];
       for (let i = 0; i < options.length; i++) {
         const option = options[i];
@@ -185,8 +232,13 @@ export function createRenderQaBuilderRouter(pool) {
         `insert into k53_app.builder_test_questions (test_id, question_id, display_order)
          select t.id, q.id, $3
            from k53_app.builder_tests t
-           join k53_app.builder_questions q on q.id = $2 and q.created_by = t.created_by
+           join k53_app.builder_questions q on q.id = $2
+             and (q.created_by = t.created_by or q.content_scope = 'platform_shared'
+               or (q.content_scope = 'school_owned' and q.school_id = t.school_id))
           where t.id = $1 and t.created_by = $4 and t.status = 'draft'
+            and (t.content_scope = 'platform_shared' and q.content_scope = 'platform_shared'
+              or t.content_scope = 'school_owned' and
+                (q.content_scope = 'platform_shared' or q.school_id = t.school_id))
          returning test_id, question_id, display_order`,
         [req.params.testId, questionId, displayOrder, req.k53Actor.userId]);
       if (!result.rowCount) return res.status(404).json({ error: "draft_test_or_owned_question_not_found" });
