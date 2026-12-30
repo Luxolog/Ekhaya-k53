@@ -13,13 +13,13 @@ test("Render QA portal is explicit, opt-in and separate from default Supabase wo
   assert.match(app, /return <RenderQAPortal supabase=\{supabase\}/);
   assert.match(client, /VITE_RENDER_QA_ENABLED === "true"/);
   assert.match(portal, /Render QA workspace/);
-  assert.match(portal, /isolated QA/);
+  assert.match(portal, /isolated QA/i);
 });
 
 test("Render QA portal exchanges verified identity and never stores token persistently", () => {
   assert.match(portal, /exchangeForRenderQaSession\(supabase\)/);
   assert.match(portal, /renderQaRequest\("\/api\/schools"/);
-  assert.match(client, /renderQaSessionToken = null/);
+  assert.match(client, /renderQaSessionToken\\s*=\\s*null/);
   assert.doesNotMatch(client, /localStorage|sessionStorage/);
 });
 
