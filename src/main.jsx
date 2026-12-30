@@ -357,5 +357,6 @@ function K53Homepage(){
   </div>;
 }
 
-\nconst page = window.location.pathname === '/practice' ? <PublicPractice/> : <App/>;
+
+const page = window.location.pathname === '/practice' ? <PublicPractice/> : <App/>;
 createRoot(document.getElementById('root')).render(<React.StrictMode>{page}</React.StrictMode>);
