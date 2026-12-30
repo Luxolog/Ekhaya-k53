@@ -374,7 +374,16 @@ function PublicK53Home(){
    @media(max-width:900px){.k53-wrap{width:calc(100% - 40px)}.k53-hero-grid{grid-template-columns:1fr;gap:32px}.k53-hero-grid>.k53-preview{justify-self:stretch;max-width:100%}.k53-features{grid-template-columns:repeat(2,1fr)}.k53-nav{gap:15px}.k53-hero{padding:45px 0}.k53-preview{transform:none}}
    @media(max-width:600px){.k53-header{height:auto;padding:18px 0;align-items:flex-start}.k53-nav a:not(.k53-btn){display:none}.k53-nav{gap:8px}.k53-nav .k53-btn{padding:11px 13px}.k53-hero h1{letter-spacing:-1.8px}.k53-features{grid-template-columns:1fr}.k53-band{padding:28px;display:block}.k53-band .k53-btn{margin-top:22px}.k53-section-head h2{font-size:29px}.k53-side{grid-template-columns:70px 1fr}.k53-side-nav{font-size:8px}.k53-dash{padding:10px}.k53-metric b{font-size:15px}.k53-footer{display:block;line-height:2.1}}
   `}
-   </style><style>{`/* Final hero layout override: text left, dashboard right, no overlap */
+   
+/* Hero fix: allocate a true wide right column and keep copy from intruding */
+.k53-hero .k53-wrap.k53-hero-grid{width:min( calc(100% - 96px), 1500px)!important;max-width:1500px!important;display:grid!important;grid-template-columns:minmax(0,0.82fr) minmax(560px,1.18fr)!important;gap:clamp(32px,4vw,72px)!important;align-items:center!important;margin-inline:auto!important}
+.k53-hero-copy{width:100%;max-width:610px;min-width:0;grid-column:1;grid-row:1}
+.k53-hero-copy h1{font-size:clamp(44px,4.6vw,72px)!important;line-height:1.04!important;letter-spacing:-2.4px!important;overflow-wrap:normal!important}
+.k53-hero .k53-preview{grid-column:2;grid-row:1;justify-self:stretch!important;width:100%!important;max-width:760px!important;min-width:0!important;margin:0!important;transform:none!important;position:relative!important;left:auto!important;right:auto!important;overflow:hidden!important}
+.k53-hero .k53-side{grid-template-columns:clamp(100px,12vw,150px) minmax(0,1fr)!important;width:100%!important;min-width:0!important}
+.k53-hero .k53-dash{min-width:0!important;width:100%!important}.k53-hero .k53-metrics{grid-template-columns:repeat(3,minmax(0,1fr))!important}.k53-hero .k53-metric{min-width:0!important}.k53-hero .k53-learner{min-width:0!important}
+@media(max-width:1050px){.k53-hero .k53-wrap.k53-hero-grid{width:calc(100% - 48px)!important;grid-template-columns:minmax(0,1fr)!important;gap:34px!important}.k53-hero-copy,.k53-hero .k53-preview{grid-column:1!important;grid-row:auto!important;max-width:700px!important}.k53-hero .k53-preview{justify-self:stretch!important}}
+</style><style>{`/* Final hero layout override: text left, dashboard right, no overlap */
    .k53-hero .k53-wrap.k53-hero-grid{display:grid!important;grid-template-columns:minmax(0,0.9fr) minmax(0,1.1fr)!important;gap:clamp(28px,4vw,64px)!important;align-items:center!important;width:calc(100% - 80px)!important;max-width:1440px!important;margin:0 auto!important}
    .k53-hero-grid>div:first-child{grid-column:1;grid-row:1;min-width:0;width:100%;max-width:640px}
    .k53-hero-grid>.k53-preview{grid-column:2;grid-row:1;justify-self:stretch!important;align-self:center;width:100%!important;max-width:700px!important;min-width:0!important;overflow:hidden!important;transform:none!important;margin:0!important;position:relative!important;left:auto!important;right:auto!important}
