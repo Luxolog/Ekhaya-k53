@@ -17,7 +17,11 @@ begin
     select 1 from k53_app.builder_test_questions tq
     join k53_app.builder_tests t on t.id = tq.test_id
     where tq.question_id = v_question and t.status = 'completed'
-  ) then
+  ) or (tg_table_name = 'builder_question_options' and tg_op = 'UPDATE' and exists (
+    select 1 from k53_app.builder_test_questions tq
+    join k53_app.builder_tests t on t.id = tq.test_id
+    where tq.question_id = old.question_id and t.status = 'completed'
+  )) then
     raise exception 'Question is used by a completed test and is immutable' using errcode = '23514';
   end if;
   if tg_op = 'DELETE' then return old; else return new; end if;
@@ -62,7 +66,10 @@ as $$
 declare v_test uuid;
 begin
   if tg_op = 'DELETE' then v_test := old.test_id; else v_test := new.test_id; end if;
-  if exists (select 1 from k53_app.builder_tests t where t.id = v_test and t.status = 'completed') then
+  if exists (select 1 from k53_app.builder_tests t where t.id = v_test and t.status = 'completed')
+     or (tg_op = 'UPDATE' and exists (
+       select 1 from k53_app.builder_tests t where t.id = old.test_id and t.status = 'completed'
+     )) then
     raise exception 'Question links in completed tests are immutable' using errcode = '23514';
   end if;
   if tg_op = 'DELETE' then return old; else return new; end if;
