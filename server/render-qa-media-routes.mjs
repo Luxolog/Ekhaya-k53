@@ -93,5 +93,26 @@ export function createRenderQaMediaRouter(pool, privateStorage) {
     } catch { return res.status(503).json({ error: "private_media_unavailable" }); }
   });
 
+  router.get("/attempts/:attemptId/questions/:questionId/image", async (req, res) => {
+    if (!/^[0-9a-f-]{36}$/i.test(req.params.attemptId) || !/^[0-9a-f-]{36}$/i.test(req.params.questionId)) return res.status(400).json({ error: "invalid_media_id" });
+    try {
+      const access = await pool.query(
+        `select q.image_object_key_snapshot as image_path
+           from k53_app.learner_test_attempts a
+           join k53_app.builder_test_release_questions q on q.release_id=a.release_id
+          where a.id=$1 and a.learner_user_id=$2 and q.id=$3 and q.image_object_key_snapshot is not null`,
+        [req.params.attemptId, req.k53Actor.userId, req.params.questionId]);
+      if (!access.rowCount) return res.status(404).json({ error: "attempt_media_not_found_or_forbidden" });
+      if (!privateStorage || typeof privateStorage.getObject !== "function") return res.status(503).json({ error: "private_storage_not_configured" });
+      const object = await privateStorage.getObject({ storagePath: access.rows[0].image_path });
+      if (!object?.body || !Buffer.isBuffer(object.body) || !/^image\/(png|jpeg|webp|gif)$/.test(object.contentType)) return res.status(502).json({ error: "private_media_invalid" });
+      res.set("Content-Type", object.contentType);
+      res.set("Cache-Control", "private, no-store");
+      res.set("X-Content-Type-Options", "nosniff");
+      res.set("Content-Length", String(object.body.length));
+      return res.status(200).send(object.body);
+    } catch { return res.status(503).json({ error: "private_media_unavailable" }); }
+  });
+
   return router;
 }
