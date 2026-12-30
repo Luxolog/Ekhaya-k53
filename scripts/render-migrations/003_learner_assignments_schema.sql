@@ -1,5 +1,6 @@
 -- Render QA only. Apply after 001_builder_domain_schema.sql and 002_identity_school_sessions.sql.
 -- This file creates assignment records; it does not copy production data.
+begin;
 create table if not exists k53_app.learner_test_assignments (
   id uuid primary key default gen_random_uuid(),
   school_id uuid not null references k53_app.schools(id) on delete restrict,
@@ -17,3 +18,4 @@ create index if not exists learner_test_assignments_school_idx
   on k53_app.learner_test_assignments (school_id, status, assigned_at desc);
 create index if not exists learner_test_assignments_test_idx
   on k53_app.learner_test_assignments (test_id, status);
+commit;
