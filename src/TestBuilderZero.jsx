@@ -39,20 +39,21 @@ export default function TestBuilderZero({client}){
    setPreview({...data,loading:false,questions:data.questions.map(q=>({...q,image_url:'',image_error:q.image_path?'Loading image…':''}))});
    setBusy(false);
    setNotice('Preview opened. Images load separately.');
-   // Sign image URLs concurrently, with a hard timeout. A stalled Supabase
-   // Storage request must never leave the preview showing "Loading image…" forever.
+   // Fetch the image through the authenticated Supabase Storage client and
+   // display a local Blob URL. This avoids signed-URL generation / redirect
+   // failures in browser preview while keeping private bucket access protected.
    await Promise.all(data.questions.filter(q=>q.image_path).map(async q=>{
     try{
-     const signed=await Promise.race([
-      client.storage.from('k53-content').createSignedUrl(q.image_path,3600),
-      new Promise((_,reject)=>setTimeout(()=>reject(new Error('Storage URL request timed out after 12 seconds. Check Supabase Storage connectivity and bucket access.')),12000))
+     const result=await Promise.race([
+      client.storage.from('k53-content').download(q.image_path),
+      new Promise((_,reject)=>setTimeout(()=>reject(new Error('Storage image download timed out after 15 seconds.')),15000))
      ]);
-     if(signed.error)throw signed.error;
-     const url=signed.data?.signedUrl;
-     if(!url)throw Error('Storage returned no signed image URL.');
-     setPreview(current=>current&&current.test?.id===data.test.id?{...current,questions:current.questions.map(item=>item.id===q.id?{...item,image_url:url,image_error:''}:item)}:current);
+     if(result.error)throw result.error;
+     if(!result.data)throw Error('Storage returned an empty image file.');
+     const imageUrl=URL.createObjectURL(result.data);
+     setPreview(current=>current&&current.test?.id===data.test.id?{...current,questions:current.questions.map(item=>item.id===q.id?{...item,image_url:imageUrl,image_error:''}:item)}:current);
     }catch(e){
-     setPreview(current=>current&&current.test?.id===data.test.id?{...current,questions:current.questions.map(item=>item.id===q.id?{...item,image_url:'',image_error:e.message||'Image URL could not be generated'}:item)}:current);
+     setPreview(current=>current&&current.test?.id===data.test.id?{...current,questions:current.questions.map(item=>item.id===q.id?{...item,image_url:'',image_error:e.message||'Image could not be downloaded from Storage'}:item)}:current);
     }
    }));
   }catch(e){
