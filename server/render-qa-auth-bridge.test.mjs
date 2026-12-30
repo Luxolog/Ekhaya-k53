@@ -75,7 +75,7 @@ test("identity mapping is transactional and links only verified provider subject
 test("bridge endpoint requires bearer token and returns only opaque Render session", async () => {
   const app = express();
   app.use(express.json());
-  app.use("/api/auth", createRenderQaAuthBridgeRouter({}, {
+  const pool = { connect: async () => ({\n    query: async (sql) => {\n      if (/select i\\.user_id/.test(sql)) return { rowCount: 0, rows: [] };\n      if (/insert into k53_app\\.users/.test(sql)) return { rowCount: 1, rows: [{ id: "render-user-id" }] };\n      return { rowCount: 1, rows: [] };\n    },\n    release() {},\n  }) };\n  app.use("/api/auth", createRenderQaAuthBridgeRouter(pool, {
     verifyToken: async token => {
       assert.equal(token, "supabase-token");
       return { subject: "sub", email: "a@b.com", displayName: "A" };
