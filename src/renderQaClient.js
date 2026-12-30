@@ -55,3 +55,14 @@ export async function renderQaRequest(path, options = {}) {
 export function clearRenderQaSession() {
   renderQaSessionToken = null;
 }
+
+
+export async function renderQaQuestionImage(questionId) {
+  if (!isRenderQaEnabled() || !renderQaSessionToken) throw new Error("Render QA session is not active.");
+  const response = await fetch(`${apiBase}/api/media/questions/${questionId}/image`, {
+    headers: { Authorization: `Bearer ${renderQaSessionToken}` },
+    credentials: "omit",
+  });
+  if (!response.ok) throw new Error("Question image is unavailable.");
+  return URL.createObjectURL(await response.blob());
+}
