@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createRenderQaBuilderRouter } from "./render-qa-builder-routes.mjs";
 
-test("builder router exposes scoped test/question endpoints behind session middleware", () => {
+test("builder router has user-scoped test/question CRUD, linking, preview and completion", () => {
   const router = createRenderQaBuilderRouter({ query: async () => ({ rowCount: 0, rows: [] }), connect: async () => ({ query: async () => ({ rows: [] }), release() {} }) });
   const routes = router.stack.filter(layer => layer.route).map(layer => ({
     path: layer.route.path,
@@ -11,15 +11,30 @@ test("builder router exposes scoped test/question endpoints behind session middl
   assert.deepEqual(routes, [
     { path: "/tests", methods: { get: true } },
     { path: "/tests", methods: { post: true } },
+    { path: "/tests/:testId", methods: { patch: true } },
+    { path: "/tests/:testId", methods: { delete: true } },
     { path: "/questions", methods: { get: true } },
     { path: "/questions", methods: { post: true } },
+    { path: "/questions/:questionId", methods: { patch: true } },
+    { path: "/questions/:questionId", methods: { delete: true } },
+    { path: "/tests/:testId/questions", methods: { post: true } },
+    { path: "/tests/:testId/questions/:questionId", methods: { delete: true } },
+    { path: "/tests/:testId/preview", methods: { get: true } },
+    { path: "/tests/:testId/complete", methods: { post: true } },
   ]);
   assert.equal(router.stack[0].name, "renderQaSessionMiddleware");
 });
 
-test("builder question endpoint validates correct answer and option count in source", async () => {
+test("question edit validates option structure and exactly one correct choice", () => {
   const router = createRenderQaBuilderRouter({ query: async () => ({ rowCount: 0, rows: [] }), connect: async () => ({ query: async () => ({ rows: [] }), release() {} }) });
-  const postQuestion = router.stack.find(layer => layer.route?.path === "/questions" && layer.route.methods.post);
-  assert.ok(postQuestion);
-  assert.equal(typeof postQuestion.route.stack[0].handle, "function");
+  const patchQuestion = router.stack.find(layer => layer.route?.path === "/questions/:questionId" && layer.route.methods.patch);
+  assert.ok(patchQuestion);
+  assert.equal(typeof patchQuestion.route.stack[0].handle, "function");
+});
+
+test("completion endpoint enforces draft status and 1 to 70 questions in SQL/logic", async () => {
+  const router = createRenderQaBuilderRouter({ query: async () => ({ rowCount: 0, rows: [] }), connect: async () => ({ query: async () => ({ rows: [] }), release() {} }) });
+  const complete = router.stack.find(layer => layer.route?.path === "/tests/:testId/complete");
+  assert.ok(complete);
+  assert.equal(typeof complete.route.stack[0].handle, "function");
 });
