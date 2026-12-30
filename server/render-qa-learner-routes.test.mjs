@@ -1,0 +1,21 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createRenderQaLearnerRouter } from "./render-qa-learner-routes.mjs";
+
+test("learner router exposes roster, assignment and own-assignment endpoints", () => {
+  const pool = { query: async () => ({ rowCount: 0, rows: [] }), connect: async () => ({ query: async () => ({ rowCount: 0, rows: [] }), release() {} }) };
+  const router = createRenderQaLearnerRouter(pool);
+  const routes = router.stack.filter(layer => layer.route).map(layer => layer.route.path);
+  assert.deepEqual(routes, ["/:schoolId/learners", "/:schoolId/learners/:learnerId/assignments", "/me/assignments"]);
+  assert.equal(router.stack[0].name, "renderQaSessionMiddleware");
+  assert.ok(router.stack[1].route.stack.length > 1);
+  assert.ok(router.stack[2].route.stack.length > 1);
+});
+
+test("assignment endpoint is transaction-oriented and validates published test / learner membership", async () => {
+  const source = (await import("node:fs")).readFileSync(new URL("./render-qa-learner-routes.mjs", import.meta.url), "utf8");
+  assert.match(source, /begin/);
+  assert.match(source, /role = 'learner' and status = 'active'/);
+  assert.match(source, /status = 'published'/);
+  assert.match(source, /learner\.test\.assigned/);
+});
