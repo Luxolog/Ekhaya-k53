@@ -31,7 +31,7 @@ create table if not exists k53_app.builder_question_options (
   id uuid primary key default gen_random_uuid(),
   question_id uuid not null references k53_app.builder_questions(id) on delete cascade,
   option_key text not null,
-  option_text text not null check (length(trim(option_text)) > 0,
+  option_text text not null check (length(trim(option_text)) > 0),
   display_order integer not null check (display_order between 1 and 6),
   is_correct boolean not null default false,
   unique (question_id, display_order),
