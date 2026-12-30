@@ -359,7 +359,7 @@ function K53Homepage(){
 }
 
 
-const path = window.location.pathname.replace(/\\/$/, '') || '/';
+const path = window.location.pathname || '/';
 const authRequested = new URLSearchParams(window.location.search).has('auth');
 const page = path === '/practice' ? <PublicPractice/> : path === '/' && !authRequested ? <PublicHome/> : <App/>;
 createRoot(document.getElementById('root')).render(<React.StrictMode>{page}</React.StrictMode>);
