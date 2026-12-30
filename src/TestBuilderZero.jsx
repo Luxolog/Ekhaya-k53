@@ -25,7 +25,39 @@ export default function TestBuilderZero({client}){
   setPrompt('');setOptions(blankOptions());setImage(null);setImagePreview('');setEditingId(null);setNotice(editingId?'Saved question updated.':'Question saved to Question Bank and linked to the selected test.');await reload();
  }catch(e){setError(e.message||'Question save failed.');}finally{setBusy(false);}}
  async function completeTest(id){if(!confirm('Mark this test complete? It will leave the unfinished-test dropdown.'))return;setBusy(true);setError('');try{const r=await client.rpc('k53_builder_complete_test',{p_test_id:id});if(r.error)throw r.error;setNotice('Test marked complete.');await reload();}catch(e){setError(e.message||'Could not complete test.');}finally{setBusy(false);}}
- async function showPreview(id){setBusy(true);setError('');setNotice('');setPreview({test:tests.find(t=>t.id===id)||{title:'Test preview'},questions:[],loading:true});try{const r=await client.rpc('k53_builder_preview',{p_test_id:id});if(r.error)throw r.error;const data=r.data;if(!data?.test||!Array.isArray(data.questions))throw Error('Preview returned an invalid test response.');setPreview({...data,loading:false});setBusy(false);setNotice('Preview opened. Images are loading separately.');const paths=data.questions.filter(q=>q.image_path).map(q=>q.image_path);if(paths.length){const questions=await Promise.all(data.questions.map(async q=>{if(!q.image_path)return q;const storage=client.storage.from('k53-content');try{const optimized=await storage.createSignedUrl(q.image_path,3600,{transform:{width:1000,height:700,resize:'contain',quality:75}});if(optimized.error)throw optimized.error;const image_url=optimized.data?.signedUrl||'';if(!image_url)throw Error('Optimized image URL was empty.');const original=await storage.createSignedUrl(q.image_path,3600);return {...q,image_url,image_fallback_url:original.data?.signedUrl||'',image_error:false};}catch(e){try{const original=await storage.createSignedUrl(q.image_path,3600);const image_url=original.data?.signedUrl||'';return {...q,image_url,image_fallback_url:'',image_error:image_url?false:(e.message||'Could not sign image URL')};}catch(fallbackError){return {...q,image_url:'',image_fallback_url:'',image_error:fallbackError.message||e.message||'Could not get image URL'};}}}));setPreview({...data,questions,loading:false});if(questions.some(q=>q.image_error))setNotice('Preview opened; image URL could not be generated for at least one question.');}}catch(e){setPreview(null);setError('Could not open test preview: '+(e.message||'Preview failed.'));window.scrollTo({top:0,behavior:'smooth'});}finally{setBusy(false);}}
+ async function showPreview(id){
+  setBusy(true);setError('');setNotice('');
+  const test=tests.find(t=>t.id===id)||{title:'Test preview'};
+  setPreview({test,questions:[],loading:true});
+  try{
+   const r=await client.rpc('k53_builder_preview',{p_test_id:id});
+   if(r.error)throw r.error;
+   const data=r.data;
+   if(!data?.test||!Array.isArray(data.questions))throw Error('Preview returned an invalid test response.');
+   // Render the test immediately. Image signing/loading happens independently so a
+   // slow image service cannot hold the entire preview hostage.
+   setPreview({...data,loading:false,questions:data.questions.map(q=>({...q,image_url:'',image_error:q.image_path?'Loading image…':''}))});
+   setBusy(false);
+   setNotice('Preview opened. Images load separately.');
+   for(const q of data.questions){
+    if(!q.image_path)continue;
+    try{
+     // Use a plain signed URL first; server-side image transformations can return
+     // gateway errors for otherwise valid stored images.
+     const signed=await client.storage.from('k53-content').createSignedUrl(q.image_path,3600);
+     if(signed.error)throw signed.error;
+     const url=signed.data?.signedUrl;
+     if(!url)throw Error('Storage returned no signed image URL.');
+     setPreview(current=>current&&current.test?.id===data.test.id?{...current,questions:current.questions.map(item=>item.id===q.id?{...item,image_url:url,image_error:''}:item)}:current);
+    }catch(e){
+     setPreview(current=>current&&current.test?.id===data.test.id?{...current,questions:current.questions.map(item=>item.id===q.id?{...item,image_url:'',image_error:e.message||'Image URL could not be generated'}:item)}:current);
+    }
+   }
+  }catch(e){
+   setPreview(null);setError('Could not open test preview: '+(e.message||'Preview failed.'));
+   window.scrollTo({top:0,behavior:'smooth'});
+  }finally{setBusy(false);}
+ }
  return <main className="page-content">
   <div className="page-title"><div><p className="eyebrow">SIMPLE MANUAL WORKFLOW</p><h1>Test Builder</h1><p className="muted">Create a test, add questions one at a time, and mark it complete when ready. Question Bank is connected to these saved questions.</p></div><button className="secondary" onClick={reload} disabled={busy}><RefreshCw size={15}/> Reload</button></div>
   {error&&<div className="notice error" role="alert">{error}</div>}{notice&&<div className="notice success" role="status">{notice}</div>}
