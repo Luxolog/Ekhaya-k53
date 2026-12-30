@@ -51,8 +51,9 @@ export function createRenderQaSchoolRouter(pool) {
     if (role !== undefined && !["admin", "instructor", "learner"].includes(role)) return res.status(400).json({ error: "invalid_role" });
     if (status !== undefined && !["active", "suspended", "removed"].includes(status)) return res.status(400).json({ error: "invalid_membership_status" });
     if (role === undefined && status === undefined) return res.status(400).json({ error: "no_changes" });
-    const client = await pool.connect();
+    let client;
     try {
+      client = await pool.connect();
       await client.query("begin");
       const result = await client.query(
         `update k53_app.school_memberships
@@ -72,9 +73,9 @@ export function createRenderQaSchoolRouter(pool) {
       await client.query("commit");
       return res.json({ membership: result.rows[0] });
     } catch {
-      await client.query("rollback").catch(() => {});
+      if (client) await client.query("rollback").catch(() => {});
       return res.status(503).json({ error: "membership_update_unavailable" });
-    } finally { client.release(); }
+    } finally { client?.release(); }
   });
 
   router.get("/:schoolId/results", requireSchoolRole(pool, ["owner", "admin", "instructor"]), async (req, res) => {
