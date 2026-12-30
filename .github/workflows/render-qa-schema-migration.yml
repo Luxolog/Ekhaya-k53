@@ -1,0 +1,51 @@
+name: K53 Render QA schema migration
+
+on:
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: "Apply the reviewed numbered SQL bundle to the isolated Render QA database (otherwise dry-run only)"
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  render-qa-schema:
+    if: github.ref == 'refs/heads/migration/render-postgres-k53-only-20261230'
+    runs-on: ubuntu-latest
+    environment: render-qa
+    steps:
+      - name: Checkout migration branch only
+        uses: actions/checkout@v4
+        with:
+          ref: migration/render-postgres-k53-only-20261230
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install PostgreSQL client dependency
+        run: npm install --no-save pg
+
+      - name: Confirm Render QA target and run migration harness
+        env:
+          RENDER_DATABASE_URL: ${{ secrets.RENDER_K53_QA_DATABASE_URL }}
+          K53_MIGRATION_TARGET: render-qa
+        run: |
+          if [ "${{ inputs.apply }}" = "true" ]; then
+            node scripts/render-k53-migrate.mjs --apply
+          else
+            node scripts/render-k53-migrate.mjs --dry-run
+          fi
+
+      - name: Report migration mode
+        run: |
+          if [ "${{ inputs.apply }}" = "true" ]; then
+            echo "Applied reviewed SQL bundle to Render QA only. Data migration and app cutover are NOT complete."
+          else
+            echo "Dry-run complete. No database DDL was applied."
+          fi
