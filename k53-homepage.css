@@ -1,0 +1,60 @@
+/* Public Ekhaya K53 homepage refresh: school-first, road-inspired navy and gold theme.
+   Scoped to .k53-home so authenticated school and learner workspaces are unaffected. */
+.k53-home{background:#071426;color:#f5f7fb;font-family:Inter,system-ui,Arial,sans-serif}
+.k53-home-header{background:#071426;border-bottom:1px solid #24364d;min-height:82px}
+.k53-home-brand{color:#fff}
+.k53-home-brand b{font-size:25px;letter-spacing:.04em}
+.k53-home-brand em{color:#f6bd26}
+.k53-home-brand small{color:#8ea1b8}
+.k53-home-header nav>a:not(.k53-home-cta):not(.k53-home-sign){color:#d4deea}
+.k53-home-sign{background:transparent;border-color:#3d536e;color:#f4f7fb}
+.k53-home-cta{background:#f6bd26;color:#101c2d;box-shadow:0 9px 22px #f6bd2620}
+.k53-home-cta:hover{background:#ffd35d;transform:translateY(-1px)}
+.k53-home-hero{position:relative;background:radial-gradient(ellipse at 75% 42%,#1d3553 0,#0b1b30 48%,#071426 78%);padding:clamp(42px,5vw,78px) 0 66px;overflow:hidden}
+.k53-home-hero:before{content:"";position:absolute;inset:0 0 auto 54%;height:100%;opacity:.24;background:repeating-linear-gradient(115deg,transparent 0 72px,#526983 73px 74px,transparent 75px 145px);mask-image:linear-gradient(90deg,transparent,#000)}
+.k53-home-hero-inner{position:relative;z-index:1;width:min(calc(100% - 80px),1450px);grid-template-columns:minmax(0,.82fr) minmax(0,1.18fr);gap:clamp(30px,4.2vw,72px)}
+.k53-home-kicker{color:#f6bd26;font-size:11px;letter-spacing:1.6px}
+.k53-home-kicker:before{background:#f6bd26}
+.k53-home-copy h1{font-size:clamp(44px,5.2vw,78px);line-height:1.01;letter-spacing:-3.5px;color:#fff;font-weight:800;margin:25px 0}
+.k53-home-copy h1 span{color:#f6bd26}
+.k53-home-copy>p{color:#c1cede;font-size:17px;line-height:1.7;max-width:560px}
+.k53-home-proof{color:#a6b7cb;font-size:11px;letter-spacing:.2px}
+.k53-home-preview{background:#f7f9fc;border:1px solid #6d8098;border-radius:19px;padding:17px;box-shadow:0 30px 85px #0007;transform:perspective(1200px) rotateY(-2deg)}
+.k53-home-preview-head b{color:#14243d;font-size:15px}
+.k53-home-preview-head small{color:#7b8ba0}
+.k53-home-preview-head span{background:#e4f5eb;color:#14754c}
+.k53-home-dashboard{min-height:360px}
+.k53-home-dashboard aside{background:linear-gradient(180deg,#142843,#0d1b2e);color:#aebed0}
+.k53-home-dashboard aside b{color:#f6bd26}
+.k53-home-dashmain{background:#f7f9fc}
+.k53-home-dashmain h2{color:#14243d}
+.k53-home-stats article{box-shadow:0 3px 10px #203b5c08}
+.k53-home-stats b{color:#14243d}
+.k53-home-dash-lower section{box-shadow:0 3px 10px #203b5c08}
+.k53-home-features{background:#0b1b30;border-top:1px solid #24364d;border-bottom:1px solid #24364d;padding:30px 0}
+.k53-home-features-inner{width:min(calc(100% - 80px),1450px)}
+.k53-home-features article{border-right:1px solid #2c4059}
+.k53-home-features article>span{color:#f6bd26}
+.k53-home-features b{color:#f4f7fb;font-size:14px}
+.k53-home-features p{color:#aab9cc}
+.k53-home-bottom{padding:70px 20px;background:linear-gradient(180deg,#071426,#0e2038)}
+.k53-home-bottom h2{color:#fff;font-size:clamp(26px,3vw,40px)}
+.k53-home-bottom p{color:#b8c6d8;font-size:15px;margin:12px 0 28px}
+.k53-home-footer{background:#071426;border-top:1px solid #24364d;color:#8ea1b8}
+.k53-home-footer span{color:#7e91a8}
+@media(max-width:1100px){.k53-home-hero-inner{width:calc(100% - 48px)}.k53-home-features-inner{width:calc(100% - 48px)}}
+@media(max-width:650px){
+ .k53-home-header{background:#071426;padding:14px 16px}
+ .k53-home-brand b{font-size:19px}
+ .k53-home-sign,.k53-home-cta{padding:11px 12px;font-size:11px}
+ .k53-home-hero{padding:35px 0 42px}
+ .k53-home-hero-inner{width:calc(100% - 32px);gap:25px}
+ .k53-home-copy h1{font-size:43px;letter-spacing:-1.9px}
+ .k53-home-copy>p{font-size:14px}
+ .k53-home-preview{padding:10px;border-radius:13px}
+ .k53-home-dashboard{min-height:290px}
+ .k53-home-features{padding:18px 0}
+ .k53-home-features-inner{width:calc(100% - 32px)}
+ .k53-home-bottom{padding:45px 18px}
+ .k53-home-footer{padding:20px 16px}
+}
