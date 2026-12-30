@@ -15,6 +15,7 @@ test("Render QA migration files are sequential, scoped, present and transactiona
     "005_attempt_answer_integrity.sql",
     "006_published_test_and_assignment_history_lock.sql",
     "007_school_content_scope_and_categories.sql",
+    "008_immutable_test_release_snapshots.sql",
   ]);
   for (const name of migrationFiles) {
     const sql = fs.readFileSync(path.join(root, name), "utf8");
