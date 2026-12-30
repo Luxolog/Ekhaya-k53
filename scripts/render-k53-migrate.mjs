@@ -56,8 +56,9 @@ try {
     "select current_database() as db, current_user as usr, version() as version"
   );
   console.log("Connected target:", identity.rows[0].db, "as", identity.rows[0].usr);
-  if (!/ekhaya_k53_qa_db/i.test(identity.rows[0].db)) {
-    throw new Error("Unexpected database name. Refusing to continue.");
+  if (identity.rows[0].db !== "ekhaya_k53_qa_db" ||
+      identity.rows[0].usr !== "ekhaya_k53_qa_db_user") {
+    throw new Error("Unexpected Render QA database/user identity. Refusing to continue.");
   }
 
   if (dryRun) {
