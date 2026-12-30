@@ -20,7 +20,9 @@ jobs:
           node-version: 20
       - name: Install dependencies
         run: npm install
-      - name: Run automated tests
-        run: npm test
+      - name: Run isolated Render QA API tests
+        env:
+          K53_DATABASE_TARGET: render-qa
+        run: node --test server/render-qa-*.test.mjs
       - name: Build frontend
         run: npm run build
