@@ -31,8 +31,8 @@ export function createRenderQaSchoolRouter(pool) {
                 m.role, m.status, m.created_at
            from k53_app.school_memberships m
            join k53_app.users u on u.id = m.user_id
-          where m.school_id = $1 and m.status in ('active','invited')
-          order by m.role, u.email_normalized`,
+          where m.school_id = $1 and m.status in ('active','invited','suspended','removed')
+          order by m.status, m.role, u.email_normalized`,
         [req.params.schoolId]);
       return res.json({ members: result.rows });
     } catch { return res.status(503).json({ error: "school_members_unavailable" }); }
