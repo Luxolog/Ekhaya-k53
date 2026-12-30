@@ -20,8 +20,11 @@ export function createRenderQaMediaRouter(pool, privateStorage) {
            join k53_app.builder_test_questions tq on tq.question_id = q.id
            join k53_app.learner_test_assignments a on a.test_id = tq.test_id
            join k53_app.school_memberships m on m.school_id = a.school_id
+           join k53_app.schools s on s.id = a.school_id
+           join k53_app.users u on u.id = a.learner_user_id
           where q.id = $1 and a.learner_user_id = $2 and a.status in ('assigned','started')
             and m.user_id = $2 and m.role = 'learner' and m.status = 'active'
+            and s.status = 'active' and u.account_status = 'active'
             and q.image_path is not null
           limit 1`,
         [req.params.questionId, req.k53Actor.userId]);
