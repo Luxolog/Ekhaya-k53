@@ -71,3 +71,12 @@ test("empty and malformed learner answer payloads are rejected before database c
  assert.ok(route.indexOf('invalid_or_duplicate_answer_item') < route.indexOf('pool.connect()'));
  assert.doesNotMatch(route,/await client\.query\("rollback"\);\s*return res\.status\(400\)\.json\(\{ error: "answers_required" \}\)/);
 });
+
+test("database submission integrity failures return conflict while unexpected errors remain service unavailable", async () => {
+ const source=(await import("node:fs")).readFileSync(new URL("./render-qa-attempt-routes.mjs",import.meta.url),"utf8");
+ const route=source.slice(source.indexOf('router.post("/:attemptId/submit"'),source.indexOf('router.get("/me/history"'));
+ assert.match(route,/error\?\.code === "23514"/);
+ assert.match(route,/status\(409\)\.json\(\{ error: "attempt_submission_rejected" \}\)/);
+ assert.match(route,/status\(503\)\.json\(\{ error: "attempt_submit_unavailable" \}\)/);
+ assert.match(route,/await client\.query\("rollback"\)\.catch\(\(\) => \{\}\)/);
+});
