@@ -15,7 +15,7 @@ test("learner router exposes roster, assignment and own-assignment endpoints", (
 test("assignment endpoint is transaction-oriented and validates completed test / learner membership", async () => {
   const source = (await import("node:fs")).readFileSync(new URL("./render-qa-learner-routes.mjs", import.meta.url), "utf8");
   assert.match(source, /begin/);
-  assert.match(source, /role = 'learner' and status = 'active'/);
+  assert.match(source, /m.role = 'learner' and m.status = 'active'/);
   assert.match(source, /status = 'completed'/);
   assert.match(source, /learner\.test\.assigned/);
   const assignmentRoute = source.slice(source.indexOf('router.post("/:schoolId/learners/:learnerId/assignments"'), source.indexOf('router.get("/me/assignments"'));
