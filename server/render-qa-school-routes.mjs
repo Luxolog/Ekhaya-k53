@@ -77,5 +77,30 @@ export function createRenderQaSchoolRouter(pool) {
     } finally { client.release(); }
   });
 
+  router.get("/:schoolId/results", requireSchoolRole(pool, ["owner", "admin", "instructor"]), async (req, res) => {
+    const learnerId = req.query.learnerId;
+    const limit = Math.min(Math.max(Number.parseInt(req.query.limit, 10) || 50, 1), 100);
+    if (learnerId !== undefined && (typeof learnerId !== "string" || !/^[0-9a-f-]{36}$/i.test(learnerId))) {
+      return res.status(400).json({ error: "invalid_learner_id" });
+    }
+    try {
+      const result = await pool.query(
+        `select r.id, r.attempt_id, r.learner_user_id, u.display_name as learner_name,
+                r.test_id, r.test_title_snapshot, r.release_number, r.correct_count,
+                r.total_count, r.score_percent, r.pass_mark_percent, r.passed,
+                r.submitted_at
+           from k53_app.learner_test_attempt_results r
+           join k53_app.school_memberships m
+             on m.school_id = r.school_id and m.user_id = r.learner_user_id
+            and m.role = 'learner' and m.status = 'active'
+           join k53_app.users u on u.id = r.learner_user_id
+          where r.school_id = $1 and ($2::uuid is null or r.learner_user_id = $2)
+          order by r.submitted_at desc
+          limit $3`,
+        [req.params.schoolId, learnerId ?? null, limit]);
+      return res.json({ results: result.rows });
+    } catch { return res.status(503).json({ error: "school_results_unavailable" }); }
+  });
+
   return router;
 }
