@@ -232,24 +232,16 @@ export function createRenderQaBuilderRouter(pool) {
     } catch { return res.status(503).json({ error: "test_preview_unavailable" }); }
   });
 
-  router.post("/tests/:testId/complete", async (req, res) => {
+  router.post("/tests/:testId/publish", async (req, res) => {
     const client = await pool.connect();
     try {
       await client.query("begin");
       const test = await client.query(
-        `select id, title, status from k53_app.builder_tests where id = $1 and created_by = $2 for update`,
+        `select id, title, status from k53_app.builder_tests
+          where id = $1 and created_by = $2 for update`,
         [req.params.testId, req.k53Actor.userId]);
-      if (!test.rowCount) {
-        await client.query("rollback");
-        return res.status(404).json({ error: "test_not_found" });
-      }
-      if (test.rows[0].status !== "draft") {
-        await client.query("rollback");
-        return res.status(409).json({ error: "test_not_draft" });
-      }
-      // Serialize publication against concurrent edits to the question bank.
-      // Editors lock the question row before replacing its options; publication
-      // takes the same locks before validating and freezing the test.
+      if (!test.rowCount) { await client.query("rollback"); return res.status(404).json({ error: "test_not_found" }); }
+      if (test.rows[0].status !== "draft") { await client.query("rollback"); return res.status(409).json({ error: "test_not_draft" }); }
       await client.query(
         `select q.id from k53_app.builder_test_questions tq
           join k53_app.builder_questions q on q.id = tq.question_id
@@ -276,17 +268,45 @@ export function createRenderQaBuilderRouter(pool) {
         await client.query("rollback");
         return res.status(400).json({ error: "test_validation_failed", validation: v });
       }
+      const prior = await client.query(
+        `select coalesce(max(release_number), 0)::int as latest
+           from k53_app.builder_test_releases where test_id = $1`,
+        [req.params.testId]);
+      const releaseNumber = prior.rows[0].latest + 1;
+      const release = await client.query(
+        `insert into k53_app.builder_test_releases
+           (test_id, release_number, release_status, title_snapshot, question_count, pass_mark_percent, created_by)
+         values ($1, $2, 'published', $3, $4, $5, $6)
+         returning id, test_id, release_number, release_status, title_snapshot, question_count, pass_mark_percent, published_at`,
+        [req.params.testId, releaseNumber, test.rows[0].title, v.question_count, 80, req.k53Actor.userId]);
+      await client.query(
+        `insert into k53_app.builder_test_release_questions
+           (release_id, source_question_id, position, prompt_snapshot, image_object_key_snapshot)
+         select $1, q.id, tq.display_order, q.prompt, q.image_path
+           from k53_app.builder_test_questions tq
+           join k53_app.builder_questions q on q.id = tq.question_id
+          where tq.test_id = $2 order by tq.display_order`,
+        [release.rows[0].id, req.params.testId]);
+      await client.query(
+        `insert into k53_app.builder_test_release_options
+           (release_question_id, position, option_text_snapshot, is_correct)
+         select rq.id, o.display_order, o.option_text, o.is_correct
+           from k53_app.builder_test_release_questions rq
+           join k53_app.builder_question_options o on o.question_id = rq.source_question_id
+          where rq.release_id = $1 order by rq.position, o.display_order`,
+        [release.rows[0].id]);
       const completed = await client.query(
         `update k53_app.builder_tests set status = 'completed', completed_at = now()
           where id = $1 returning id, title, status, completed_at`,
         [req.params.testId]);
       await client.query("commit");
-      return res.json({ test: completed.rows[0], questionCount: v.question_count });
+      return res.status(201).json({ test: completed.rows[0], release: release.rows[0], questionCount: v.question_count });
     } catch {
       await client.query("rollback").catch(() => {});
-      return res.status(503).json({ error: "test_completion_unavailable" });
+      return res.status(503).json({ error: "test_publish_unavailable" });
     } finally { client.release(); }
   });
+
 
   return router;
 }
