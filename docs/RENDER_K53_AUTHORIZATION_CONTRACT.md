@@ -1,6 +1,6 @@
 # Render QA Authentication & Authorization Contract
 
-Status: design contract for the Render-only K53 migration branch.
+Status: contract plus source-only Supabase identity bridge implementation on the Render-only K53 migration branch.
 No production cutover. Supabase remains the identity provider and rollback until a tested replacement is deliberately activated in staging.
 
 ## Security boundary
@@ -21,7 +21,7 @@ Use opaque UUID actor IDs that are independent of the identity provider's intern
 - `k53_app.password_credentials(user_id, password_hash, password_changed_at)` only if the migration explicitly adopts local password authentication and a supported secure hash.
 - `k53_app.school_memberships(school_id, user_id, role, status)` with role allowlist and one membership per school/user.
 
-Do not copy Supabase Auth password hashes into an unverified local format. For initial staging, prefer a controlled account invite/password reset or a temporary verified identity-provider bridge. Email verification and recovery must be implemented before self-service auth is enabled.
+Do not copy Supabase Auth password hashes into an unverified local format. The source-only `/api/auth/bridge` endpoint now sends the supplied access token to the Supabase Auth `/auth/v1/user` endpoint using the server-configured project URL and publishable key; it accepts only a confirmed, permanent email identity, maps the provider subject transactionally, and creates an opaque Render session with only its hash stored. Configure `SUPABASE_AUTH_URL` and `SUPABASE_PUBLISHABLE_KEY` on the isolated Render QA API before using this route. Supabase remains the identity provider; no local password auth is introduced. Email recovery and invitations remain separate incomplete flows.
 
 Session tokens must be generated with a cryptographically secure random source, shown only once, stored as a hash server-side, expire, and support revocation. Cookie-based sessions should use HttpOnly, Secure, SameSite settings and CSRF protection for state-changing requests. Rate-limit login, recovery and invitation endpoints; avoid user-enumeration responses.
 
