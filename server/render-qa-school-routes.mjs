@@ -58,7 +58,7 @@ export function createRenderQaSchoolRouter(pool) {
           where school_id = $3 and user_id = $4
             and role <> 'owner'
           returning school_id, user_id, role, status`,
-        [role ?? null, status ?? null, req.params.schoolId, req.params.userId, req.k53SchoolMembership.role]);
+        [role ?? null, status ?? null, req.params.schoolId, req.params.userId]);
       if (!result.rowCount) return res.status(404).json({ error: "membership_not_found_or_owner_protected" });
       await pool.query(
         `insert into k53_app.audit_events (actor_user_id, school_id, event_type, target_type, target_id, metadata)
