@@ -52,12 +52,12 @@ export function createRenderQaBuilderRouter(pool) {
     try {
       const result = await pool.query(
         `update k53_app.builder_tests set title = $1
-          where id = $2 and created_by = $3 and status = 'draft'
-            and (school_id is null or exists (
+          where id = $2 and status = 'draft'
+            and ((school_id is null and created_by = $3) or (school_id is not null and exists (
               select 1 from k53_app.school_memberships m
                where m.school_id = builder_tests.school_id and m.user_id = $3
                  and m.status = 'active' and m.role = any(array['owner','admin','instructor']::text[])
-            ))
+            )))
           returning id, title, status, created_at`,
         [title, req.params.testId, req.k53Actor.userId]);
       if (!result.rowCount) return res.status(404).json({ error: "draft_test_not_found" });
