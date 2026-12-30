@@ -160,5 +160,20 @@ export function createRenderQaAttemptRouter(pool) {
     } catch { return res.status(503).json({ error: "attempt_history_unavailable" }); }
   });
 
+  router.get("/me/results", async (req, res) => {
+    try {
+      const result = await pool.query(
+        `select id, attempt_id, test_id, test_title_snapshot, release_number,
+                correct_count, total_count, score_percent, pass_mark_percent,
+                passed, submitted_at
+           from k53_app.learner_test_attempt_results
+          where learner_user_id = $1
+          order by submitted_at desc
+          limit 100`,
+        [req.k53Actor.userId]);
+      return res.json({ results: result.rows });
+    } catch { return res.status(503).json({ error: "learner_results_unavailable" }); }
+  });
+
   return router;
 }
