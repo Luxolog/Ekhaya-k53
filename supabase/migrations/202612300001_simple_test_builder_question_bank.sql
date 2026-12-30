@@ -29,7 +29,7 @@ begin
  if not public.k53_builder_admin_check() then raise exception 'Platform administrator access required'; end if;
  return jsonb_build_object(
  'tests',(select coalesce(jsonb_agg(to_jsonb(t) order by t.created_at desc),'[]'::jsonb) from public.k53_builder_tests t),
- 'questions',(select coalesce(jsonb_agg(jsonb_build_object('id',q.id,'prompt',q.prompt,'image_path',q.image_path,'created_at',q.created_at,'options',(select coalesce(jsonb_agg(to_jsonb(o) order by o.display_order),'[]'::jsonb) from public.k53_builder_question_options o where o.question_id=q.id),'tests',(select coalesce(jsonb_agg(jsonb_build_object('id',t.id,'title',t.title,'status',t.status)),'[]'::jsonb) from public.k53_builder_test_questions l join public.k53_builder_tests t on t.id=l.test_id where l.question_id=q.id))) order by q.created_at desc),'[]'::jsonb) from public.k53_builder_questions q));
+ 'questions',(select coalesce(jsonb_agg(jsonb_build_object('id',q.id,'prompt',q.prompt,'image_path',q.image_path,'created_at',q.created_at,'options',(select coalesce(jsonb_agg(to_jsonb(o) order by o.display_order),'[]'::jsonb) from public.k53_builder_question_options o where o.question_id=q.id),'tests',(select coalesce(jsonb_agg(jsonb_build_object('id',t.id,'title',t.title,'status',t.status)),'[]'::jsonb) from public.k53_builder_test_questions l join public.k53_builder_tests t on t.id=l.test_id where l.question_id=q.id)) order by q.created_at desc),'[]'::jsonb) from public.k53_builder_questions q));
 end $$;
 create or replace function public.k53_builder_create_test(p_title text) returns uuid
 language plpgsql security definer set search_path=public,private,pg_temp as $$ declare v_id uuid; begin
