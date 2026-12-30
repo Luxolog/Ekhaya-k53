@@ -54,6 +54,37 @@ export function createRenderQaSchoolRouter(pool) {
     const client = await pool.connect();
     try {
       await client.query("begin");
+      // Serialize admin-role changes on the school row so concurrent requests
+      // cannot both remove the last active administrator.
+      const school = await client.query(
+        `select id from k53_app.schools where id = $1 for update`,
+        [req.params.schoolId]);
+      if (!school.rowCount) {
+        await client.query("rollback");
+        return res.status(404).json({ error: "school_not_found" });
+      }
+      const current = await client.query(
+        `select role, status from k53_app.school_memberships
+          where school_id = $1 and user_id = $2 and role <> 'owner'
+          for update`,
+        [req.params.schoolId, req.params.userId]);
+      if (!current.rowCount) {
+        await client.query("rollback");
+        return res.status(404).json({ error: "membership_not_found_or_owner_protected" });
+      }
+      const nextRole = role ?? current.rows[0].role;
+      const nextStatus = status ?? current.rows[0].status;
+      if (current.rows[0].role === "admin" && current.rows[0].status === "active"
+          && (nextRole !== "admin" || nextStatus !== "active")) {
+        const admins = await client.query(
+          `select count(*)::int as active_admins from k53_app.school_memberships
+            where school_id = $1 and role = 'admin' and status = 'active' and user_id <> $2`,
+          [req.params.schoolId, req.params.userId]);
+        if (admins.rows[0].active_admins < 1) {
+          await client.query("rollback");
+          return res.status(409).json({ error: "cannot_remove_last_active_admin" });
+        }
+      }
       const result = await client.query(
         `update k53_app.school_memberships
             set role = coalesce($1, role), status = coalesce($2, status), updated_at = now()
@@ -61,10 +92,6 @@ export function createRenderQaSchoolRouter(pool) {
             and role <> 'owner'
           returning school_id, user_id, role, status`,
         [role ?? null, status ?? null, req.params.schoolId, req.params.userId]);
-      if (!result.rowCount) {
-        await client.query("rollback");
-        return res.status(404).json({ error: "membership_not_found_or_owner_protected" });
-      }
       await client.query(
         `insert into k53_app.audit_events (actor_user_id, school_id, event_type, target_type, target_id, metadata)
          values ($1, $2, 'school.membership.updated', 'user', $3, $4::jsonb)`,
