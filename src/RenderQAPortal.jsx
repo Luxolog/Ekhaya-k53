@@ -3,10 +3,10 @@ import {exchangeForRenderQaSession,isRenderQaEnabled,renderQaRequest,clearRender
 import {LogOut,RefreshCw,ShieldCheck,Plus,BookOpen,ClipboardList} from "lucide-react";
 
 export default function RenderQAPortal({supabase,user,onSignOut}){
- const canManageSchool=schools.some(s=>["owner","admin","instructor"].includes(s.role));
  const [status,setStatus]=useState("connecting"),[error,setError]=useState(""),[schools,setSchools]=useState([]),[busy,setBusy]=useState(false);
  const [tests,setTests]=useState([]),[questions,setQuestions]=useState([]),[categories,setCategories]=useState([]),[selectedSchool,setSelectedSchool]=useState(""),[selectedTest,setSelectedTest]=useState(""),[preview,setPreview]=useState(null);
  const [testTitle,setTestTitle]=useState(""),[prompt,setPrompt]=useState(""),[opts,setOpts]=useState(["","","",""]),[correct,setCorrect]=useState(0),[categoryId,setCategoryId]=useState(""),[categoryName,setCategoryName]=useState(""),[editingQuestion,setEditingQuestion]=useState(""),[learners,setLearners]=useState([]),[learnerId,setLearnerId]=useState(""),[learnerSearch,setLearnerSearch]=useState(""),[assignments,setAssignments]=useState([]),[activeAssignment,setActiveAssignment]=useState(""),[attempt,setAttempt]=useState(null),[learnerQuestions,setLearnerQuestions]=useState([]),[answers,setAnswers]=useState({}),[result,setResult]=useState(null),[history,setHistory]=useState([]),[passMark,setPassMark]=useState(80),[imageUrls,setImageUrls]=useState({}),[learnerImageUrls,setLearnerImageUrls]=useState({});
+ const canManageSchool=schools.some(s=>["owner","admin","instructor"].includes(s.role));
  async function loadBuilder(){const [t,q,cat]=await Promise.all([renderQaRequest("/api/builder/tests"+(selectedSchool?"?schoolId="+selectedSchool:"")),renderQaRequest("/api/builder/questions"+(selectedSchool?"?schoolId="+selectedSchool:"")),renderQaRequest("/api/categories"+(selectedSchool?"?schoolId="+selectedSchool:""))]);setTests(t.tests||[]);setQuestions(q.questions||[]);setCategories(cat.categories||[]);if(selectedSchool){const l=await renderQaRequest("/api/learners/"+selectedSchool+"/learners");setLearners(l.learners||[]);const sr=await renderQaRequest("/api/schools/"+selectedSchool+"/results");setHistory(sr.results||[])}}
  async function connect(){
   setBusy(true);setError("");setStatus("connecting");
