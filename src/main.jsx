@@ -251,7 +251,7 @@ function App() {
    let active=true;
    (async()=>{const {data,error}=await supabase.functions.invoke('k53-school-invitations',{body:{action:'accept',token}});if(!active)return;if(error||data?.error){setInviteNotice(data?.error||error.message);return;}window.history.replaceState({},'',window.location.pathname);setInviteNotice('Invitation accepted. Opening your school workspace…');window.location.reload();})();
    return ()=>{active=false};
- },[session]);
+ },[session,deviceReady]);
  useEffect(()=>{
    if(!session || !deviceReady){setWorkspaceResolved(false);return;}
    let active=true;
