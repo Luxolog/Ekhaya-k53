@@ -89,6 +89,17 @@ begin
 end;
 $unassigned_denial$;
 
+-- The school-level distribution row is not enough to expose the test to every
+-- learner. Only the individual assignment RPC grants this learner visibility.
+select count(*)=0 as test_hidden_before_individual_assignment
+from public.test_templates where id='88000000-0000-4000-8000-000000000001' \\gset
+\\if :test_hidden_before_individual_assignment
+\\echo PASS: school-linked test remains hidden until individual learner assignment
+\\else
+\\echo FAIL: school-linked test exposed before learner assignment
+\\quit 3
+\\endif
+
 -- Learner library visibility must be assignment-gated, not only session-start-gated.
 select count(*)=0 as unassigned_test_hidden
 from public.test_templates where id='88000000-0000-4000-8000-000000000001' \gset
