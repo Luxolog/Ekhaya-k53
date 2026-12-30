@@ -39,28 +39,17 @@ export default function TestBuilderZero({client}){
    setPreview({...data,loading:false,questions:data.questions.map(q=>({...q,image_url:'',image_error:q.image_path?'Loading image…':''}))});
    setBusy(false);
    setNotice('Preview opened. Images load separately.');
-   // Fetch the image through the authenticated Supabase Storage client and
-   // display a local Blob URL. This avoids signed-URL generation / redirect
-   // failures in browser preview while keeping private bucket access protected.
+   // Generate a short-lived private Storage URL, then let the browser render
+   // the image directly. Avoid downloading/encoding the whole object in JS,
+   // which was timing out in the staging preview for attached question images.
    await Promise.all(data.questions.filter(q=>q.image_path).map(async q=>{
     try{
-     const result=await Promise.race([
-      client.storage.from('k53-content').download(q.image_path),
-      new Promise((_,reject)=>setTimeout(()=>reject(new Error('Storage image download timed out after 15 seconds.')),15000))
-     ]);
-     if(result.error)throw result.error;
-     if(!result.data)throw Error('Storage returned an empty image file.');
-     // Convert the downloaded file to a data URL. This avoids Blob URL lifecycle,
-     // browser storage-origin and preview-modal image decoding issues.
-     const imageUrl=await new Promise((resolve,reject)=>{
-      const reader=new FileReader();
-      reader.onload=()=>typeof reader.result==='string'?resolve(reader.result):reject(new Error('Image could not be encoded for preview.'));
-      reader.onerror=()=>reject(new Error('Browser could not read the downloaded image.'));
-      reader.readAsDataURL(result.data);
-     });
-     setPreview(current=>current&&current.test?.id===data.test.id?{...current,questions:current.questions.map(item=>item.id===q.id?{...item,image_url:imageUrl,image_error:''}:item)}:current);
+     const {data:signed,error:signError}=await client.storage.from('k53-content').createSignedUrl(q.image_path,3600);
+     if(signError)throw signError;
+     if(!signed?.signedUrl)throw Error('Storage did not return an image URL.');
+     setPreview(current=>current&&current.test?.id===data.test.id?{...current,questions:current.questions.map(item=>item.id===q.id?{...item,image_url:signed.signedUrl,image_error:''}:item)}:current);
     }catch(e){
-     setPreview(current=>current&&current.test?.id===data.test.id?{...current,questions:current.questions.map(item=>item.id===q.id?{...item,image_url:'',image_error:e.message||'Image could not be downloaded from Storage'}:item)}:current);
+     setPreview(current=>current&&current.test?.id===data.test.id?{...current,questions:current.questions.map(item=>item.id===q.id?{...item,image_url:'',image_error:e.message||'Could not create a private image URL'}:item)}:current);
     }
    }));
   }catch(e){
