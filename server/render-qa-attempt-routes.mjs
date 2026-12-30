@@ -14,8 +14,9 @@ export function createRenderQaAttemptRouter(pool) {
 
   router.post("/:assignmentId/start", async (req, res) => {
     if (!UUID.test(req.params.assignmentId)) return res.status(400).json({ error: "invalid_assignment_id" });
-    const client = await pool.connect();
+    let client;
     try {
+      client = await pool.connect();
       await client.query("begin");
       const assignment = await client.query(
         `select a.id, a.school_id, a.test_id, a.release_id, r.title_snapshot as title
@@ -44,8 +45,8 @@ export function createRenderQaAttemptRouter(pool) {
       }
       await client.query("commit");
       return res.status(200).json({ attempt, test: { id: assignment.rows[0].test_id, title: assignment.rows[0].title } });
-    } catch { await client.query("rollback").catch(() => {}); return res.status(503).json({ error: "attempt_start_unavailable" }); }
-    finally { client.release(); }
+    } catch { if (client) await client.query("rollback").catch(() => {}); return res.status(503).json({ error: "attempt_start_unavailable" }); }
+    finally { client?.release(); }
   });
 
   router.get("/:attemptId/questions", async (req, res) => {
@@ -84,8 +85,9 @@ export function createRenderQaAttemptRouter(pool) {
           seenQuestions.has(answer.questionId)) return res.status(400).json({ error: "invalid_or_duplicate_answer_item" });
       seenQuestions.add(answer.questionId);
     }
-    const client = await pool.connect();
+    let client;
     try {
+      client = await pool.connect();
       await client.query("begin");
       const attempt = await client.query(
         `select id, test_id, school_id, assignment_id, release_id from k53_app.learner_test_attempts
@@ -108,14 +110,15 @@ export function createRenderQaAttemptRouter(pool) {
       }
       await client.query("commit");
       return res.json({ saved: req.body.answers.length });
-    } catch { await client.query("rollback").catch(() => {}); return res.status(503).json({ error: "answers_save_unavailable" }); }
-    finally { client.release(); }
+    } catch { if (client) await client.query("rollback").catch(() => {}); return res.status(503).json({ error: "answers_save_unavailable" }); }
+    finally { client?.release(); }
   });
 
   router.post("/:attemptId/submit", async (req, res) => {
     if (!UUID.test(req.params.attemptId)) return res.status(400).json({ error: "invalid_attempt_id" });
-    const client = await pool.connect();
+    let client;
     try {
+      client = await pool.connect();
       await client.query("begin");
       const attempt = await client.query(
         `select id, test_id, school_id from k53_app.learner_test_attempts
@@ -138,11 +141,11 @@ export function createRenderQaAttemptRouter(pool) {
       await client.query("commit");
       return res.json({ result: submitted.rows[0] });
     } catch (error) {
-      await client.query("rollback").catch(() => {});
+      if (client) await client.query("rollback").catch(() => {});
       if (error?.code === "23514") return res.status(409).json({ error: "attempt_submission_rejected" });
       return res.status(503).json({ error: "attempt_submit_unavailable" });
     }
-    finally { client.release(); }
+    finally { client?.release(); }
   });
 
   router.get("/me/history", async (req, res) => {
