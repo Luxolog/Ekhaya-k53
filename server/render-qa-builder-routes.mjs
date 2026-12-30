@@ -77,11 +77,11 @@ export function createRenderQaBuilderRouter(pool) {
         `select q.id, q.prompt, q.image_path, q.created_at,
                 coalesce(json_agg(json_build_object(
                   'id', o.id, 'key', o.option_key, 'text', o.option_text,
-                  'order', o.display_order, 'correct', case when q.created_by = $1 or exists (select 1 from k53_app.school_memberships staff where staff.school_id = q.school_id and staff.user_id = $1 and staff.status = 'active' and staff.role = any(array['owner','admin','instructor']::text[])) then o.is_correct else false end
+                  'order', o.display_order, 'correct', case when (q.created_by = $1 and (q.school_id is null or exists (select 1 from k53_app.school_memberships own_staff where own_staff.school_id = q.school_id and own_staff.user_id = $1 and own_staff.status = 'active' and own_staff.role = any(array['owner','admin','instructor']::text[])))) or exists (select 1 from k53_app.school_memberships staff where staff.school_id = q.school_id and staff.user_id = $1 and staff.status = 'active' and staff.role = any(array['owner','admin','instructor']::text[])) then o.is_correct else false end
                 ) order by o.display_order) filter (where o.id is not null), '[]'::json) as options
            from k53_app.builder_questions q
            left join k53_app.builder_question_options o on o.question_id = q.id
-          where (q.created_by = $1 or (q.content_scope = 'platform_shared' and q.moderation_status = 'approved')
+          where ((q.created_by = $1 and (q.school_id is null or exists (select 1 from k53_app.school_memberships own_staff where own_staff.school_id = q.school_id and own_staff.user_id = $1 and own_staff.status = 'active' and own_staff.role = any(array['owner','admin','instructor']::text[])))) or (q.content_scope = 'platform_shared' and q.moderation_status = 'approved')
              or (q.school_id = $2 and q.content_scope = 'school_owned' and exists (
                select 1 from k53_app.school_memberships m
                 where m.school_id = q.school_id and m.user_id = $1 and m.status = 'active'
