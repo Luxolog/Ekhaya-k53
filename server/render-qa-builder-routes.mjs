@@ -255,11 +255,11 @@ export function createRenderQaBuilderRouter(pool) {
       const validation = await client.query(
         `select count(*)::int as question_count,
                 count(distinct tq.display_order)::int as distinct_order,
-                count(*) filter (where option_stats.option_count < 2 or option_stats.correct_count <> 1)::int as invalid_questions
+                count(*) filter (where coalesce(option_stats.option_count, 0) < 2 or coalesce(option_stats.correct_count, 0) <> 1)::int as invalid_questions
            from k53_app.builder_test_questions tq
-           join (select question_id, count(*)::int as option_count,
-                        count(*) filter (where is_correct)::int as correct_count
-                   from k53_app.builder_question_options group by question_id) option_stats
+           left join (select question_id, count(*)::int as option_count,
+                             count(*) filter (where is_correct)::int as correct_count
+                        from k53_app.builder_question_options group by question_id) option_stats
              on option_stats.question_id = tq.question_id
           where tq.test_id = $1`,
         [req.params.testId]);
@@ -273,12 +273,22 @@ export function createRenderQaBuilderRouter(pool) {
            from k53_app.builder_test_releases where test_id = $1`,
         [req.params.testId]);
       const releaseNumber = prior.rows[0].latest + 1;
+      if (prior.rows[0].latest > 0) {
+        await client.query(
+          `update k53_app.builder_test_releases set release_status = 'retired', retired_at = now()
+            where test_id = $1 and release_status = 'published'`, [req.params.testId]);
+      }
+      const passMark = req.body?.passMarkPercent === undefined ? 80 : Number(req.body.passMarkPercent);
+      if (!Number.isFinite(passMark) || passMark < 0 || passMark > 100) {
+        await client.query("rollback");
+        return res.status(400).json({ error: "invalid_pass_mark" });
+      }
       const release = await client.query(
         `insert into k53_app.builder_test_releases
            (test_id, release_number, release_status, title_snapshot, question_count, pass_mark_percent, created_by)
          values ($1, $2, 'published', $3, $4, $5, $6)
          returning id, test_id, release_number, release_status, title_snapshot, question_count, pass_mark_percent, published_at`,
-        [req.params.testId, releaseNumber, test.rows[0].title, v.question_count, 80, req.k53Actor.userId]);
+        [req.params.testId, releaseNumber, test.rows[0].title, v.question_count, passMark, req.k53Actor.userId]);
       await client.query(
         `insert into k53_app.builder_test_release_questions
            (release_id, source_question_id, position, prompt_snapshot, image_object_key_snapshot)
