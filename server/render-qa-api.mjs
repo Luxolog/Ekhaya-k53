@@ -3,6 +3,7 @@ import pg from "pg";
 import { createRenderQaAccountRouter } from "./render-qa-account-routes.mjs";
 import { createRenderQaBuilderRouter } from "./render-qa-builder-routes.mjs";
 import { createRenderQaSchoolRouter } from "./render-qa-school-routes.mjs";
+import { createRenderQaLearnerRouter } from "./render-qa-learner-routes.mjs";
 
 const { Pool } = pg;
 const app = express();
@@ -60,6 +61,7 @@ app.get("/api/health", async (_req, res) => {
 app.use("/api/account", createRenderQaAccountRouter(pool));
 app.use("/api/builder", createRenderQaBuilderRouter(pool));
 app.use("/api/schools", createRenderQaSchoolRouter(pool));
+app.use("/api/learners", createRenderQaLearnerRouter(pool));
 
 app.all("/api/*", (_req, res) => {
   res.status(501).json({
