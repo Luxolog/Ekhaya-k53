@@ -56,6 +56,10 @@ export function createRenderQaAttemptRouter(pool) {
           where id = $1 and learner_user_id = $2`,
         [req.params.attemptId, req.k53Actor.userId]);
       if (!attempt.rowCount) return res.status(404).json({ error: "attempt_not_found" });
+      if (attempt.rows[0].status !== "in_progress") {
+        return res.status(409).json({ error: "attempt_closed" });
+      }
+      if (!attempt.rowCount) return res.status(404).json({ error: "attempt_not_found" });
       const questions = await pool.query(
         `select q.id, q.prompt_snapshot as prompt, q.image_object_key_snapshot as image_path, q.position as display_order,
                 coalesce(json_agg(json_build_object('id', o.id, 'text', o.option_text_snapshot)
@@ -133,12 +137,13 @@ export function createRenderQaAttemptRouter(pool) {
   router.get("/me/history", async (req, res) => {
     try {
       const result = await pool.query(
-        `select a.id, a.test_id, t.title, a.status, a.started_at, a.submitted_at,
-                a.correct_count, a.total_count, a.score_percent
+        `select a.id, a.test_id, r.title_snapshot as title, a.status, a.started_at, a.submitted_at,
+                a.correct_count, a.total_count, a.score_percent, r.release_number, r.pass_mark_percent,
+                (a.score_percent >= r.pass_mark_percent) as passed
            from k53_app.learner_test_attempts a
-           join k53_app.builder_tests t on t.id = a.test_id
+           join k53_app.builder_test_releases r on r.id = a.release_id
           where a.learner_user_id = $1
-          order by a.started_at desc`,
+          order by a.started_at desc, a.id`,
         [req.k53Actor.userId]);
       return res.json({ history: result.rows });
     } catch { return res.status(503).json({ error: "attempt_history_unavailable" }); }
