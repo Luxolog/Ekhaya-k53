@@ -84,6 +84,6 @@ test("school-owned builder mutations enforce active editor membership", async ()
   assert.ok((source.match(/school_id is null or exists/g) || []).length >= 1);
   assert.match(source, /m\.role = any\(array\['owner','admin','instructor'\]::text\[\]\)/);
   assert.match(source, /m\.school_id = t\.school_id/);
-  assert.match(source, /m\.school_id = builder_questions\.school_id/);
+  assert.match(source, /m\.school_id = q\.school_id/);
 });
 
