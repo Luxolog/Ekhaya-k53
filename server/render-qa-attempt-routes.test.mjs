@@ -38,3 +38,28 @@ test("learner results query is scoped to authenticated actor and frozen result s
  assert.match(source,/pass_mark_percent/);
  assert.match(source,/learner_results_unavailable/);
 });
+
+test("learner answer writes reject empty, oversized, malformed and duplicate question payloads", async () => {
+ const source=(await import("node:fs")).readFileSync(new URL("./render-qa-attempt-routes.mjs",import.meta.url),"utf8");
+ assert.match(source,/req.body.answers.length > 70/);
+ assert.match(source,/req.body.answers.length === 0/);
+ assert.match(source,/invalid_or_duplicate_answer_item/);
+ assert.match(source,/seenQuestions.has(answer.questionId)/);
+ assert.match(source,/answer_not_in_test/);
+ assert.match(source,/q.release_id = $1 and q.id = $2 and o.id = $3/);
+});
+
+test("closed attempts cannot be reopened for question viewing or answer writes", async () => {
+ const source=(await import("node:fs")).readFileSync(new URL("./render-qa-attempt-routes.mjs",import.meta.url),"utf8");
+ assert.match(source,/attempt.rows[0].status !== "in_progress"/);
+ assert.match(source,/where id = $1 and learner_user_id = $2 and status = 'in_progress' for update/);
+ assert.match(source,/attempt_closed/);
+});
+
+test("submission remains actor-bound and database computes result; API does not accept client score fields", async () => {
+ const source=(await import("node:fs")).readFileSync(new URL("./render-qa-attempt-routes.mjs",import.meta.url),"utf8");
+ assert.match(source,/where id = $1 and learner_user_id = $2 and status = 'in_progress' for update/);
+ assert.match(source,/submit_learner_test_attempt($1)/);
+ assert.match(source,/correct_count, total_count, score_percent, passed/);
+ assert.doesNotMatch(source,/req.body.(correct_count|score_percent|passed|correct|total_count)/);
+});
