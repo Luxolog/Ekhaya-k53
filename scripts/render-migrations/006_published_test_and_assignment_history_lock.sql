@@ -8,7 +8,11 @@ returns trigger language plpgsql set search_path = pg_catalog, k53_app
 as $$
 declare v_question uuid;
 begin
-  if tg_op = 'DELETE' then v_question := old.question_id; else v_question := new.question_id; end if;
+  if tg_table_name = 'builder_questions' then
+    if tg_op = 'DELETE' then v_question := old.id; else v_question := new.id; end if;
+  else
+    if tg_op = 'DELETE' then v_question := old.question_id; else v_question := new.question_id; end if;
+  end if;
   if exists (
     select 1 from k53_app.builder_test_questions tq
     join k53_app.builder_tests t on t.id = tq.test_id
