@@ -161,6 +161,7 @@ export function createRenderQaBuilderRouter(pool) {
     const prompt = typeof req.body?.prompt === "string" ? req.body.prompt.trim() : "";
     const options = req.body?.options;
     const imagePath = typeof req.body?.imagePath === "string" ? req.body.imagePath.trim() : null;
+    const categoryId = typeof req.body?.categoryId === "string" ? req.body.categoryId : null;
     if (!prompt || prompt.length > 8000 || !Array.isArray(options) ||
         options.length < 2 || options.length > 6 ||
         options.some(o => typeof o?.text !== "string" || !o.text.trim() || o.text.length > 1000) ||
@@ -172,7 +173,7 @@ export function createRenderQaBuilderRouter(pool) {
     try {
       await client.query("begin");
       const existing = await client.query(
-        `select id from k53_app.builder_questions where id = $1 and created_by = $2 for update`,
+        `select id, school_id, content_scope from k53_app.builder_questions where id = $1 and created_by = $2 for update`,
         [req.params.questionId, req.k53Actor.userId]);
       if (!existing.rowCount) {
         await client.query("rollback");
@@ -187,9 +188,21 @@ export function createRenderQaBuilderRouter(pool) {
         await client.query("rollback");
         return res.status(409).json({ error: "question_locked_by_completed_test" });
       }
+      if (categoryId) {
+        const category = await client.query(
+          `select c.id from k53_app.question_categories c
+             where c.id = $1 and c.status = 'active'
+               and (( $2::uuid is not null and c.school_id = $2 and c.content_scope = 'school_owned')
+                 or ($2::uuid is null and c.school_id is null and c.content_scope = 'platform_shared'))`,
+          [categoryId, existing.rows[0].school_id]);
+        if (!category.rowCount) {
+          await client.query("rollback");
+          return res.status(403).json({ error: "question_category_scope_denied" });
+        }
+      }
       await client.query(
-        `update k53_app.builder_questions set prompt = $1, image_path = coalesce($2, image_path) where id = $3`,
-        [prompt, imagePath || null, req.params.questionId]);
+        `update k53_app.builder_questions set prompt = $1, image_path = coalesce($2, image_path), category_id = $3 where id = $4`,
+        [prompt, imagePath || null, categoryId, req.params.questionId]);
       await client.query(`delete from k53_app.builder_question_options where question_id = $1`, [req.params.questionId]);
       const savedOptions = [];
       for (let i = 0; i < options.length; i++) {
