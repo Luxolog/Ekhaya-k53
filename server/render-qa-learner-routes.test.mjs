@@ -23,3 +23,13 @@ test("assignment endpoint is transaction-oriented and validates completed test /
   assert.match(source, /release_status = 'published'/);
   assert.match(source, /learner\.test\.assigned/);
 });
+
+test("learner assignment feed is pinned to the assignment's immutable release snapshot", async () => {
+ const source=(await import("node:fs")).readFileSync(new URL("./render-qa-learner-routes.mjs",import.meta.url),"utf8");
+ assert.match(source,/join k53_app.builder_test_releases r on r.id = a.release_id/);
+ assert.match(source,/r.title_snapshot as title/);
+ assert.match(source,/a.release_id, r.release_number/);
+ assert.match(source,/r.question_count, r.pass_mark_percent/);
+ assert.match(source,/r.release_status in ('published','retired')/);
+ assert.match(source,/r.test_id = a.test_id/);
+});
