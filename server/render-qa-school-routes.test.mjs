@@ -6,7 +6,7 @@ test("school router exposes membership endpoints protected by session and school
   const pool = { query: async () => ({ rowCount: 0, rows: [] }), connect: async () => ({ query: async () => ({ rowCount: 0, rows: [] }), release() {} }) };
   const router = createRenderQaSchoolRouter(pool);
   const routes = router.stack.filter(layer => layer.route).map(layer => ({
-    path: layer.route.path, methods: layer.route.methods,
+    path: layer.route.path, methods: { ...layer.route.methods },
   }));
   assert.deepEqual(routes, [
     { path: "/", methods: { get: true } },
