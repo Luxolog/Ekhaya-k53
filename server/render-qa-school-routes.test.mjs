@@ -18,10 +18,10 @@ test("school router exposes membership endpoints protected by session and school
   assert.ok(router.stack[2].route.stack.length > 1);
 });
 
-test("school invitation endpoint requires existing verified identity onboarding", () => {
+test("school invitation endpoint fails closed until verified token acceptance is implemented", async () => {
   const pool = { query: async () => ({ rowCount: 0, rows: [] }), connect: async () => ({ query: async () => ({ rowCount: 0, rows: [] }), release() {} }) };
   const router = createRenderQaSchoolRouter(pool);
   const invite = router.stack.find(layer => layer.route?.path === "/:schoolId/invitations");
   assert.ok(invite);
-  assert.equal(typeof invite.route.stack.at(-1).handle, "function");
+  const handler = invite.route.stack.at(-1).handle;\n  let statusCode = 200;\n  let payload;\n  const res = { status(code) { statusCode = code; return this; }, json(value) { payload = value; return this; } };\n  await handler({}, res);\n  assert.equal(statusCode, 501);\n  assert.equal(payload.error, "verified_invitation_flow_not_implemented");
 });
