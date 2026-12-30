@@ -18,11 +18,11 @@ export function createRenderQaAttemptRouter(pool) {
     try {
       await client.query("begin");
       const assignment = await client.query(
-        `select a.id, a.school_id, a.test_id, t.title
+        `select a.id, a.school_id, a.test_id, a.release_id, r.title_snapshot as title
            from k53_app.learner_test_assignments a
-           join k53_app.builder_tests t on t.id = a.test_id
+           join k53_app.builder_test_releases r on r.id = a.release_id
           where a.id = $1 and a.learner_user_id = $2
-            and a.status in ('assigned','started') and t.status = 'completed'
+            and a.status in ('assigned','started') and r.release_status = 'published'
           for update of a`,
         [req.params.assignmentId, req.k53Actor.userId]);
       if (!assignment.rowCount) { await client.query("rollback"); return res.status(404).json({ error: "assignment_not_found" }); }
@@ -35,10 +35,10 @@ export function createRenderQaAttemptRouter(pool) {
       let attempt = prior.rows[0];
       if (!attempt) {
         const created = await client.query(
-          `insert into k53_app.learner_test_attempts (assignment_id, school_id, test_id, learner_user_id, status)
-           values ($1, $2, $3, $4, 'in_progress')
+          `insert into k53_app.learner_test_attempts (assignment_id, school_id, test_id, learner_user_id, release_id, status)
+           values ($1, $2, $3, $4, $5, 'in_progress')
            returning id, status, started_at, submitted_at`,
-          [assignment.rows[0].id, assignment.rows[0].school_id, assignment.rows[0].test_id, req.k53Actor.userId]);
+          [assignment.rows[0].id, assignment.rows[0].school_id, assignment.rows[0].test_id, req.k53Actor.userId, assignment.rows[0].release_id]);
         attempt = created.rows[0];
         await client.query(`update k53_app.learner_test_assignments set status = 'started', updated_at = now() where id = $1`, [assignment.rows[0].id]);
       }
@@ -52,21 +52,20 @@ export function createRenderQaAttemptRouter(pool) {
     if (!UUID.test(req.params.attemptId)) return res.status(400).json({ error: "invalid_attempt_id" });
     try {
       const attempt = await pool.query(
-        `select id, test_id, status from k53_app.learner_test_attempts
+        `select id, test_id, release_id, status from k53_app.learner_test_attempts
           where id = $1 and learner_user_id = $2`,
         [req.params.attemptId, req.k53Actor.userId]);
       if (!attempt.rowCount) return res.status(404).json({ error: "attempt_not_found" });
       const questions = await pool.query(
-        `select q.id, q.prompt, q.image_path, tq.display_order,
-                coalesce(json_agg(json_build_object('id', o.id, 'text', o.option_text)
-                  order by o.display_order) filter (where o.id is not null), '[]'::json) as options
-           from k53_app.builder_test_questions tq
-           join k53_app.builder_questions q on q.id = tq.question_id
-           left join k53_app.builder_question_options o on o.question_id = q.id
-          where tq.test_id = $1
-          group by q.id, q.prompt, q.image_path, tq.display_order
-          order by tq.display_order`,
-        [attempt.rows[0].test_id]);
+        `select q.id, q.prompt_snapshot as prompt, q.image_object_key_snapshot as image_path, q.position as display_order,
+                coalesce(json_agg(json_build_object('id', o.id, 'text', o.option_text_snapshot)
+                  order by o.position) filter (where o.id is not null), '[]'::json) as options
+           from k53_app.builder_test_release_questions q
+           left join k53_app.builder_test_release_options o on o.release_question_id = q.id
+          where q.release_id = $1
+          group by q.id, q.prompt_snapshot, q.image_object_key_snapshot, q.position
+          order by q.position`,
+        [attempt.rows[0].release_id]);
       return res.json({ status: attempt.rows[0].status, questions: questions.rows });
     } catch { return res.status(503).json({ error: "attempt_questions_unavailable" }); }
   });
@@ -78,22 +77,22 @@ export function createRenderQaAttemptRouter(pool) {
     try {
       await client.query("begin");
       const attempt = await client.query(
-        `select id, test_id from k53_app.learner_test_attempts
+        `select id, test_id, release_id from k53_app.learner_test_attempts
           where id = $1 and learner_user_id = $2 and status = 'in_progress' for update`,
         [req.params.attemptId, req.k53Actor.userId]);
       if (!attempt.rowCount) { await client.query("rollback"); return res.status(404).json({ error: "active_attempt_not_found" }); }
       for (const answer of req.body.answers) {
         if (!UUID.test(answer?.questionId) || !UUID.test(answer?.optionId)) { await client.query("rollback"); return res.status(400).json({ error: "invalid_answer_item" }); }
         const valid = await client.query(
-          `select 1 from k53_app.builder_test_questions tq
-           join k53_app.builder_question_options o on o.question_id = tq.question_id
-          where tq.test_id = $1 and tq.question_id = $2 and o.id = $3`,
-          [attempt.rows[0].test_id, answer.questionId, answer.optionId]);
+          `select 1 from k53_app.builder_test_release_questions q
+           join k53_app.builder_test_release_options o on o.release_question_id = q.id
+          where q.release_id = $1 and q.id = $2 and o.id = $3`,
+          [attempt.rows[0].release_id, answer.questionId, answer.optionId]);
         if (!valid.rowCount) { await client.query("rollback"); return res.status(400).json({ error: "answer_not_in_test" }); }
         await client.query(
-          `insert into k53_app.learner_test_answers (attempt_id, question_id, selected_option_id)
+          `insert into k53_app.learner_test_answers (attempt_id, release_question_id, release_option_id)
            values ($1, $2, $3)
-           on conflict (attempt_id, question_id) do update set selected_option_id = excluded.selected_option_id, updated_at = now()`,
+           on conflict (attempt_id, release_question_id) do update set release_option_id = excluded.release_option_id, updated_at = now()`,
           [attempt.rows[0].id, answer.questionId, answer.optionId]);
       }
       await client.query("commit");
@@ -112,27 +111,11 @@ export function createRenderQaAttemptRouter(pool) {
           where id = $1 and learner_user_id = $2 and status = 'in_progress' for update`,
         [req.params.attemptId, req.k53Actor.userId]);
       if (!attempt.rowCount) { await client.query("rollback"); return res.status(404).json({ error: "active_attempt_not_found" }); }
-      const score = await client.query(
-        `select count(*) filter (where selected.id = correct.id)::int as correct_count,
-                count(tq.question_id)::int as total_count
-           from k53_app.builder_test_questions tq
-           join k53_app.builder_question_options correct
-             on correct.question_id = tq.question_id and correct.is_correct = true
-           left join k53_app.learner_test_answers a
-             on a.attempt_id = $1 and a.question_id = tq.question_id
-           left join k53_app.builder_question_options selected
-             on selected.id = a.selected_option_id and selected.question_id = tq.question_id
-          where tq.test_id = $2`,
-        [attempt.rows[0].id, attempt.rows[0].test_id]);
-      const correct = score.rows[0].correct_count;
-      const total = score.rows[0].total_count;
-      if (!total || total > 70) { await client.query("rollback"); return res.status(409).json({ error: "test_question_count_invalid" }); }
-      const pct = Math.round((correct / total) * 10000) / 100;
       const submitted = await client.query(
-        `update k53_app.learner_test_attempts
-            set status = 'submitted', submitted_at = now(), correct_count = $2, total_count = $3, score_percent = $4
-          where id = $1 returning id, status, submitted_at, correct_count, total_count, score_percent`,
-        [attempt.rows[0].id, correct, total, pct]);
+        `select attempt_id as id, 'submitted'::text as status, submitted_at,
+                correct_count, total_count, score_percent, passed
+           from k53_app.submit_learner_test_attempt($1)`,
+        [attempt.rows[0].id]);
       await client.query(
         `update k53_app.learner_test_assignments set status = 'completed', updated_at = now() where id = (select assignment_id from k53_app.learner_test_attempts where id = $1)`,
         [attempt.rows[0].id]);
