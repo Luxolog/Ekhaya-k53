@@ -22,6 +22,11 @@ create trigger learner_answer_submission_lock_trg
 before insert or update or delete on k53_app.learner_test_answers
 for each row execute function k53_app.prevent_submitted_answer_mutation();
 
+-- Release-question identity must be unique per attempt even while legacy source IDs remain.
+create unique index if not exists learner_answers_one_release_question_per_attempt_uq
+  on k53_app.learner_test_answers(attempt_id, release_question_id)
+  where release_question_id is not null;
+
 -- Protect all status and result fields from client-side score/status forgery.
 create or replace function k53_app.guard_attempt_submission_result()
 returns trigger language plpgsql set search_path = pg_catalog, k53_app
