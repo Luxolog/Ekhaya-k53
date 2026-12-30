@@ -56,7 +56,7 @@ export function createRenderQaSchoolRouter(pool) {
         `update k53_app.school_memberships
             set role = coalesce($1, role), status = coalesce($2, status), updated_at = now()
           where school_id = $3 and user_id = $4
-            and not (role = 'owner' and $5 <> 'owner')
+            and role <> 'owner'
           returning school_id, user_id, role, status`,
         [role ?? null, status ?? null, req.params.schoolId, req.params.userId, req.k53SchoolMembership.role]);
       if (!result.rowCount) return res.status(404).json({ error: "membership_not_found_or_owner_protected" });
