@@ -21,3 +21,9 @@ test("Render QA API mounts auth exchange but remains database-target guarded", (
   assert.match(api, /app\.use\("\/api\/auth", createRenderQaAuthRouter\(pool\)\)/);
   assert.match(api, /ekhaya_k53_qa_db/);
 });
+
+test("Render QA identity exchange protects transaction connection acquisition", () => {
+  assert.match(authRoute, /let client;\s*let localUserId;\s*try \{\s*client = await pool\.connect\(\);\s*await client\.query\("begin"\);/);
+  assert.match(authRoute, /if \(client\) await client\.query\("rollback"\)\.catch\(\(\) => \{\}\)/);
+  assert.match(authRoute, /client\?\.release\(\)/);
+});
