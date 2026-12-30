@@ -62,7 +62,12 @@ export function createRenderQaLearnerRouter(pool) {
         `select a.id, a.school_id, a.test_id, t.title, a.status, a.assigned_at
            from k53_app.learner_test_assignments a
            join k53_app.builder_tests t on t.id = a.test_id
+          join k53_app.schools s on s.id = a.school_id
+           join k53_app.school_memberships m on m.school_id = a.school_id and m.user_id = a.learner_user_id
+           join k53_app.users u on u.id = a.learner_user_id
           where a.learner_user_id = $1 and a.status in ('assigned','started') and t.status = 'completed'
+            and s.status = 'active' and m.role = 'learner' and m.status = 'active'
+            and u.account_status = 'active'
           order by a.assigned_at desc`,
         [req.k53Actor.userId]);
       return res.json({ assignments: result.rows });
