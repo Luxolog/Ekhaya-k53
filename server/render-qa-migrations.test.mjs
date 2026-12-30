@@ -1,0 +1,39 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+
+const root = path.resolve("scripts/render-migrations");
+const migrationFiles = fs.readdirSync(root).filter(name => /^\\d{3}_[a-z0-9_-]+\\.sql$/i.test(name)).sort();
+
+test("Render QA migration files are sequential, scoped and present", () => {
+  assert.deepEqual(migrationFiles, [
+    "001_builder_domain_schema.sql",
+    "002_identity_school_sessions.sql",
+    "003_learner_assignments_schema.sql",
+    "004_learner_attempts_schema.sql",
+    "005_attempt_answer_integrity.sql",
+    "006_published_test_and_assignment_history_lock.sql",
+  ]);
+  for (const name of migrationFiles) {
+    const sql = fs.readFileSync(path.join(root, name), "utf8");
+    assert.match(sql, /k53_app\\./, name);
+    assert.doesNotMatch(sql, /drop database|truncate .* cascade/i, name);
+    assert.doesNotMatch(sql, /supabase\\.com|auth\\.users/i, name);
+  }
+});
+
+test("Render QA SQL protects attempt tuple and answer-option ownership", () => {
+  const sql = fs.readFileSync(path.join(root, "005_attempt_answer_integrity.sql"), "utf8");
+  assert.match(sql, /learner_attempts_one_active_per_assignment_idx/);
+  assert.match(sql, /enforce_attempt_assignment_context/);
+  assert.match(sql, /enforce_answer_option_question/);
+});
+
+test("completed test content, links and assignment history are locked", () => {
+  const sql = fs.readFileSync(path.join(root, "006_published_test_and_assignment_history_lock.sql"), "utf8");
+  assert.match(sql, /prevent_published_test_question_mutation/);
+  assert.match(sql, /prevent_completed_test_link_mutation/);
+  assert.match(sql, /prevent_assignment_reset_after_attempt/);
+  assert.match(sql, /builder_test_question_completed_lock_trg/);
+});
