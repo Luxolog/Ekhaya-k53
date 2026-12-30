@@ -37,10 +37,10 @@ export function createRenderQaLearnerRouter(pool) {
            join k53_app.builder_test_releases r on r.test_id = t.id and r.release_status = 'published'
           where t.id = $1 and t.school_id = $2 and t.status = 'completed'
             and exists (select 1 from k53_app.school_memberships manager
-              where manager.school_id = t.school_id and manager.user_id = $4
+              where manager.school_id = t.school_id and manager.user_id = $3
                 and manager.status = 'active' and manager.role = any(array['owner','admin','instructor']::text[]))
           for share of t, r`,
-        [testId, req.params.schoolId, req.k53Actor.userId, req.k53Actor.userId]);
+        [testId, req.params.schoolId, req.k53Actor.userId]);
       if (!test.rowCount) { await client.query("rollback"); return res.status(404).json({ error: "published_test_not_found_or_not_owned" }); }
       const assignment = await client.query(
         `insert into k53_app.learner_test_assignments (school_id, learner_user_id, test_id, release_id, assigned_by, status)
