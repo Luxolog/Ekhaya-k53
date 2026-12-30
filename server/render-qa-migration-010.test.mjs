@@ -13,6 +13,7 @@ test("Render migration 010 derives and freezes results on the server",()=>{
  assert.match(sql,/Published release question count is inconsistent/);
  assert.match(sql,/revoke all on function k53_app\.submit_learner_test_attempt\(uuid\) from public/);
  assert.match(sql,/Closed attempts are immutable/);
+ assert.match(sql,/learner_answers_one_release_question_per_attempt_uq/);
  assert.match(sql,/Answers can only be changed while an attempt is in progress/);
  assert.doesNotMatch(sql,/p_score|p_correct/);
 });
