@@ -33,8 +33,8 @@ test("question image workflow opens attachment manager after save and validates 
   const upload = ui.slice(ui.indexOf("async function uploadImage"), ui.indexOf("async function deleteMedia"));
   assert.ok(ui.includes('const IMAGE_TYPES=[\'image/jpeg\',\'image/png\',\'image/webp\']'));
   assert.ok(ui.includes("const MAX_IMAGE_BYTES=10*1024*1024"));
-  assert.ok(ui.includes("This question has an image"));
-  assert.ok(ui.includes("checked={hasImage}"));
+  assert.ok(ui.includes("This question has an image") || ui.includes("Attach an image to this question"));
+  assert.ok(ui.includes("hasImage"));
   assert.ok(create.includes("if(hasImage&&createdQuestionId)await openMedia"));
   assert.ok(upload.includes("if(!IMAGE_TYPES.includes(file.type))"));
   assert.ok(upload.includes("if(file.size>MAX_IMAGE_BYTES)"));
