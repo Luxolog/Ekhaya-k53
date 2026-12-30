@@ -63,3 +63,11 @@ test("submission remains actor-bound and database computes result; API does not 
  assert.match(source,/correct_count, total_count, score_percent, passed/);
  assert.doesNotMatch(source,/req.body.(correct_count|score_percent|passed|correct|total_count)/);
 });
+
+test("empty and malformed learner answer payloads are rejected before database connection", async () => {
+ const source=(await import("node:fs")).readFileSync(new URL("./render-qa-attempt-routes.mjs",import.meta.url),"utf8");
+ const route=source.slice(source.indexOf('router.put("/:attemptId/answers"'),source.indexOf('router.post("/:attemptId/submit"'));
+ assert.ok(route.indexOf('req.body.answers.length === 0') < route.indexOf('pool.connect()'));
+ assert.ok(route.indexOf('invalid_or_duplicate_answer_item') < route.indexOf('pool.connect()'));
+ assert.doesNotMatch(route,/await client\.query\("rollback"\);\s*return res\.status\(400\)\.json\(\{ error: "answers_required" \}\)/);
+});
