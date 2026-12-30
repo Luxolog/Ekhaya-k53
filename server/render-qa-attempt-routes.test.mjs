@@ -27,4 +27,13 @@ test("attempt source keeps answer keys server-side and calculates score from sto
   assert.match(startRoute, /m\.role = 'learner' and m\.status = 'active'/);
   assert.match(startRoute, /s\.status = 'active'/);
   assert.match(startRoute, /u\.account_status = 'active'/);
+  for (const routeName of ['router.get("/:attemptId/questions"', 'router.put("/:attemptId/answers"', 'router.post("/:attemptId/submit"', 'router.get("/me/history"']) {
+    const start = source.indexOf(routeName);
+    assert.notEqual(start, -1);
+    const next = source.indexOf('router.', start + routeName.length);
+    const routeSource = source.slice(start, next === -1 ? source.length : next);
+    assert.match(routeSource, /m\.status = 'active'/, routeName);
+    assert.match(routeSource, /s\.status = 'active'/, routeName);
+    assert.match(routeSource, /u\.account_status = 'active'/, routeName);
+  }
 });
