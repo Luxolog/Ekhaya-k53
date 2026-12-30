@@ -54,3 +54,27 @@ test("question edits are blocked when a question is linked to a completed test",
   assert.match(source, /question_locked_by_completed_test/);
   assert.match(source, /t\.status = 'completed'/);
 });
+
+test("school-scoped test creation requires active school editor membership and stores school ownership", async () => {
+  const source = (await import("node:fs")).readFileSync(new URL("./render-qa-builder-routes.mjs", import.meta.url), "utf8");
+  assert.match(source, /school_id, content_scope/);
+  assert.match(source, /s\.status = 'active'/);
+  assert.match(source, /m\.status = 'active'/);
+  assert.match(source, /role = any\(array\['owner','admin','instructor'\]::text\[\]\)/);
+  assert.match(source, /values \(\$1, \$2\) returning id, title, status, created_at/);
+});
+
+test("school question creation stores category and requires category ownership to match school", async () => {
+  const source = (await import("node:fs")).readFileSync(new URL("./render-qa-builder-routes.mjs", import.meta.url), "utf8");
+  assert.match(source, /school_id, content_scope, category_id/);
+  assert.match(source, /c\.school_id = s\.id and c\.content_scope = 'school_owned' and c\.status = 'active'/);
+  assert.match(source, /school_or_category_access_denied/);
+  assert.match(source, /q\.school_id = t\.school_id/);
+});
+
+test("school content visibility is membership-scoped and shared questions are approved-only", async () => {
+  const source = (await import("node:fs")).readFileSync(new URL("./render-qa-builder-routes.mjs", import.meta.url), "utf8");
+  assert.match(source, /q\.content_scope = 'platform_shared' and q\.moderation_status = 'approved'/);
+  assert.match(source, /m\.school_id = q\.school_id and m\.user_id = \$1 and m\.status = 'active'/);
+  assert.match(source, /t\.school_id = \$2 and exists/);
+});
