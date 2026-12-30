@@ -31,3 +31,12 @@ test("school invitation endpoint fails closed until verified token acceptance is
   assert.equal(statusCode, 501);
   assert.equal(payload.error, "verified_invitation_flow_not_implemented");
 });
+
+
+test("membership update protects the last active school admin", async () => {
+  const source = (await import("node:fs")).readFileSync(new URL("./render-qa-school-routes.mjs", import.meta.url), "utf8");
+  const route = source.slice(source.indexOf('router.patch("/:schoolId/members/:userId"'));
+  assert.match(route, /select id from k53_app\.schools where id = \$1 for update/);
+  assert.match(route, /cannot_remove_last_active_admin/);
+  assert.match(route, /role = 'admin' and status = 'active'/);
+});
