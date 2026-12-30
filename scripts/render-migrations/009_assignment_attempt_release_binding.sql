@@ -138,4 +138,10 @@ comment on column k53_app.learner_test_answers.release_question_id is
 comment on column k53_app.learner_test_answers.release_option_id is
   'Immutable release option selected; learner delivery must never reveal the is_correct answer key.';
 
+-- Keep legacy builder references nullable: release-aware learner answers are keyed
+-- only by immutable release question/option IDs, not mutable source rows.
+alter table k53_app.learner_test_answers
+  alter column question_id drop not null,
+  alter column selected_option_id drop not null;
+
 commit;
