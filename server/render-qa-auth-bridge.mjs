@@ -1,36 +1,40 @@
 import express from "express";
-import { jwtVerify, createRemoteJWKSet } from "jose";
 import { createSession } from "./render-qa-session.mjs";
 
 const PROVIDER = "supabase";
 
-export function createSupabaseTokenVerifier({
-  issuer,
-  audience = "authenticated",
-  jwksUrl,
-  fetchImpl,
+export function createSupabaseUserVerifier({
+  authUrl = process.env.SUPABASE_AUTH_URL,
+  publishableKey = process.env.SUPABASE_PUBLISHABLE_KEY,
+  fetchImpl = fetch,
 } = {}) {
-  if (!issuer || !audience || !jwksUrl) {
-    throw new Error("Supabase JWT bridge requires configured issuer, audience and JWKS URL.");
+  if (!authUrl || !publishableKey || !/^https:\/\//i.test(authUrl)) {
+    throw new Error("Supabase bridge requires SUPABASE_AUTH_URL and server-side publishable key configuration.");
   }
-  const jwks = createRemoteJWKSet(new URL(jwksUrl), fetchImpl ? { fetcher: fetchImpl } : undefined);
+  const base = authUrl.replace(/\/+$/, "");
   return async (token) => {
-    const { payload } = await jwtVerify(token, jwks, {
-      issuer,
-      audience,
-      algorithms: ["ES256", "RS256"],
+    const response = await fetchImpl(`${base}/auth/v1/user`, {
+      method: "GET",
+      headers: {
+        apikey: publishableKey,
+        authorization: `Bearer ${token}`,
+        accept: "application/json",
+      },
+      signal: AbortSignal.timeout(8000),
     });
-    if (payload.role !== "authenticated" ||
-        payload.email_confirmed_at == null && payload.email_verified !== true ||
-        typeof payload.sub !== "string" || !payload.sub ||
-        typeof payload.email !== "string" || !payload.email.trim()) {
-      throw new Error("Supabase identity token is not a verified user token.");
+    if (!response.ok) throw new Error("Supabase Auth rejected the access token.");
+    const user = await response.json();
+    if (!user || typeof user.id !== "string" || !user.id ||
+        typeof user.email !== "string" || !user.email.trim() ||
+        !(user.email_confirmed_at || user.confirmed_at) ||
+        user.is_anonymous === true) {
+      throw new Error("Supabase Auth user is not a confirmed, permanent email identity.");
     }
     return {
-      subject: payload.sub,
-      email: payload.email.trim().toLowerCase(),
-      displayName: typeof payload.user_metadata?.full_name === "string"
-        ? payload.user_metadata.full_name.trim().slice(0, 160)
+      subject: user.id,
+      email: user.email.trim().toLowerCase(),
+      displayName: typeof user.user_metadata?.full_name === "string"
+        ? user.user_metadata.full_name.trim().slice(0, 160)
         : "",
     };
   };
