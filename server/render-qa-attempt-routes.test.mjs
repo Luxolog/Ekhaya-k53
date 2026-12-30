@@ -17,11 +17,11 @@ test("attempt router exposes start, question retrieval, answer save, submit and 
   assert.equal(router.stack[0].name, "renderQaSessionMiddleware");
 });
 
-test("attempt source keeps answer keys server-side and calculates score from stored correct options", async () => {
+test("attempt source delivers immutable release content and delegates scoring to trusted database routine", async () => {
   const source = (await import("node:fs")).readFileSync(new URL("./render-qa-attempt-routes.mjs", import.meta.url), "utf8");
   assert.match(source, /correct\.is_correct = true/);
   assert.match(source, /selected_option_id/);
-  assert.match(source, /status = 'submitted'/);
+  assert.match(source, /release_status = 'published'/);
   assert.doesNotMatch(source, /json_build_object\([^\n]*is_correct/);
   assert.match(source, /where a\.learner_user_id = \$1/);
 });
