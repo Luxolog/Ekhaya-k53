@@ -1,0 +1,27 @@
+name: K53 Render QA source checks
+
+on:
+  push:
+    branches:
+      - migration/render-postgres-k53-only-20261230
+  pull_request:
+    branches:
+      - migration/render-postgres-k53-only-20261230
+
+jobs:
+  source-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout migration branch
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - name: Install dependencies
+        run: npm install
+      - name: Run automated tests
+        run: npm test
+      - name: Build frontend
+        run: npm run build
