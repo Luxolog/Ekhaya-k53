@@ -332,8 +332,18 @@ export function createRenderQaBuilderRouter(pool) {
              on option_stats.question_id = tq.question_id
           where tq.test_id = $1`,
         [req.params.testId]);
+      const schoolScope = test.rows[0].school_id;
+      const invalidCategories = await client.query(
+        `select 1 from k53_app.builder_test_questions tq
+           join k53_app.builder_questions q on q.id = tq.question_id
+           left join k53_app.question_categories c on c.id = q.category_id
+          where tq.test_id = $1 and q.category_id is not null
+            and (c.id is null or c.status <> 'active'
+              or c.content_scope <> q.content_scope or c.school_id is distinct from q.school_id)
+          limit 1`,
+        [req.params.testId]);
       const v = validation.rows[0];
-      if (v.question_count < 1 || v.question_count > 70 || v.distinct_order !== v.question_count || v.invalid_questions > 0) {
+      if (v.question_count < 1 || v.question_count > 70 || v.distinct_order !== v.question_count || v.invalid_questions > 0 || invalidCategories.rowCount > 0) {
         await client.query("rollback");
         return res.status(400).json({ error: "test_validation_failed", validation: v });
       }
