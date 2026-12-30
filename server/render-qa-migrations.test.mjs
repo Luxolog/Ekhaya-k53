@@ -27,6 +27,15 @@ test("Render QA migration files are sequential, scoped and present", () => {
   }
 });
 
+test("migration runner and API health enforce exact QA database role identity", () => {
+  const runner = fs.readFileSync(path.resolve("scripts/render-k53-migrate.mjs"), "utf8");
+  const api = fs.readFileSync(path.resolve("server/render-qa-api.mjs"), "utf8");
+  assert.match(runner, /identity\.rows\[0\]\.db !== "ekhaya_k53_qa_db"/);
+  assert.match(runner, /identity\.rows\[0\]\.usr !== "ekhaya_k53_qa_db_user"/);
+  assert.match(api, /result\.rows\[0\]\.database_name !== "ekhaya_k53_qa_db"/);
+  assert.match(api, /result\.rows\[0\]\.database_user !== "ekhaya_k53_qa_db_user"/);
+});
+
 test("Render QA SQL protects attempt tuple and answer-option ownership", () => {
   const sql = fs.readFileSync(path.join(root, "005_attempt_answer_integrity.sql"), "utf8");
   assert.match(sql, /learner_attempts_one_active_per_assignment_idx/);
