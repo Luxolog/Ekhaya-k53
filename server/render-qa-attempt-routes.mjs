@@ -122,7 +122,7 @@ export function createRenderQaAttemptRouter(pool) {
       await client.query(
         `insert into k53_app.audit_events (actor_user_id, school_id, event_type, target_type, target_id, metadata)
          values ($1, $2, 'learner.test.submitted', 'attempt', $3, $4::jsonb)`,
-        [req.k53Actor.userId, attempt.rows[0].school_id, attempt.rows[0].id, JSON.stringify({ correct, total, pct })]);
+        [req.k53Actor.userId, attempt.rows[0].school_id, attempt.rows[0].id, JSON.stringify({ correct: submitted.rows[0].correct_count, total: submitted.rows[0].total_count, pct: submitted.rows[0].score_percent, passed: submitted.rows[0].passed })]);
       await client.query("commit");
       return res.json({ result: submitted.rows[0] });
     } catch { await client.query("rollback").catch(() => {}); return res.status(503).json({ error: "attempt_submit_unavailable" }); }
