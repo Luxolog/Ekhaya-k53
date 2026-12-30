@@ -26,9 +26,12 @@ export function createRenderQaLearnerRouter(pool) {
     try {
       await client.query("begin");
       const learner = await client.query(
-        `select id from k53_app.school_memberships
-          where school_id = $1 and user_id = $2 and role = 'learner' and status = 'active'
-          for share`,
+        `select m.id from k53_app.school_memberships m
+           join k53_app.schools s on s.id = m.school_id
+           join k53_app.users u on u.id = m.user_id
+          where m.school_id = $1 and m.user_id = $2 and m.role = 'learner' and m.status = 'active'
+            and s.status = 'active' and u.account_status = 'active'
+          for share of m, s, u`,
         [req.params.schoolId, req.params.learnerId]);
       if (!learner.rowCount) { await client.query("rollback"); return res.status(404).json({ error: "active_learner_not_found" }); }
       const test = await client.query(
