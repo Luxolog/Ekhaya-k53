@@ -1,11 +1,6 @@
 import express from "express";
 import { requireRenderQaSession } from "./render-qa-authz.mjs";
 
-/**
- * Render QA user-owned test/question CRUD.
- * This first slice is strictly personal ownership, not school publishing,
- * assignments, scoring, or learner delivery.
- */
 export function createRenderQaBuilderRouter(pool) {
   const router = express.Router();
   router.use(requireRenderQaSession(pool));
@@ -17,32 +12,48 @@ export function createRenderQaBuilderRouter(pool) {
                 count(tq.question_id)::int as question_count
            from k53_app.builder_tests t
            left join k53_app.builder_test_questions tq on tq.test_id = t.id
-          where t.created_by = $1
-          group by t.id
+          where t.created_by = $1 group by t.id
           order by t.created_at desc, t.id`,
-        [req.k53Actor.userId]
-      );
+        [req.k53Actor.userId]);
       return res.json({ tests: result.rows });
-    } catch {
-      return res.status(503).json({ error: "builder_tests_unavailable" });
-    }
+    } catch { return res.status(503).json({ error: "builder_tests_unavailable" }); }
   });
 
   router.post("/tests", async (req, res) => {
     const title = typeof req.body?.title === "string" ? req.body.title.trim() : "";
-    if (!title || title.length > 160) {
-      return res.status(400).json({ error: "invalid_test_title" });
-    }
+    if (!title || title.length > 160) return res.status(400).json({ error: "invalid_test_title" });
     try {
       const result = await pool.query(
         `insert into k53_app.builder_tests (title, created_by)
          values ($1, $2) returning id, title, status, created_at`,
-        [title, req.k53Actor.userId]
-      );
+        [title, req.k53Actor.userId]);
       return res.status(201).json({ test: result.rows[0] });
-    } catch {
-      return res.status(503).json({ error: "builder_test_create_unavailable" });
-    }
+    } catch { return res.status(503).json({ error: "builder_test_create_unavailable" }); }
+  });
+
+  router.patch("/tests/:testId", async (req, res) => {
+    const title = typeof req.body?.title === "string" ? req.body.title.trim() : "";
+    if (!title || title.length > 160) return res.status(400).json({ error: "invalid_test_title" });
+    try {
+      const result = await pool.query(
+        `update k53_app.builder_tests set title = $1
+          where id = $2 and created_by = $3 and status = 'draft'
+          returning id, title, status, created_at`,
+        [title, req.params.testId, req.k53Actor.userId]);
+      if (!result.rowCount) return res.status(404).json({ error: "draft_test_not_found" });
+      return res.json({ test: result.rows[0] });
+    } catch { return res.status(503).json({ error: "builder_test_update_unavailable" }); }
+  });
+
+  router.delete("/tests/:testId", async (req, res) => {
+    try {
+      const result = await pool.query(
+        `delete from k53_app.builder_tests
+          where id = $1 and created_by = $2 and status = 'draft' returning id`,
+        [req.params.testId, req.k53Actor.userId]);
+      if (!result.rowCount) return res.status(404).json({ error: "draft_test_not_found" });
+      return res.json({ deleted: true, testId: result.rows[0].id });
+    } catch { return res.status(503).json({ error: "builder_test_delete_unavailable" }); }
   });
 
   router.get("/questions", async (req, res) => {
@@ -55,15 +66,11 @@ export function createRenderQaBuilderRouter(pool) {
                 ) order by o.display_order) filter (where o.id is not null), '[]'::json) as options
            from k53_app.builder_questions q
            left join k53_app.builder_question_options o on o.question_id = q.id
-          where q.created_by = $1
-          group by q.id
+          where q.created_by = $1 group by q.id
           order by q.created_at desc, q.id`,
-        [req.k53Actor.userId]
-      );
+        [req.k53Actor.userId]);
       return res.json({ questions: result.rows });
-    } catch {
-      return res.status(503).json({ error: "builder_questions_unavailable" });
-    }
+    } catch { return res.status(503).json({ error: "builder_questions_unavailable" }); }
   });
 
   router.post("/questions", async (req, res) => {
@@ -77,15 +84,13 @@ export function createRenderQaBuilderRouter(pool) {
         (imagePath && (imagePath.length > 500 || imagePath.startsWith("/") || imagePath.includes("..") || /^https?:/i.test(imagePath)))) {
       return res.status(400).json({ error: "invalid_question_payload" });
     }
-
     const client = await pool.connect();
     try {
       await client.query("begin");
       const question = await client.query(
         `insert into k53_app.builder_questions (prompt, image_path, created_by)
          values ($1, $2, $3) returning id, prompt, image_path, created_at`,
-        [prompt, imagePath || null, req.k53Actor.userId]
-      );
+        [prompt, imagePath || null, req.k53Actor.userId]);
       const savedOptions = [];
       for (let i = 0; i < options.length; i++) {
         const option = options[i];
@@ -94,8 +99,7 @@ export function createRenderQaBuilderRouter(pool) {
              (question_id, option_key, option_text, display_order, is_correct)
            values ($1, $2, $3, $4, $5) returning id, option_key as key,
                   option_text as text, display_order as "order", is_correct as correct`,
-          [question.rows[0].id, String.fromCharCode(65 + i), option.text.trim(), i + 1, option.correct === true]
-        );
+          [question.rows[0].id, String.fromCharCode(65 + i), option.text.trim(), i + 1, option.correct === true]);
         savedOptions.push(saved.rows[0]);
       }
       await client.query("commit");
@@ -103,9 +107,163 @@ export function createRenderQaBuilderRouter(pool) {
     } catch {
       await client.query("rollback").catch(() => {});
       return res.status(503).json({ error: "builder_question_create_unavailable" });
-    } finally {
-      client.release();
+    } finally { client.release(); }
+  });
+
+  router.patch("/questions/:questionId", async (req, res) => {
+    const prompt = typeof req.body?.prompt === "string" ? req.body.prompt.trim() : "";
+    const options = req.body?.options;
+    const imagePath = typeof req.body?.imagePath === "string" ? req.body.imagePath.trim() : null;
+    if (!prompt || prompt.length > 8000 || !Array.isArray(options) ||
+        options.length < 2 || options.length > 6 ||
+        options.some(o => typeof o?.text !== "string" || !o.text.trim() || o.text.length > 1000) ||
+        options.filter(o => o?.correct === true).length !== 1 ||
+        (imagePath && (imagePath.length > 500 || imagePath.startsWith("/") || imagePath.includes("..") || /^https?:/i.test(imagePath)))) {
+      return res.status(400).json({ error: "invalid_question_payload" });
     }
+    const client = await pool.connect();
+    try {
+      await client.query("begin");
+      const existing = await client.query(
+        `select id from k53_app.builder_questions where id = $1 and created_by = $2 for update`,
+        [req.params.questionId, req.k53Actor.userId]);
+      if (!existing.rowCount) {
+        await client.query("rollback");
+        return res.status(404).json({ error: "question_not_found" });
+      }
+      await client.query(
+        `update k53_app.builder_questions set prompt = $1, image_path = $2 where id = $3`,
+        [prompt, imagePath || null, req.params.questionId]);
+      await client.query(`delete from k53_app.builder_question_options where question_id = $1`, [req.params.questionId]);
+      const savedOptions = [];
+      for (let i = 0; i < options.length; i++) {
+        const option = options[i];
+        const saved = await client.query(
+          `insert into k53_app.builder_question_options
+             (question_id, option_key, option_text, display_order, is_correct)
+           values ($1, $2, $3, $4, $5) returning id, option_key as key,
+                  option_text as text, display_order as "order", is_correct as correct`,
+          [req.params.questionId, String.fromCharCode(65 + i), option.text.trim(), i + 1, option.correct === true]);
+        savedOptions.push(saved.rows[0]);
+      }
+      await client.query("commit");
+      return res.json({ question: { id: req.params.questionId, prompt, image_path: imagePath || null, options: savedOptions } });
+    } catch {
+      await client.query("rollback").catch(() => {});
+      return res.status(503).json({ error: "builder_question_update_unavailable" });
+    } finally { client.release(); }
+  });
+
+  router.delete("/questions/:questionId", async (req, res) => {
+    try {
+      const result = await pool.query(
+        `delete from k53_app.builder_questions
+          where id = $1 and created_by = $2 returning id`,
+        [req.params.questionId, req.k53Actor.userId]);
+      if (!result.rowCount) return res.status(404).json({ error: "question_not_found_or_in_use" });
+      return res.json({ deleted: true, questionId: result.rows[0].id });
+    } catch { return res.status(409).json({ error: "question_in_use_or_delete_failed" }); }
+  });
+
+  router.post("/tests/:testId/questions", async (req, res) => {
+    const questionId = typeof req.body?.questionId === "string" ? req.body.questionId : "";
+    const displayOrder = Number(req.body?.displayOrder);
+    if (!questionId || !Number.isInteger(displayOrder) || displayOrder < 1 || displayOrder > 70) {
+      return res.status(400).json({ error: "invalid_test_question_link" });
+    }
+    try {
+      const result = await pool.query(
+        `insert into k53_app.builder_test_questions (test_id, question_id, display_order)
+         select t.id, q.id, $3
+           from k53_app.builder_tests t
+           join k53_app.builder_questions q on q.id = $2 and q.created_by = t.created_by
+          where t.id = $1 and t.created_by = $4 and t.status = 'draft'
+         returning test_id, question_id, display_order`,
+        [req.params.testId, questionId, displayOrder, req.k53Actor.userId]);
+      if (!result.rowCount) return res.status(404).json({ error: "draft_test_or_owned_question_not_found" });
+      return res.status(201).json({ link: result.rows[0] });
+    } catch { return res.status(409).json({ error: "question_already_linked_or_order_conflict" }); }
+  });
+
+  router.delete("/tests/:testId/questions/:questionId", async (req, res) => {
+    try {
+      const result = await pool.query(
+        `delete from k53_app.builder_test_questions tq
+          using k53_app.builder_tests t
+          where tq.test_id = t.id and tq.test_id = $1 and tq.question_id = $2
+            and t.created_by = $3 and t.status = 'draft'
+          returning tq.question_id`,
+        [req.params.testId, req.params.questionId, req.k53Actor.userId]);
+      if (!result.rowCount) return res.status(404).json({ error: "test_question_link_not_found" });
+      return res.json({ removed: true, questionId: result.rows[0].question_id });
+    } catch { return res.status(503).json({ error: "test_question_remove_unavailable" }); }
+  });
+
+  router.get("/tests/:testId/preview", async (req, res) => {
+    try {
+      const result = await pool.query(
+        `select t.id, t.title, t.status, tq.display_order,
+                q.id as question_id, q.prompt, q.image_path,
+                json_agg(json_build_object('key', o.option_key, 'text', o.option_text, 'order', o.display_order)
+                  order by o.display_order) as options
+           from k53_app.builder_tests t
+           join k53_app.builder_test_questions tq on tq.test_id = t.id
+           join k53_app.builder_questions q on q.id = tq.question_id
+           join k53_app.builder_question_options o on o.question_id = q.id
+          where t.id = $1 and t.created_by = $2
+          group by t.id, tq.display_order, q.id
+          order by tq.display_order`,
+        [req.params.testId, req.k53Actor.userId]);
+      if (!result.rowCount) {
+        const owned = await pool.query(`select id, title, status from k53_app.builder_tests where id = $1 and created_by = $2`, [req.params.testId, req.k53Actor.userId]);
+        if (!owned.rowCount) return res.status(404).json({ error: "test_not_found" });
+        return res.json({ test: owned.rows[0], questions: [] });
+      }
+      return res.json({ test: { id: result.rows[0].id, title: result.rows[0].title, status: result.rows[0].status }, questions: result.rows });
+    } catch { return res.status(503).json({ error: "test_preview_unavailable" }); }
+  });
+
+  router.post("/tests/:testId/complete", async (req, res) => {
+    const client = await pool.connect();
+    try {
+      await client.query("begin");
+      const test = await client.query(
+        `select id, title, status from k53_app.builder_tests where id = $1 and created_by = $2 for update`,
+        [req.params.testId, req.k53Actor.userId]);
+      if (!test.rowCount) {
+        await client.query("rollback");
+        return res.status(404).json({ error: "test_not_found" });
+      }
+      if (test.rows[0].status !== "draft") {
+        await client.query("rollback");
+        return res.status(409).json({ error: "test_not_draft" });
+      }
+      const validation = await client.query(
+        `select count(*)::int as question_count,
+                count(distinct tq.display_order)::int as distinct_order,
+                count(*) filter (where option_stats.option_count < 2 or option_stats.correct_count <> 1)::int as invalid_questions
+           from k53_app.builder_test_questions tq
+           join (select question_id, count(*)::int as option_count,
+                        count(*) filter (where is_correct)::int as correct_count
+                   from k53_app.builder_question_options group by question_id) option_stats
+             on option_stats.question_id = tq.question_id
+          where tq.test_id = $1`,
+        [req.params.testId]);
+      const v = validation.rows[0];
+      if (v.question_count < 1 || v.question_count > 70 || v.distinct_order !== v.question_count || v.invalid_questions > 0) {
+        await client.query("rollback");
+        return res.status(400).json({ error: "test_validation_failed", validation: v });
+      }
+      const completed = await client.query(
+        `update k53_app.builder_tests set status = 'completed', completed_at = now()
+          where id = $1 returning id, title, status, completed_at`,
+        [req.params.testId]);
+      await client.query("commit");
+      return res.json({ test: completed.rows[0], questionCount: v.question_count });
+    } catch {
+      await client.query("rollback").catch(() => {});
+      return res.status(503).json({ error: "test_completion_unavailable" });
+    } finally { client.release(); }
   });
 
   return router;
