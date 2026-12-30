@@ -39,12 +39,14 @@ export default function TestBuilderZero({client}){
    setPreview({...data,loading:false,questions:data.questions.map(q=>({...q,image_url:'',image_error:q.image_path?'Loading image…':''}))});
    setBusy(false);
    setNotice('Preview opened. Images load separately.');
-   for(const q of data.questions){
-    if(!q.image_path)continue;
+   // Sign image URLs concurrently, with a hard timeout. A stalled Supabase
+   // Storage request must never leave the preview showing "Loading image…" forever.
+   await Promise.all(data.questions.filter(q=>q.image_path).map(async q=>{
     try{
-     // Use a plain signed URL first; server-side image transformations can return
-     // gateway errors for otherwise valid stored images.
-     const signed=await client.storage.from('k53-content').createSignedUrl(q.image_path,3600);
+     const signed=await Promise.race([
+      client.storage.from('k53-content').createSignedUrl(q.image_path,3600),
+      new Promise((_,reject)=>setTimeout(()=>reject(new Error('Storage URL request timed out after 12 seconds. Check Supabase Storage connectivity and bucket access.')),12000))
+     ]);
      if(signed.error)throw signed.error;
      const url=signed.data?.signedUrl;
      if(!url)throw Error('Storage returned no signed image URL.');
@@ -52,7 +54,7 @@ export default function TestBuilderZero({client}){
     }catch(e){
      setPreview(current=>current&&current.test?.id===data.test.id?{...current,questions:current.questions.map(item=>item.id===q.id?{...item,image_url:'',image_error:e.message||'Image URL could not be generated'}:item)}:current);
     }
-   }
+   }));
   }catch(e){
    setPreview(null);setError('Could not open test preview: '+(e.message||'Preview failed.'));
    window.scrollTo({top:0,behavior:'smooth'});
