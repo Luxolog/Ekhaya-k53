@@ -53,8 +53,13 @@ export function createRenderQaAttemptRouter(pool) {
     if (!UUID.test(req.params.attemptId)) return res.status(400).json({ error: "invalid_attempt_id" });
     try {
       const attempt = await pool.query(
-        `select id, test_id, release_id, status from k53_app.learner_test_attempts
-          where id = $1 and learner_user_id = $2`,
+        `select a.id, a.test_id, a.release_id, a.status
+           from k53_app.learner_test_attempts a
+           join k53_app.learner_test_assignments x on x.id = a.assignment_id
+          where a.id = $1 and a.learner_user_id = $2
+            and x.learner_user_id = a.learner_user_id
+            and x.school_id = a.school_id and x.test_id = a.test_id
+            and x.release_id = a.release_id`,
         [req.params.attemptId, req.k53Actor.userId]);
       if (!attempt.rowCount) return res.status(404).json({ error: "attempt_not_found" });
       if (attempt.rows[0].status !== "in_progress") {
@@ -81,8 +86,13 @@ export function createRenderQaAttemptRouter(pool) {
     if (!UUID.test(req.params.attemptId)) return res.status(400).json({ error: "invalid_attempt_id" });
     try {
       const attempt = await pool.query(
-        `select id, status from k53_app.learner_test_attempts
-          where id = $1 and learner_user_id = $2`,
+        `select a.id, a.status
+           from k53_app.learner_test_attempts a
+           join k53_app.learner_test_assignments x on x.id = a.assignment_id
+          where a.id = $1 and a.learner_user_id = $2
+            and x.learner_user_id = a.learner_user_id
+            and x.school_id = a.school_id and x.test_id = a.test_id
+            and x.release_id = a.release_id`,
         [req.params.attemptId, req.k53Actor.userId]);
       if (!attempt.rowCount) return res.status(404).json({ error: "attempt_not_found" });
       if (attempt.rows[0].status !== "in_progress") {
