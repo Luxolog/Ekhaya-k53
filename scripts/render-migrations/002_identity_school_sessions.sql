@@ -14,6 +14,15 @@ create table if not exists k53_app.users (
   updated_at timestamptz not null default now()
 );
 
+-- Builder tables are created in migration 001 before identity tables. Add the
+-- creator foreign keys here, after users exists, to prevent orphaned ownership.
+alter table k53_app.builder_tests
+  add constraint builder_tests_created_by_user_fk
+  foreign key (created_by) references k53_app.users(id) on delete restrict;
+alter table k53_app.builder_questions
+  add constraint builder_questions_created_by_user_fk
+  foreign key (created_by) references k53_app.users(id) on delete restrict;
+
 create table if not exists k53_app.auth_identities (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references k53_app.users(id) on delete cascade,
