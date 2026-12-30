@@ -35,7 +35,7 @@ if (/localhost|127\.0\.0\.1/i.test(connectionString)) {
 
 const migrationDir = path.resolve("scripts/render-migrations");
 const files = fs.existsSync(migrationDir)
-  ? fs.readdirSync(migrationDir).filter((f) => /^\d{14}_[a-z0-9_-]+\.sql$/i.test(f)).sort()
+  ? fs.readdirSync(migrationDir).filter((f) => /^\d{3}_[a-z0-9_-]+\.sql$/i.test(f)).sort()
   : [];
 
 if (files.length === 0) {
