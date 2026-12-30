@@ -23,5 +23,11 @@ test("school invitation endpoint fails closed until verified token acceptance is
   const router = createRenderQaSchoolRouter(pool);
   const invite = router.stack.find(layer => layer.route?.path === "/:schoolId/invitations");
   assert.ok(invite);
-  const handler = invite.route.stack.at(-1).handle;\n  let statusCode = 200;\n  let payload;\n  const res = { status(code) { statusCode = code; return this; }, json(value) { payload = value; return this; } };\n  await handler({}, res);\n  assert.equal(statusCode, 501);\n  assert.equal(payload.error, "verified_invitation_flow_not_implemented");
+  const handler = invite.route.stack.at(-1).handle;
+  let statusCode = 200;
+  let payload;
+  const res = { status(code) { statusCode = code; return this; }, json(value) { payload = value; return this; } };
+  await handler({}, res);
+  assert.equal(statusCode, 501);
+  assert.equal(payload.error, "verified_invitation_flow_not_implemented");
 });
