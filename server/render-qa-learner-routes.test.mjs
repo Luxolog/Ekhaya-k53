@@ -22,3 +22,12 @@ test("assignment endpoint is transaction-oriented and validates completed test /
   assert.match(assignmentRoute, /s\.status = 'active'/);
   assert.match(assignmentRoute, /u\.account_status = 'active'/);
 });
+
+
+test("repeated assignment does not reset learner status or assignment owner", async () => {
+  const source = (await import("node:fs")).readFileSync(new URL("./render-qa-learner-routes.mjs", import.meta.url), "utf8");
+  const route = source.slice(source.indexOf('router.post("/:schoolId/learners/:learnerId/assignments"'), source.indexOf('router.get("/me/assignments"'));
+  assert.match(route, /on conflict \(school_id, learner_user_id, test_id\) do nothing/);
+  assert.match(route, /alreadyAssigned: true/);
+  assert.doesNotMatch(route, /set status = 'assigned', assigned_by = excluded\.assigned_by/);
+});
