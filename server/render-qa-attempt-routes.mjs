@@ -62,14 +62,17 @@ export function createRenderQaAttemptRouter(pool) {
       }
       const questions = await pool.query(
         `select q.id, q.prompt_snapshot as prompt, q.image_object_key_snapshot as image_path, q.position as display_order,
+                a.release_option_id as selected_option_id,
                 coalesce(json_agg(json_build_object('id', o.id, 'text', o.option_text_snapshot)
                   order by o.position) filter (where o.id is not null), '[]'::json) as options
            from k53_app.builder_test_release_questions q
            left join k53_app.builder_test_release_options o on o.release_question_id = q.id
+           left join k53_app.learner_test_answers a
+             on a.attempt_id = $2 and a.release_question_id = q.id
           where q.release_id = $1
-          group by q.id, q.prompt_snapshot, q.image_object_key_snapshot, q.position
+          group by q.id, q.prompt_snapshot, q.image_object_key_snapshot, q.position, a.release_option_id
           order by q.position`,
-        [attempt.rows[0].release_id]);
+        [attempt.rows[0].release_id, attempt.rows[0].id]);
       return res.json({ status: attempt.rows[0].status, questions: questions.rows });
     } catch { return res.status(503).json({ error: "attempt_questions_unavailable" }); }
   });
