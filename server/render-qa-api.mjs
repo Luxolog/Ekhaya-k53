@@ -6,6 +6,7 @@ import { createRenderQaSchoolRouter } from "./render-qa-school-routes.mjs";
 import { createRenderQaLearnerRouter } from "./render-qa-learner-routes.mjs";
 import { createRenderQaAttemptRouter } from "./render-qa-attempt-routes.mjs";
 import { createRenderQaMediaRouter } from "./render-qa-media-routes.mjs";
+import { createRenderQaAuthBridgeRouter } from "./render-qa-auth-bridge.mjs";
 
 const { Pool } = pg;
 const app = express();
