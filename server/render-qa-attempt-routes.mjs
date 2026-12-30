@@ -137,7 +137,11 @@ export function createRenderQaAttemptRouter(pool) {
         [req.k53Actor.userId, attempt.rows[0].school_id, attempt.rows[0].id, JSON.stringify({ correct: submitted.rows[0].correct_count, total: submitted.rows[0].total_count, pct: submitted.rows[0].score_percent, passed: submitted.rows[0].passed })]);
       await client.query("commit");
       return res.json({ result: submitted.rows[0] });
-    } catch { await client.query("rollback").catch(() => {}); return res.status(503).json({ error: "attempt_submit_unavailable" }); }
+    } catch (error) {
+      await client.query("rollback").catch(() => {});
+      if (error?.code === "23514") return res.status(409).json({ error: "attempt_submission_rejected" });
+      return res.status(503).json({ error: "attempt_submit_unavailable" });
+    }
     finally { client.release(); }
   });
 
