@@ -291,8 +291,8 @@ try {
   });
 
   await page.goto(baseUrl, { waitUntil: "domcontentloaded" });
-  await page.getByLabel("Email address").waitFor({ timeout: 15000 });
-  await page.getByLabel("Email address").fill(user.email);
+  await page.locator('input[type="email"]').waitFor({ timeout: 15000 });
+  await page.locator('input[type="email"]').fill(user.email);
   await page.getByLabel("Password").fill("Synthetic-Password-123!");
   await page.getByRole("button", { name: /Sign in/ }).click();
 
