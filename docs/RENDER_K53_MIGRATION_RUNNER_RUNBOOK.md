@@ -54,3 +54,16 @@ node scripts/render-k53-migrate.mjs --apply
 5. Verify catalog contracts and application security tests before importing data or connecting the app.
 
 This tool does not itself prove migration completeness or authorize deployment.
+
+
+## Interrupted apply and recovery
+
+The migration SQL file's own transaction commits before the runner inserts its checksum row in `migration_meta.applied_migrations`. These are two separate commits. If the process or connection fails in that short interval, the DDL may have committed while its ledger row is absent.
+
+- Do not assume an absent ledger row means no DDL ran.
+- Reconnect to the exact QA database and inspect the affected migration's verify SQL and catalog objects first.
+- The current 001–006 scripts use repeatable patterns (create-if-not-exists, replace functions, drop/recreate triggers) for intended retry, but a partial or manually altered schema still requires reconciliation.
+- Once the verify query confirms the full migration is present and matches the reviewed file, insert its filename and exact SHA-256 into the ledger using a trusted operator workflow, or safely rerun the migration and let the runner record it. Never manually mark a migration complete based only on its filename.
+- If the ledger row exists but its checksum differs, stop; do not overwrite the checksum or continue blindly.
+
+No schema application has been performed by this documentation update.
