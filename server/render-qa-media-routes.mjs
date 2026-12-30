@@ -22,9 +22,11 @@ export function createRenderQaMediaRouter(pool, privateStorage) {
     try {
       const access = await pool.query(
         `select q.id, q.image_path from k53_app.builder_questions q
-          where q.id = $1 and q.created_by = $2
+          where q.id = $1
             and not exists (select 1 from k53_app.builder_test_questions tq join k53_app.builder_tests t on t.id=tq.test_id where tq.question_id=q.id and t.status='completed')
-            and (q.school_id is null or exists (select 1 from k53_app.school_memberships m where m.school_id=q.school_id and m.user_id=$2 and m.status='active' and m.role=any(array['owner','admin','instructor']::text[])))`,
+            and ((q.school_id is null and q.created_by = $2) or (q.school_id is not null and exists (
+              select 1 from k53_app.school_memberships m where m.school_id=q.school_id and m.user_id=$2
+                and m.status='active' and m.role=any(array['owner','admin','instructor']::text[]))))`,
         [req.params.questionId, req.k53Actor.userId]);
       if (!access.rowCount) return res.status(404).json({ error: "editable_question_not_found" });
       const storagePath = await privateStorage.putObject({ body, contentType });
@@ -71,12 +73,12 @@ export function createRenderQaMediaRouter(pool, privateStorage) {
            from k53_app.builder_tests t
            join k53_app.builder_test_questions tq on tq.test_id = t.id
            join k53_app.builder_questions q on q.id = tq.question_id
-          where t.id = $1 and q.id = $2 and t.created_by = $3 and q.image_path is not null
-            and (t.school_id is null or exists (
+          where t.id = $1 and q.id = $2 and q.image_path is not null
+            and ((t.school_id is null and t.created_by = $3) or (t.school_id is not null and exists (
               select 1 from k53_app.school_memberships m
                where m.school_id = t.school_id and m.user_id = $3 and m.status = 'active'
                  and m.role = any(array['owner','admin','instructor']::text[])
-            ))`,
+            )))`,
         [req.params.testId, req.params.questionId, req.k53Actor.userId]);
       if (!access.rowCount) return res.status(404).json({ error: "private_media_not_found_or_forbidden" });
       if (!privateStorage || typeof privateStorage.getObject !== "function")
