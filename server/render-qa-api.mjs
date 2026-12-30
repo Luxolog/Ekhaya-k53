@@ -43,8 +43,9 @@ app.get("/api/health", async (_req, res) => {
     const result = await pool.query(
       "select current_database() as database_name, current_user as database_user, version() as postgres_version"
     );
-    if (!/ekhaya_k53_qa_db/i.test(result.rows[0].database_name)) {
-      return res.status(503).json({ status: "blocked", reason: "unexpected_database" });
+    if (result.rows[0].database_name !== "ekhaya_k53_qa_db" ||
+        result.rows[0].database_user !== "ekhaya_k53_qa_db_user") {
+      return res.status(503).json({ status: "blocked", reason: "unexpected_database_identity" });
     }
     return res.json({
       status: "ok",
