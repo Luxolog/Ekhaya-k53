@@ -23,4 +23,8 @@ test("attempt source keeps answer keys server-side and calculates score from sto
   assert.match(source, /status = 'submitted'/);
   assert.doesNotMatch(source, /json_build_object\([^\n]*is_correct/);
   assert.match(source, /where a\.learner_user_id = \$1/);
+  const startRoute = source.slice(source.indexOf('router.post("/:assignmentId/start"'), source.indexOf('router.get("/:attemptId/questions"'));
+  assert.match(startRoute, /m\.role = 'learner' and m\.status = 'active'/);
+  assert.match(startRoute, /s\.status = 'active'/);
+  assert.match(startRoute, /u\.account_status = 'active'/);
 });
