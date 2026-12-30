@@ -24,7 +24,7 @@ export function createRenderQaLearnerRouter(pool) {
   // token acceptance, and expiry can be implemented end-to-end.
   router.post("/:schoolId/learners", requireSchoolRole(pool, ["owner", "admin", "instructor"]), async (req, res) => {
     const email = typeof req.body?.email === "string" ? req.body.email.trim().toLowerCase() : "";
-    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/i.test(email)) return res.status(400).json({ error: "invalid_learner_email" });
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/i.test(email)) return res.status(400).json({ error: "invalid_learner_email" });
     let client;
     try {
       client = await pool.connect();
