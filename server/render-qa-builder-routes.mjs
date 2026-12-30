@@ -302,11 +302,12 @@ export function createRenderQaBuilderRouter(pool) {
     try {
       await client.query("begin");
       const test = await client.query(
-        `select id, title, status from k53_app.builder_tests
-          where id = $1 and created_by = $2
-            and (school_id is null or exists (select 1 from k53_app.school_memberships m
+        `select id, title, status, school_id, content_scope from k53_app.builder_tests
+          where id = $1 and (created_by = $2 or (school_id is not null and exists (
+            select 1 from k53_app.school_memberships m
               where m.school_id = builder_tests.school_id and m.user_id = $2 and m.status = 'active'
-                and m.role = any(array['owner','admin','instructor']::text[]))) for update`,
+                and m.role = any(array['owner','admin','instructor']::text[]))))
+          for update`,
         [req.params.testId, req.k53Actor.userId]);
       if (!test.rowCount) { await client.query("rollback"); return res.status(404).json({ error: "test_not_found" }); }
       if (test.rows[0].status !== "draft") { await client.query("rollback"); return res.status(409).json({ error: "test_not_draft" }); }
