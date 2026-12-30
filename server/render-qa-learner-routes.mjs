@@ -32,22 +32,24 @@ export function createRenderQaLearnerRouter(pool) {
         [req.params.schoolId, req.params.learnerId]);
       if (!learner.rowCount) { await client.query("rollback"); return res.status(404).json({ error: "active_learner_not_found" }); }
       const test = await client.query(
-        `select id, title, status from k53_app.builder_tests
-          where id = $1 and created_by = $2 and status = 'completed'
-          for share`,
+        `select t.id, t.title, t.status, r.id as release_id, r.release_number
+           from k53_app.builder_tests t
+           join k53_app.builder_test_releases r on r.test_id = t.id and r.release_status = 'published'
+          where t.id = $1 and t.created_by = $2 and t.status = 'completed'
+          for share of t, r`,
         [testId, req.k53Actor.userId]);
       if (!test.rowCount) { await client.query("rollback"); return res.status(404).json({ error: "published_test_not_found_or_not_owned" }); }
       const assignment = await client.query(
-        `insert into k53_app.learner_test_assignments (school_id, learner_user_id, test_id, assigned_by, status)
-         values ($1, $2, $3, $4, 'assigned')
+        `insert into k53_app.learner_test_assignments (school_id, learner_user_id, test_id, release_id, assigned_by, status)
+         values ($1, $2, $3, $5, $4, 'assigned')
          on conflict (school_id, learner_user_id, test_id) do update
-           set status = 'assigned', assigned_by = excluded.assigned_by, updated_at = now()
-         returning id, school_id, learner_user_id, test_id, status`,
-        [req.params.schoolId, req.params.learnerId, testId, req.k53Actor.userId]);
+           set release_id = excluded.release_id, status = 'assigned', assigned_by = excluded.assigned_by, updated_at = now()
+         returning id, school_id, learner_user_id, test_id, release_id, status`,
+        [req.params.schoolId, req.params.learnerId, testId, req.k53Actor.userId, test.rows[0].release_id]);
       await client.query(
         `insert into k53_app.audit_events (actor_user_id, school_id, event_type, target_type, target_id, metadata)
          values ($1, $2, 'learner.test.assigned', 'assignment', $3, $4::jsonb)`,
-        [req.k53Actor.userId, req.params.schoolId, assignment.rows[0].id, JSON.stringify({ learnerId: req.params.learnerId, testId })]);
+        [req.k53Actor.userId, req.params.schoolId, assignment.rows[0].id, JSON.stringify({ learnerId: req.params.learnerId, testId, releaseId: test.rows[0].release_id, releaseNumber: test.rows[0].release_number })]);
       await client.query("commit");
       return res.status(201).json({ assignment: assignment.rows[0] });
     } catch {
