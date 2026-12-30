@@ -121,3 +121,14 @@ test("immediate feedback RPC requires authenticated owner, active unexpired sess
   assert.ok(migration.includes("revoke all on function public.k53_get_immediate_answer_feedback"));
   assert.ok(migration.includes("to authenticated"));
 });
+
+test("school test builder previews ordered questions and signed question/option images before publishing", async () => {
+ const builder=await read("src/SchoolTestBuilder.jsx");
+ assert.ok(builder.includes("async function previewTest(id)"));
+ assert.ok(builder.includes("PRE-PUBLISH REVIEW"));
+ assert.ok(builder.includes("createSignedUrl(item.storage_path,3600)"));
+ assert.ok(builder.includes("setPreviewMedia(Object.fromEntries(signed))"));
+ assert.ok(builder.includes("previewMedia[m.id]"));
+ assert.ok(builder.includes("question_options(id,option_key,option_text)"));
+ assert.ok(builder.includes("Close preview"));
+});
