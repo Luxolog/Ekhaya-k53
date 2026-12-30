@@ -13,6 +13,15 @@ import pg from "pg";
 const { Client } = pg;
 const apply = process.argv.includes("--apply");
 const dryRun = !apply || process.argv.includes("--dry-run");
+
+// The current six-file bundle is explicitly documented as starter schema only.
+// Block accidental writes until a separate parity review confirms the full
+// Render schema/API contract is ready. Dry-run remains available meanwhile.
+const schemaParityConfirmed = process.env.K53_RENDER_QA_SCHEMA_PARITY_CONFIRMED === "YES";
+if (apply && !dryRun && !schemaParityConfirmed) {
+  console.error("Refusing schema apply: confirm reviewed full Render K53 schema parity first by setting K53_RENDER_QA_SCHEMA_PARITY_CONFIRMED=YES.");
+  process.exit(2);
+}
 const target = process.env.K53_MIGRATION_TARGET;
 const connectionString = process.env.RENDER_DATABASE_URL;
 
