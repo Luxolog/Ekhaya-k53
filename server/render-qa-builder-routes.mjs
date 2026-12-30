@@ -188,7 +188,7 @@ export function createRenderQaBuilderRouter(pool) {
         return res.status(409).json({ error: "question_locked_by_completed_test" });
       }
       await client.query(
-        `update k53_app.builder_questions set prompt = $1, image_path = $2 where id = $3`,
+        `update k53_app.builder_questions set prompt = $1, image_path = coalesce($2, image_path) where id = $3`,
         [prompt, imagePath || null, req.params.questionId]);
       await client.query(`delete from k53_app.builder_question_options where question_id = $1`, [req.params.questionId]);
       const savedOptions = [];
