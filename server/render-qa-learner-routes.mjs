@@ -47,10 +47,7 @@ export function createRenderQaLearnerRouter(pool) {
          values ($1, $2, $3, $5, $4, 'assigned')
          on conflict (school_id, learner_user_id, test_id) do update
            set release_id = excluded.release_id, status = 'assigned', assigned_by = excluded.assigned_by, updated_at = now()
-         where not exists (
-           select 1 from k53_app.learner_test_attempts a
-            where a.assignment_id = learner_test_assignments.id
-         )
+         where learner_test_assignments.status = 'assigned'\n           and not exists (\n             select 1 from k53_app.learner_test_attempts a\n              where a.assignment_id = learner_test_assignments.id\n           )
          returning id, school_id, learner_user_id, test_id, release_id, status`,
         [req.params.schoolId, req.params.learnerId, testId, req.k53Actor.userId, test.rows[0].release_id]);
       if (!assignment.rowCount) { await client.query("rollback"); return res.status(409).json({ error: "assignment_has_attempt_history" }); }
