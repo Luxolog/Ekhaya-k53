@@ -19,7 +19,7 @@ begin
     into v_school, v_learner, v_test
     from k53_app.learner_test_assignments
     where id = new.assignment_id;
-  if not found or v_school <> new.school_id or v_learner <> new.learner_user_id or v_test <> new.test_id then
+  if not found or v_school is distinct from new.school_id or v_learner is distinct from new.learner_user_id or v_test is distinct from new.test_id then
     raise exception 'Attempt context must match its learner assignment' using errcode = '23514';
   end if;
   return new;
