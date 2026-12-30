@@ -6,7 +6,7 @@ test("private media endpoints are session protected and expose image proxy route
   const pool = { query: async () => ({ rowCount: 0, rows: [] }) };
   const router = createRenderQaMediaRouter(pool, null);
   const paths = router.stack.filter(layer => layer.route).map(layer => layer.route.path);
-  assert.deepEqual(paths, ["/questions/:questionId/image", "/tests/:testId/questions/:questionId/image"]);
+  assert.deepEqual(paths, ["/questions/:questionId/image", "/questions/:questionId/image", "/tests/:testId/questions/:questionId/image", "/attempts/:attemptId/questions/:questionId/image"]);
   assert.equal(router.stack[0].name, "renderQaSessionMiddleware");
 });
 
