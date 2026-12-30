@@ -331,7 +331,7 @@ function App() {
 function K53Homepage(){
   const go=(mode)=>{window.location.href='/?auth='+mode};
   return <div className="k53-home">
-    <header className="k53-home-header"><div className="k53-home-header-inner">
+    <header className="k53-home-header"><div className="k53-home-header-inner"><a className="k53-home-back" href="https://ekhaya-technologies-home-staging.onrender.com/" aria-label="Back to Ekhaya Technologies homepage"><ArrowRight size={16} style={{transform:"rotate(180deg)"}}/> Ekhaya Technologies</a>
       <a href="/" className="k53-home-brand"><span className="k53-home-mark">⌂</span><span><b>EKHAYA <em>K53</em></b><small>DRIVING SCHOOL PLATFORM</small></span></a>
       <nav><a href="#features">Features</a><a href="#how">How it works</a><a href="#learners">For learners</a><a href="#contact">Contact</a><button className="k53-home-sign" onClick={()=>go('signin')}>Sign in</button><button className="k53-home-cta" onClick={()=>go('signup')}>Register school <ArrowRight size={16}/></button></nav>
     </div></header>
