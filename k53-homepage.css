@@ -214,3 +214,14 @@
  .k53-home-features b{font-size:11px!important}
  .k53-home-features p{font-size:9px!important;margin-top:3px!important}
 }
+
+
+/* Homepage fix: feature strip now sits in the hero's formerly empty lower area. */
+@media (min-width:1001px) {
+ .k53-home-hero{height:auto!important;min-height:0!important;padding-bottom:0!important;}
+ .k53-home-hero-inner{height:auto!important;min-height:0!important;margin-bottom:0!important;}
+ .k53-home-hero .k53-home-features{position:relative;margin-top:20px;padding:14px 0!important;background:#0b1b30;border-top:1px solid #24364d;border-bottom:1px solid #24364d;}
+ .k53-home-hero .k53-home-features-inner{width:calc(100% - 56px);}
+ .k53-home-hero .k53-home-features article{padding:10px 14px!important;border-right:1px solid #2c4059;}
+}
+@media(max-width:1000px){.k53-home-hero .k53-home-features{margin-top:24px;}}
