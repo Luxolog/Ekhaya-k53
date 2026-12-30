@@ -118,14 +118,19 @@ export function createRenderQaAttemptRouter(pool) {
           where id = $1 and learner_user_id = $2 and status = 'in_progress' for update`,
         [req.params.attemptId, req.k53Actor.userId]);
       if (!attempt.rowCount) { await client.query("rollback"); return res.status(404).json({ error: "active_attempt_not_found" }); }
+      const validAnswers = await client.query(
+        `select input.question_id, input.option_id
+           from unnest($2::uuid[], $3::uuid[]) as input(question_id, option_id)
+           join k53_app.builder_test_release_questions q
+             on q.id = input.question_id and q.release_id = $1
+           join k53_app.builder_test_release_options o
+             on o.id = input.option_id and o.release_question_id = q.id`,
+        [attempt.rows[0].release_id, req.body.answers.map(a => a.questionId), req.body.answers.map(a => a.optionId)]);
+      if (validAnswers.rowCount !== req.body.answers.length) {
+        await client.query("rollback");
+        return res.status(400).json({ error: "answer_not_in_test" });
+      }
       for (const answer of req.body.answers) {
-        if (!UUID.test(answer?.questionId) || !UUID.test(answer?.optionId)) { await client.query("rollback"); return res.status(400).json({ error: "invalid_answer_item" }); }
-        const valid = await client.query(
-          `select 1 from k53_app.builder_test_release_questions q
-           join k53_app.builder_test_release_options o on o.release_question_id = q.id
-          where q.release_id = $1 and q.id = $2 and o.id = $3`,
-          [attempt.rows[0].release_id, answer.questionId, answer.optionId]);
-        if (!valid.rowCount) { await client.query("rollback"); return res.status(400).json({ error: "answer_not_in_test" }); }
         await client.query(
           `insert into k53_app.learner_test_answers (attempt_id, release_question_id, release_option_id)
            values ($1, $2, $3)
