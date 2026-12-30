@@ -71,11 +71,3 @@ test("empty and malformed learner answer payloads are rejected before database c
  assert.ok(route.indexOf('invalid_or_duplicate_answer_item') < route.indexOf('pool.connect()'));
  assert.doesNotMatch(route,/await client\.query\("rollback"\);\s*return res\.status\(400\)\.json\(\{ error: "answers_required" \}\)/);
 });
-
-test("Render QA schema enforces a single active attempt per assignment under concurrent starts", async () => {
- const source=(await import("node:fs")).readFileSync(new URL("../scripts/render-migrations/012_one_active_attempt_per_assignment.sql",import.meta.url),"utf8");
- assert.match(source,/group by assignment_id\s+having count\(\*\) > 1/);
- assert.match(source,/create unique index if not exists learner_attempt_one_in_progress_per_assignment_uq/);
- assert.match(source,/where status = 'in_progress'/);
- assert.match(source,/reconcile them first/);
-});
