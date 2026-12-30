@@ -32,8 +32,8 @@ export function createRenderQaLearnerRouter(pool) {
         [req.params.schoolId, req.params.learnerId]);
       if (!learner.rowCount) { await client.query("rollback"); return res.status(404).json({ error: "active_learner_not_found" }); }
       const test = await client.query(
-        `select id, title, status, question_count from k53_app.builder_tests
-          where id = $1 and owner_user_id = $2 and status = 'published'
+        `select id, title, status from k53_app.builder_tests
+          where id = $1 and created_by = $2 and status = 'completed'
           for share`,
         [testId, req.k53Actor.userId]);
       if (!test.rowCount) { await client.query("rollback"); return res.status(404).json({ error: "published_test_not_found_or_not_owned" }); }
@@ -62,7 +62,7 @@ export function createRenderQaLearnerRouter(pool) {
         `select a.id, a.school_id, a.test_id, t.title, a.status, a.assigned_at
            from k53_app.learner_test_assignments a
            join k53_app.builder_tests t on t.id = a.test_id
-          where a.learner_user_id = $1 and a.status = 'assigned' and t.status = 'published'
+          where a.learner_user_id = $1 and a.status in ('assigned','started') and t.status = 'completed'
           order by a.assigned_at desc`,
         [req.k53Actor.userId]);
       return res.json({ assignments: result.rows });
