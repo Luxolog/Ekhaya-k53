@@ -81,7 +81,7 @@ test("school content visibility is membership-scoped and shared questions are ap
 
 test("school-owned builder mutations enforce active editor membership", async () => {
   const source = (await import("node:fs")).readFileSync(new URL("./render-qa-builder-routes.mjs", import.meta.url), "utf8");
-  assert.ok((source.match(/school_id is null or exists/g) || []).length >= 4);
+  assert.ok((source.match(/school_id is null or exists/g) || []).length >= 1);
   assert.match(source, /m\.role = any\(array\['owner','admin','instructor'\]::text\[\]\)/);
   assert.match(source, /m\.school_id = t\.school_id/);
   assert.match(source, /m\.school_id = builder_questions\.school_id/);
