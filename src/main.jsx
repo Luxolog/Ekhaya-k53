@@ -9,6 +9,7 @@ import { isSupabaseConfigured, supabase } from './supabase';
 import './styles.css';
 import LearnerPortal from './LearnerPortal';
 import PublicPractice from './PublicPractice';
+import PublicHome from './PublicHome';
 import ContentManager from './ContentManager';
 import TestTemplateManager from './TestTemplateManager';
 import SchoolBranding from './SchoolBranding';
@@ -26,7 +27,7 @@ const sections = [
 ];
 
 function AuthScreen({ branding }) {
-  const [mode, setMode] = useState('signin');
+  const [mode, setMode] = useState(window.location.pathname === '/register-school' || window.location.pathname === '/signup' ? 'signup' : 'signin');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
@@ -319,5 +320,6 @@ function App() {
  </div>;
 }
 
-const page = window.location.pathname === '/practice' ? <PublicPractice/> : <App/>;
+const path = window.location.pathname.replace(/\\/$/, '') || '/';
+const page = path === '/practice' ? <PublicPractice/> : path === '/' || path === '/home' ? <PublicHome/> : <App/>;
 createRoot(document.getElementById('root')).render(<React.StrictMode>{page}</React.StrictMode>);
