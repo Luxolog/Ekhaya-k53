@@ -1,6 +1,6 @@
 import express from "express";
 import crypto from "node:crypto";
-import { requireRenderQaSession, requireSchoolRole } from "./render-qa-authz.mjs";
+import { requireRenderQaSession } from "./render-qa-authz.mjs";
 
 /**
  * Private question media proxy for Render QA.
@@ -40,7 +40,7 @@ export function createRenderQaMediaRouter(pool, privateStorage) {
     } catch { return res.status(503).json({ error: "private_media_unavailable" }); }
   });
 
-  router.get("/tests/:testId/questions/:questionId/image", requireSchoolRole(pool, ["owner", "admin", "instructor"]), async (req, res) => {
+  router.get("/tests/:testId/questions/:questionId/image", async (req, res) => {
     if (!/^[0-9a-f-]{36}$/i.test(req.params.testId) || !/^[0-9a-f-]{36}$/i.test(req.params.questionId))
       return res.status(400).json({ error: "invalid_media_id" });
     try {
@@ -49,7 +49,12 @@ export function createRenderQaMediaRouter(pool, privateStorage) {
            from k53_app.builder_tests t
            join k53_app.builder_test_questions tq on tq.test_id = t.id
            join k53_app.builder_questions q on q.id = tq.question_id
-          where t.id = $1 and q.id = $2 and t.created_by = $3 and q.image_path is not null`,
+          where t.id = $1 and q.id = $2 and t.created_by = $3 and q.image_path is not null
+            and (t.school_id is null or exists (
+              select 1 from k53_app.school_memberships m
+               where m.school_id = t.school_id and m.user_id = $3 and m.status = 'active'
+                 and m.role = any(array['owner','admin','instructor']::text[])
+            ))`,
         [req.params.testId, req.params.questionId, req.k53Actor.userId]);
       if (!access.rowCount) return res.status(404).json({ error: "private_media_not_found_or_forbidden" });
       if (!privateStorage || typeof privateStorage.getObject !== "function")
