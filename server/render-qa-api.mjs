@@ -1,5 +1,6 @@
 import express from "express";
 import pg from "pg";
+import { createRenderQaAuthRouter } from "./render-qa-auth-routes.mjs";
 import { createRenderQaAccountRouter } from "./render-qa-account-routes.mjs";
 import { createRenderQaBuilderRouter } from "./render-qa-builder-routes.mjs";
 import { createRenderQaSchoolRouter } from "./render-qa-school-routes.mjs";
@@ -58,8 +59,8 @@ app.get("/api/health", async (_req, res) => {
   }
 });
 
-// Account and first personal builder endpoints require a verified persisted session.
-// No signup/login or role mutation endpoints are enabled yet.
+// Exchange a Supabase-verified access token for a short-lived Render QA session.
+app.use("/api/auth", createRenderQaAuthRouter(pool));
 app.use("/api/account", createRenderQaAccountRouter(pool));
 app.use("/api/builder", createRenderQaBuilderRouter(pool));
 app.use("/api/schools", createRenderQaSchoolRouter(pool));
