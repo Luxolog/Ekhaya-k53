@@ -85,6 +85,9 @@ export function createRenderQaAttemptRouter(pool) {
           where id = $1 and learner_user_id = $2`,
         [req.params.attemptId, req.k53Actor.userId]);
       if (!attempt.rowCount) return res.status(404).json({ error: "attempt_not_found" });
+      if (attempt.rows[0].status !== "in_progress") {
+        return res.status(409).json({ error: "attempt_closed" });
+      }
       const answers = await pool.query(
         `select release_question_id as question_id, release_option_id as option_id
            from k53_app.learner_test_answers
