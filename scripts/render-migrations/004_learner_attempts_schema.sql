@@ -1,4 +1,5 @@
 -- Render QA only. Apply after builder and identity schema plus learner assignment schema.
+begin;
 create table if not exists k53_app.learner_test_attempts (
   id uuid primary key default gen_random_uuid(),
   assignment_id uuid not null references k53_app.learner_test_assignments(id) on delete restrict,
@@ -27,3 +28,4 @@ create table if not exists k53_app.learner_test_answers (
 );
 create index if not exists learner_test_answers_option_idx
   on k53_app.learner_test_answers (selected_option_id);
+commit;
