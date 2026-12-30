@@ -320,6 +320,6 @@ function App() {
  </div>;
 }
 
-const path = window.location.pathname.replace(/\\/$/, '') || '/';
+const path = window.location.pathname.replace(/\/$/, '') || '/';
 const page = path === '/practice' ? <PublicPractice/> : path === '/' || path === '/home' ? <PublicHome/> : <App/>;
 createRoot(document.getElementById('root')).render(<React.StrictMode>{page}</React.StrictMode>);
