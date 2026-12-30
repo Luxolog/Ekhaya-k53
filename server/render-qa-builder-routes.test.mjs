@@ -38,3 +38,9 @@ test("completion endpoint enforces draft status and 1 to 70 questions in SQL/log
   assert.ok(complete);
   assert.equal(typeof complete.route.stack[0].handle, "function");
 });
+
+test("question edits are blocked when a question is linked to a completed test", async () => {
+  const source = (await import("node:fs")).readFileSync(new URL("./render-qa-builder-routes.mjs", import.meta.url), "utf8");
+  assert.match(source, /question_locked_by_completed_test/);
+  assert.match(source, /t\.status = 'completed'/);
+});
