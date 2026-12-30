@@ -17,5 +17,9 @@ test("assignment endpoint is transaction-oriented and validates completed test /
   assert.match(source, /begin/);
   assert.match(source, /role = 'learner' and status = 'active'/);
   assert.match(source, /status = 'completed'/);
+  assert.match(source, /builder_test_releases/);
+  assert.match(source, /release_id/);
+  assert.match(source, /release_number/);
+  assert.match(source, /release_status = 'published'/);
   assert.match(source, /learner\.test\.assigned/);
 });
