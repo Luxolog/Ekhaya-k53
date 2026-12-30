@@ -8,6 +8,7 @@ import { createRenderQaLearnerRouter } from "./render-qa-learner-routes.mjs";
 import { createRenderQaAttemptRouter } from "./render-qa-attempt-routes.mjs";
 import { createRenderQaMediaRouter } from "./render-qa-media-routes.mjs";
 import { createRenderQaCategoryRouter } from "./render-qa-category-routes.mjs";
+import { createRenderQaPrivateStorage } from "./render-qa-private-storage.mjs";
 
 const { Pool } = pg;
 const app = express();
@@ -72,6 +73,7 @@ app.get("/api/health", async (_req, res) => {
       database: result.rows[0].database_name,
       postgres: result.rows[0].postgres_version,
       applicationParity: false,
+      privateMediaConfigured: Boolean(privateMediaStorage),
     });
   } catch {
     return res.status(503).json({ status: "unavailable", database: "unreachable" });
@@ -86,7 +88,8 @@ app.use("/api/categories", createRenderQaCategoryRouter(pool));
 app.use("/api/schools", createRenderQaSchoolRouter(pool));
 app.use("/api/learners", createRenderQaLearnerRouter(pool));
 app.use("/api/attempts", createRenderQaAttemptRouter(pool));
-app.use("/api/media", createRenderQaMediaRouter(pool, null));
+const privateMediaStorage = createRenderQaPrivateStorage();
+app.use("/api/media", createRenderQaMediaRouter(pool, privateMediaStorage));
 
 app.all("/api/*", (_req, res) => {
   res.status(501).json({
