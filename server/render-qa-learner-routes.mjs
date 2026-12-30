@@ -22,8 +22,9 @@ export function createRenderQaLearnerRouter(pool) {
   router.post("/:schoolId/learners/:learnerId/assignments", requireSchoolRole(pool, ["owner", "admin", "instructor"]), async (req, res) => {
     const testId = req.body?.testId;
     if (typeof testId !== "string" || !/^[0-9a-f-]{36}$/i.test(testId)) return res.status(400).json({ error: "invalid_test_id" });
-    const client = await pool.connect();
+    let client;
     try {
+      client = await pool.connect();
       await client.query("begin");
       const learner = await client.query(
         `select id from k53_app.school_memberships
@@ -62,9 +63,9 @@ export function createRenderQaLearnerRouter(pool) {
       await client.query("commit");
       return res.status(201).json({ assignment: assignment.rows[0] });
     } catch {
-      await client.query("rollback").catch(() => {});
+      if (client) await client.query("rollback").catch(() => {});
       return res.status(503).json({ error: "assignment_unavailable" });
-    } finally { client.release(); }
+    } finally { client?.release(); }
   });
 
   router.get("/me/assignments", async (req, res) => {
