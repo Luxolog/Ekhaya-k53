@@ -58,7 +58,7 @@ for each row execute function k53_app.prevent_assignment_reset_after_attempt();
 -- could be removed and its source question edited after the test was published.
 create or replace function k53_app.prevent_completed_test_link_mutation()
 returns trigger language plpgsql set search_path = pg_catalog, k53_app
-as $
+as $$
 declare v_test uuid;
 begin
   if tg_op = 'DELETE' then v_test := old.test_id; else v_test := new.test_id; end if;
@@ -67,7 +67,7 @@ begin
   end if;
   if tg_op = 'DELETE' then return old; else return new; end if;
 end;
-$;
+$$;
 
 drop trigger if exists builder_test_question_completed_lock_trg on k53_app.builder_test_questions;
 create trigger builder_test_question_completed_lock_trg
