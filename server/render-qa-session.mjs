@@ -2,10 +2,7 @@ import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 
 /**
  * Render QA-only session primitives.
- *
- * This module deliberately does not expose login/signup routes. Callers must
- * authenticate the user using a reviewed identity provider or credential
- * verifier, then create a session. It is not a complete auth implementation.
+ * Login/signup are deliberately excluded until identity verification is wired.
  */
 const TARGET = process.env.K53_DATABASE_TARGET;
 if (TARGET !== "render-qa") {
@@ -27,36 +24,70 @@ export function hashSessionToken(token) {
 
 export function constantTimeHexEqual(a, b) {
   if (typeof a !== "string" || typeof b !== "string" ||
-      !/^[a-f0-9]{64}$/i.test(a) || !/^[a-f0-9]{64}$/i.test(b)) {
-    return false;
-  }
+      !/^[a-f0-9]{64}$/i.test(a) || !/^[a-f0-9]{64}$/i.test(b)) return false;
   const left = Buffer.from(a, "hex");
   const right = Buffer.from(b, "hex");
   return left.length === right.length && timingSafeEqual(left, right);
 }
 
-/**
- * Resolve a bearer token against persisted session rows.
- * A DB row is accepted only if not revoked, not expired, and its user is active.
- * This returns the minimal identity; role/school permissions must be loaded
- * and checked separately for every protected operation.
- */
+/** Create a 7-day session. Only the token hash is stored; plaintext is returned once. */
+export async function createSession(pool, userId, { userAgent = "" } = {}) {
+  if (typeof userId !== "string" || !/^[0-9a-f-]{36}$/i.test(userId)) {
+    throw new Error("Invalid user ID.");
+  }
+  const token = createOpaqueSessionToken();
+  const tokenHash = hashSessionToken(token);
+  const userAgentHash = userAgent
+    ? createHash("sha256").update(String(userAgent).slice(0, 1000)).digest("hex")
+    : null;
+  const result = await pool.query(
+    `insert into k53_app.sessions (user_id, token_hash, expires_at, user_agent_hash)
+     select id, $2, now() + ($3 * interval '1 second'), $4
+       from k53_app.users
+      where id = $1 and account_status = 'active'
+     returning id, expires_at`,
+    [userId, tokenHash, SESSION_TTL_SECONDS, userAgentHash]
+  );
+  if (!result.rowCount) throw new Error("Active user not found.");
+  return { token, sessionId: result.rows[0].id, expiresAt: result.rows[0].expires_at };
+}
+
+/** Revoke only the session represented by the caller's valid bearer token. */
+export async function revokeSession(pool, token) {
+  let tokenHash;
+  try { tokenHash = hashSessionToken(token); } catch { return false; }
+  const result = await pool.query(
+    `update k53_app.sessions
+        set revoked_at = coalesce(revoked_at, now())
+      where token_hash = $1 and revoked_at is null
+      returning id`,
+    [tokenHash]
+  );
+  return result.rowCount > 0;
+}
+
+/** Revoke all sessions for a user (e.g. security/admin action). */
+export async function revokeAllUserSessions(pool, userId) {
+  const result = await pool.query(
+    `update k53_app.sessions
+        set revoked_at = coalesce(revoked_at, now())
+      where user_id = $1 and revoked_at is null and expires_at > now()
+      returning id`,
+    [userId]
+  );
+  return result.rowCount;
+}
+
+/** Accept only a live, non-revoked session belonging to an active account. */
 export async function resolveSession(pool, token) {
   if (!token) return null;
   let tokenHash;
-  try {
-    tokenHash = hashSessionToken(token);
-  } catch {
-    return null;
-  }
-
+  try { tokenHash = hashSessionToken(token); } catch { return null; }
   const result = await pool.query(
     `select s.user_id, u.account_status
        from k53_app.sessions s
        join k53_app.users u on u.id = s.user_id
-      where s.token_hash = $1
-        and s.revoked_at is null
-        and s.expires_at > now()
+      where s.token_hash = $1 and s.revoked_at is null and s.expires_at > now()
       limit 1`,
     [tokenHash]
   );
