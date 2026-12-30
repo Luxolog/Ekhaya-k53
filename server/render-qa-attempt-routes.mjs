@@ -57,8 +57,13 @@ export function createRenderQaAttemptRouter(pool) {
     if (!UUID.test(req.params.attemptId)) return res.status(400).json({ error: "invalid_attempt_id" });
     try {
       const attempt = await pool.query(
-        `select id, test_id, status from k53_app.learner_test_attempts
-          where id = $1 and learner_user_id = $2`,
+        `select a.id, a.test_id, a.status from k53_app.learner_test_attempts a
+           join k53_app.schools s on s.id = a.school_id
+           join k53_app.school_memberships m on m.school_id = a.school_id and m.user_id = a.learner_user_id
+           join k53_app.users u on u.id = a.learner_user_id
+          where a.id = $1 and a.learner_user_id = $2
+            and s.status = 'active' and m.role = 'learner' and m.status = 'active'
+            and u.account_status = 'active'`,
         [req.params.attemptId, req.k53Actor.userId]);
       if (!attempt.rowCount) return res.status(404).json({ error: "attempt_not_found" });
       const questions = await pool.query(
@@ -83,8 +88,14 @@ export function createRenderQaAttemptRouter(pool) {
     try {
       await client.query("begin");
       const attempt = await client.query(
-        `select id, test_id from k53_app.learner_test_attempts
-          where id = $1 and learner_user_id = $2 and status = 'in_progress' for update`,
+        `select a.id, a.test_id from k53_app.learner_test_attempts a
+           join k53_app.schools s on s.id = a.school_id
+           join k53_app.school_memberships m on m.school_id = a.school_id and m.user_id = a.learner_user_id
+           join k53_app.users u on u.id = a.learner_user_id
+          where a.id = $1 and a.learner_user_id = $2 and a.status = 'in_progress'
+            and s.status = 'active' and m.role = 'learner' and m.status = 'active'
+            and u.account_status = 'active'
+          for update of a`,
         [req.params.attemptId, req.k53Actor.userId]);
       if (!attempt.rowCount) { await client.query("rollback"); return res.status(404).json({ error: "active_attempt_not_found" }); }
       for (const answer of req.body.answers) {
@@ -113,8 +124,14 @@ export function createRenderQaAttemptRouter(pool) {
     try {
       await client.query("begin");
       const attempt = await client.query(
-        `select id, test_id, school_id from k53_app.learner_test_attempts
-          where id = $1 and learner_user_id = $2 and status = 'in_progress' for update`,
+        `select a.id, a.test_id, a.school_id from k53_app.learner_test_attempts a
+           join k53_app.schools s on s.id = a.school_id
+           join k53_app.school_memberships m on m.school_id = a.school_id and m.user_id = a.learner_user_id
+           join k53_app.users u on u.id = a.learner_user_id
+          where a.id = $1 and a.learner_user_id = $2 and a.status = 'in_progress'
+            and s.status = 'active' and m.role = 'learner' and m.status = 'active'
+            and u.account_status = 'active'
+          for update of a`,
         [req.params.attemptId, req.k53Actor.userId]);
       if (!attempt.rowCount) { await client.query("rollback"); return res.status(404).json({ error: "active_attempt_not_found" }); }
       const score = await client.query(
@@ -158,7 +175,11 @@ export function createRenderQaAttemptRouter(pool) {
                 a.correct_count, a.total_count, a.score_percent
            from k53_app.learner_test_attempts a
            join k53_app.builder_tests t on t.id = a.test_id
-          where a.learner_user_id = $1
+           join k53_app.schools s on s.id = a.school_id
+           join k53_app.school_memberships m on m.school_id = a.school_id and m.user_id = a.learner_user_id
+           join k53_app.users u on u.id = a.learner_user_id
+          where a.learner_user_id = $1 and s.status = 'active'
+            and m.role = 'learner' and m.status = 'active' and u.account_status = 'active'
           order by a.started_at desc`,
         [req.k53Actor.userId]);
       return res.json({ history: result.rows });
