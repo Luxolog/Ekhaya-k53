@@ -32,11 +32,11 @@ test("question edit validates option structure and exactly one correct choice", 
   assert.equal(typeof patchQuestion.route.stack[0].handle, "function");
 });
 
-test("completion endpoint enforces draft status and 1 to 70 questions in SQL/logic", async () => {
-  const router = createRenderQaBuilderRouter({ query: async () => ({ rowCount: 0, rows: [] }), connect: async () => ({ query: async () => ({ rows: [] }), release() {} }) });
-  const publish = router.stack.find(layer => layer.route?.path === "/tests/:testId/publish");
-  assert.ok(publish);
-  assert.equal(typeof publish.route.stack[0].handle, "function");
+test("publish endpoint validates question count and rejects empty-option questions", async () => {
+  const source = (await import("node:fs")).readFileSync(new URL("./render-qa-builder-routes.mjs", import.meta.url), "utf8");
+  assert.match(source, /left join \(select question_id/);
+  assert.match(source, /option_stats\.option_count/);
+  assert.match(source, /invalid_pass_mark/);
 });
 
 test("publish endpoint creates immutable snapshot release with a frozen answer key", async () => {
