@@ -14,6 +14,20 @@ create table if not exists k53_app.users (
   updated_at timestamptz not null default now()
 );
 
+-- Add owner referential integrity for builder rows created by migration 001.
+do $migration$
+begin
+  if not exists (select 1 from pg_constraint where conname = 'builder_tests_created_by_fk') then
+    alter table k53_app.builder_tests
+      add constraint builder_tests_created_by_fk foreign key (created_by) references k53_app.users(id) on delete restrict;
+  end if;
+  if not exists (select 1 from pg_constraint where conname = 'builder_questions_created_by_fk') then
+    alter table k53_app.builder_questions
+      add constraint builder_questions_created_by_fk foreign key (created_by) references k53_app.users(id) on delete restrict;
+  end if;
+end
+$migration$;
+
 create table if not exists k53_app.auth_identities (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references k53_app.users(id) on delete cascade,
