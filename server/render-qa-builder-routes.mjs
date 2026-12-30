@@ -64,7 +64,16 @@ export function createRenderQaBuilderRouter(pool) {
     try {
       const result = await pool.query(
         `delete from k53_app.builder_tests
-          where id = $1 and created_by = $2 and status = 'draft' returning id`,
+          where id = $1 and (created_by = $2 or (school_id is not null and exists (
+            select 1 from k53_app.school_memberships m
+             where m.school_id = builder_tests.school_id and m.user_id = $2
+               and m.status = 'active' and m.role = any(array['owner','admin','instructor']::text[])
+          ))) and status = 'draft'
+            and (school_id is null or exists (
+              select 1 from k53_app.school_memberships m
+               where m.school_id = builder_tests.school_id and m.user_id = $2
+                 and m.status = 'active' and m.role = any(array['owner','admin','instructor']::text[])
+            )) returning id`,
         [req.params.testId, req.k53Actor.userId]);
       if (!result.rowCount) return res.status(404).json({ error: "draft_test_not_found" });
       return res.json({ deleted: true, testId: result.rows[0].id });
@@ -296,7 +305,11 @@ export function createRenderQaBuilderRouter(pool) {
            join k53_app.builder_test_questions tq on tq.test_id = t.id
            join k53_app.builder_questions q on q.id = tq.question_id
            join k53_app.builder_question_options o on o.question_id = q.id
-          where t.id = $1 and t.created_by = $2
+          where t.id = $1 and (t.created_by = $2 or (t.school_id is not null and exists (
+            select 1 from k53_app.school_memberships m
+             where m.school_id = t.school_id and m.user_id = $2
+               and m.status = 'active' and m.role = any(array['owner','admin','instructor']::text[])
+          )))
           group by t.id, tq.display_order, q.id
           order by tq.display_order`,
         [req.params.testId, req.k53Actor.userId]);
