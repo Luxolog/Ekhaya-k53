@@ -12,6 +12,7 @@ export default function PublicHome() {
       <div className="kh-actions"><button className="kh-ask" onClick={()=>go('/login')}>Sign in</button><button className="kh-yellow" onClick={()=>go('/register-school')}>Register School <ArrowRight size={16}/></button></div>
     </header>
     <main>
+      <div className="kh-feature-strip kh-feature-strip-top" aria-label="Ekhaya K53 platform features"><div><Building2/><span><b>School management</b><small>Organise your driving school online.</small></span></div><div><Users/><span><b>Learner accounts</b><small>Register learners and manage access.</small></span></div><div><BookOpen/><span><b>K53 practice &amp; tests</b><small>Build, assign and run practice tests.</small></span></div><div><ChartNoAxesColumnIncreasing/><span><b>Progress tracking</b><small>Monitor activity, results and readiness.</small></span></div></div>
       <section className="kh-hero">
         <div className="kh-hero-copy"><p className="kh-kicker">DRIVING SCHOOLS <span>│</span> LEARNERS <span>│</span> K53 TEST PREPARATION</p>
           <h1>Run your driving school<br/>online with <em>Ekhaya K53.</em></h1>
