@@ -290,7 +290,7 @@ try {
     await respondJson(route, { message: "Unexpected REST table: " + table }, 404);
   });
 
-  await page.goto(baseUrl, { waitUntil: "domcontentloaded" });
+  await page.goto(`${baseUrl}/?auth=signin`, { waitUntil: "domcontentloaded" });
   await page.locator('input[type="email"]').waitFor({ timeout: 15000 });
   await page.locator('input[type="email"]').fill(user.email);
   await page.getByLabel("Password").fill("Synthetic-Password-123!");
