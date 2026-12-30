@@ -108,7 +108,8 @@ begin
   select count(*) into v_correct
     from k53_app.learner_test_answers a
     join k53_app.builder_test_release_questions q on q.id=a.release_question_id and q.release_id=v_release.id
-    join k53_app.builder_test_release_options o on o.id=a.release_option_id and o.release_question_id=q.id and o.is_correct;
+    join k53_app.builder_test_release_options o on o.id=a.release_option_id and o.release_question_id=q.id and o.is_correct
+    where a.attempt_id = v_attempt.id;
   v_score := round((v_correct::numeric / v_questions::numeric) * 100, 2);
   v_passed := v_score >= v_release.pass_mark_percent;
   v_submitted := clock_timestamp();
