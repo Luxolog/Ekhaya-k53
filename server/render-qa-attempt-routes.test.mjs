@@ -23,7 +23,7 @@ test("attempt source delivers immutable release content and delegates scoring to
   assert.match(source, /release_question_id/);
   assert.match(source, /release_option_id/);
   assert.match(source, /submit_learner_test_attempt/);
-  assert.match(source, /release_status = 'published'/);
+  assert.match(source, /release_status in \\('published','retired'\\)/);
   assert.doesNotMatch(source, /json_build_object\([^\n]*is_correct/);
   assert.match(source, /where a\.learner_user_id = \$1/);
 });
