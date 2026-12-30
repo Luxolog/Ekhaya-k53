@@ -124,8 +124,14 @@ export function createRenderQaAttemptRouter(pool) {
       client = await pool.connect();
       await client.query("begin");
       const attempt = await client.query(
-        `select id, test_id, school_id, assignment_id, release_id from k53_app.learner_test_attempts
-          where id = $1 and learner_user_id = $2 and status = 'in_progress' for update`,
+        `select a.id, a.test_id, a.school_id, a.assignment_id, a.release_id
+           from k53_app.learner_test_attempts a
+           join k53_app.learner_test_assignments x on x.id = a.assignment_id
+          where a.id = $1 and a.learner_user_id = $2 and a.status = 'in_progress'
+            and x.learner_user_id = a.learner_user_id
+            and x.school_id = a.school_id and x.test_id = a.test_id
+            and x.release_id = a.release_id
+          for update of a`,
         [req.params.attemptId, req.k53Actor.userId]);
       if (!attempt.rowCount) { await client.query("rollback"); return res.status(404).json({ error: "active_attempt_not_found" }); }
       const validAnswers = await client.query(
@@ -160,8 +166,14 @@ export function createRenderQaAttemptRouter(pool) {
       client = await pool.connect();
       await client.query("begin");
       const attempt = await client.query(
-        `select id, test_id, school_id from k53_app.learner_test_attempts
-          where id = $1 and learner_user_id = $2 and status = 'in_progress' for update`,
+        `select a.id, a.test_id, a.school_id, a.assignment_id, a.release_id
+           from k53_app.learner_test_attempts a
+           join k53_app.learner_test_assignments x on x.id = a.assignment_id
+          where a.id = $1 and a.learner_user_id = $2 and a.status = 'in_progress'
+            and x.learner_user_id = a.learner_user_id
+            and x.school_id = a.school_id and x.test_id = a.test_id
+            and x.release_id = a.release_id
+          for update of a`,
         [req.params.attemptId, req.k53Actor.userId]);
       if (!attempt.rowCount) { await client.query("rollback"); return res.status(404).json({ error: "active_attempt_not_found" }); }
       const submitted = await client.query(
