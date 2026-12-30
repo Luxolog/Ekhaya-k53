@@ -53,4 +53,25 @@ create trigger learner_assignment_history_lock_trg
 before update on k53_app.learner_test_assignments
 for each row execute function k53_app.prevent_assignment_reset_after_attempt();
 
+
+-- Keep completed-test question membership/order immutable too; otherwise a link
+-- could be removed and its source question edited after the test was published.
+create or replace function k53_app.prevent_completed_test_link_mutation()
+returns trigger language plpgsql set search_path = pg_catalog, k53_app
+as $
+declare v_test uuid;
+begin
+  if tg_op = 'DELETE' then v_test := old.test_id; else v_test := new.test_id; end if;
+  if exists (select 1 from k53_app.builder_tests t where t.id = v_test and t.status = 'completed') then
+    raise exception 'Question links in completed tests are immutable' using errcode = '23514';
+  end if;
+  if tg_op = 'DELETE' then return old; else return new; end if;
+end;
+$;
+
+drop trigger if exists builder_test_question_completed_lock_trg on k53_app.builder_test_questions;
+create trigger builder_test_question_completed_lock_trg
+before insert or update or delete on k53_app.builder_test_questions
+for each row execute function k53_app.prevent_completed_test_link_mutation();
+
 commit;
