@@ -21,7 +21,7 @@ export function createRenderQaLearnerRouter(pool) {
 
   router.post("/:schoolId/learners/:learnerId/assignments", requireSchoolRole(pool, ["owner", "admin", "instructor"]), async (req, res) => {
     const testId = req.body?.testId;
-    if (typeof testId !== "string" || !/^[0-9a-f-]{36}$/i.test(testId)) return res.status(400).json({ error: "invalid_test_id" });
+    if (typeof testId !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(testId)) return res.status(400).json({ error: "invalid_test_id" });
     let client;
     try {
       client = await pool.connect();
