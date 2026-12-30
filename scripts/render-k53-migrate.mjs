@@ -99,9 +99,12 @@ try {
     }
 
     console.log("Applying:", file);
+    // Each reviewed SQL file owns its transaction (BEGIN/COMMIT). Record its
+    // checksum only after that transaction commits; do not wrap nested SQL
+    // transactions, which PostgreSQL would silently flatten.
+    await client.query(sql);
     await client.query("begin");
     try {
-      await client.query(sql);
       await client.query(
         "insert into migration_meta.applied_migrations(filename, sha256) values ($1, $2)",
         [file, checksum]
