@@ -28,7 +28,8 @@ export function createRenderQaAttemptRouter(pool) {
             and a.status in ('assigned','started') and t.status = 'completed'
             and s.status = 'active' and m.role = 'learner' and m.status = 'active'
             and u.account_status = 'active'
-          for update of a`,
+          for update of a
+          for share of s, m, u`,
         [req.params.assignmentId, req.k53Actor.userId]);
       if (!assignment.rowCount) { await client.query("rollback"); return res.status(404).json({ error: "assignment_not_found" }); }
       const prior = await client.query(
