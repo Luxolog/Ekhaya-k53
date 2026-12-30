@@ -17,6 +17,7 @@ import SchoolBranding from './SchoolBranding';
 import SchoolDashboard from './SchoolDashboard';
 import InstructorWorkspace from './InstructorWorkspace';
 import { registerCurrentDevice, revokeCurrentDevice } from './deviceSession';
+import RenderQAPortal from './RenderQAPortal';
 
 const sections = [
   { id: 'overview', label: 'Overview', icon: LayoutDashboard },
@@ -302,6 +303,7 @@ function App() {
  if(loading)return <div className="loading-screen"><div className="brand-mark">E</div><p>Loading your secure workspace…</p></div>;
  if(!session && window.location.pathname==='/' && !new URLSearchParams(window.location.search).has('auth') && !new URLSearchParams(window.location.search).has('invite'))return <K53Homepage/>;
  if(!session)return <>{new URLSearchParams(window.location.search).has('invite')&&<div className="notice">You have a school invitation. Create an account or sign in using the invited email address, then verify that email to accept it.</div>}<AuthScreen branding={schoolBranding}/></>;
+ if(new URLSearchParams(window.location.search).get('renderqa')==='1')return <RenderQAPortal supabase={supabase} user={session.user} onSignOut={signOut}/>;
  if(!workspaceResolved)return <div className="loading-screen"><div className="brand-mark">E</div><p>Loading your K53 workspace…</p></div>;
  if(recovery)return <PasswordUpdate client={supabase} onDone={async()=>{setRecovery(false);await supabase.auth.signOut()}}/>;
  if(!admin && schoolAccess?.my_role==='learner')return <><LearnerPortal client={supabase} user={session.user} onSignOut={signOut} membershipConfirmed={true} branding={{...(schoolAccess.branding||{}),school_id:schoolAccess.id,school_name:schoolAccess.name}}/>{inviteNotice&&<div className="notice success">{inviteNotice}</div>}</>;
