@@ -11,6 +11,28 @@ export function createRenderQaMediaRouter(pool, privateStorage) {
   const router = express.Router();
   router.use(requireRenderQaSession(pool));
 
+  router.post("/questions/:questionId/image", express.raw({ type: ["image/png", "image/jpeg", "image/webp", "image/gif"], limit: "5mb" }), async (req, res) => {
+    if (!/^[0-9a-f-]{36}$/i.test(req.params.questionId)) return res.status(400).json({ error: "invalid_question_id" });
+    if (!privateStorage || typeof privateStorage.putObject !== "function") return res.status(503).json({ error: "private_storage_not_configured" });
+    const body = req.body;
+    const contentType = req.headers["content-type"];
+    if (!Buffer.isBuffer(body) || !body.length || body.length > 5 * 1024 * 1024) return res.status(400).json({ error: "invalid_image_body" });
+    const signatures = { "image/png": Buffer.from([0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a]), "image/jpeg": Buffer.from([0xff,0xd8,0xff]), "image/gif": Buffer.from("GIF8"), "image/webp": Buffer.from("RIFF") };
+    if (!signatures[contentType] || !body.subarray(0, signatures[contentType].length).equals(signatures[contentType]) || (contentType === "image/webp" && body.toString("ascii",8,12) !== "WEBP")) return res.status(415).json({ error: "unsupported_or_invalid_image" });
+    try {
+      const access = await pool.query(
+        `select q.id, q.image_path from k53_app.builder_questions q
+          where q.id = $1 and q.created_by = $2
+            and not exists (select 1 from k53_app.builder_test_questions tq join k53_app.builder_tests t on t.id=tq.test_id where tq.question_id=q.id and t.status='completed')
+            and (q.school_id is null or exists (select 1 from k53_app.school_memberships m where m.school_id=q.school_id and m.user_id=$2 and m.status='active' and m.role=any(array['owner','admin','instructor']::text[])))`,
+        [req.params.questionId, req.k53Actor.userId]);
+      if (!access.rowCount) return res.status(404).json({ error: "editable_question_not_found" });
+      const storagePath = await privateStorage.putObject({ body, contentType });
+      await pool.query("update k53_app.builder_questions set image_path=$1 where id=$2", [storagePath, req.params.questionId]);
+      return res.status(201).json({ imagePath: storagePath, contentType, size: body.length });
+    } catch { return res.status(503).json({ error: "private_image_upload_failed" }); }
+  });
+
   router.get("/questions/:questionId/image", async (req, res) => {
     if (!/^[0-9a-f-]{36}$/i.test(req.params.questionId)) return res.status(400).json({ error: "invalid_question_id" });
     try {
