@@ -77,7 +77,7 @@ export function createRenderQaAttemptRouter(pool) {
     try {
       await client.query("begin");
       const attempt = await client.query(
-        `select id, test_id, release_id from k53_app.learner_test_attempts
+        `select id, test_id, school_id, assignment_id, release_id from k53_app.learner_test_attempts
           where id = $1 and learner_user_id = $2 and status = 'in_progress' for update`,
         [req.params.attemptId, req.k53Actor.userId]);
       if (!attempt.rowCount) { await client.query("rollback"); return res.status(404).json({ error: "active_attempt_not_found" }); }
