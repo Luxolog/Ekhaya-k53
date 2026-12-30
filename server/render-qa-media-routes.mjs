@@ -15,20 +15,20 @@ export function createRenderQaMediaRouter(pool, privateStorage) {
     if (!/^[0-9a-f-]{36}$/i.test(req.params.questionId)) return res.status(400).json({ error: "invalid_question_id" });
     try {
       const access = await pool.query(
-        `select q.image_storage_path, tq.test_id, a.school_id
+        `select q.image_path, tq.test_id, a.school_id
            from k53_app.builder_questions q
            join k53_app.builder_test_questions tq on tq.question_id = q.id
            join k53_app.learner_test_assignments a on a.test_id = tq.test_id
            join k53_app.school_memberships m on m.school_id = a.school_id
           where q.id = $1 and a.learner_user_id = $2 and a.status in ('assigned','started')
             and m.user_id = $2 and m.role = 'learner' and m.status = 'active'
-            and q.image_storage_path is not null
+            and q.image_path is not null
           limit 1`,
         [req.params.questionId, req.k53Actor.userId]);
       if (!access.rowCount) return res.status(404).json({ error: "private_media_not_found_or_forbidden" });
       if (!privateStorage || typeof privateStorage.getObject !== "function")
         return res.status(503).json({ error: "private_storage_not_configured" });
-      const object = await privateStorage.getObject({ storagePath: access.rows[0].image_storage_path });
+      const object = await privateStorage.getObject({ storagePath: access.rows[0].image_path });
       if (!object?.body || !Buffer.isBuffer(object.body) || !/^image\/(png|jpeg|webp|gif)$/.test(object.contentType))
         return res.status(502).json({ error: "private_media_invalid" });
       res.set("Content-Type", object.contentType);
@@ -45,16 +45,16 @@ export function createRenderQaMediaRouter(pool, privateStorage) {
       return res.status(400).json({ error: "invalid_media_id" });
     try {
       const access = await pool.query(
-        `select q.image_storage_path
+        `select q.image_path
            from k53_app.builder_tests t
            join k53_app.builder_test_questions tq on tq.test_id = t.id
            join k53_app.builder_questions q on q.id = tq.question_id
-          where t.id = $1 and q.id = $2 and t.owner_user_id = $3 and q.image_storage_path is not null`,
+          where t.id = $1 and q.id = $2 and t.created_by = $3 and q.image_path is not null`,
         [req.params.testId, req.params.questionId, req.k53Actor.userId]);
       if (!access.rowCount) return res.status(404).json({ error: "private_media_not_found_or_forbidden" });
       if (!privateStorage || typeof privateStorage.getObject !== "function")
         return res.status(503).json({ error: "private_storage_not_configured" });
-      const object = await privateStorage.getObject({ storagePath: access.rows[0].image_storage_path });
+      const object = await privateStorage.getObject({ storagePath: access.rows[0].image_path });
       if (!object?.body || !Buffer.isBuffer(object.body) || !/^image\/(png|jpeg|webp|gif)$/.test(object.contentType))
         return res.status(502).json({ error: "private_media_invalid" });
       res.set("Content-Type", object.contentType);
