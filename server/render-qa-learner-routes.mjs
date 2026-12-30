@@ -43,16 +43,26 @@ export function createRenderQaLearnerRouter(pool) {
       const assignment = await client.query(
         `insert into k53_app.learner_test_assignments (school_id, learner_user_id, test_id, assigned_by, status)
          values ($1, $2, $3, $4, 'assigned')
-         on conflict (school_id, learner_user_id, test_id) do update
-           set status = 'assigned', assigned_by = excluded.assigned_by, updated_at = now()
+         on conflict (school_id, learner_user_id, test_id) do nothing
          returning id, school_id, learner_user_id, test_id, status`,
         [req.params.schoolId, req.params.learnerId, testId, req.k53Actor.userId]);
+      if (!assignment.rowCount) {
+        const existing = await client.query(
+          `select id, school_id, learner_user_id, test_id, status
+             from k53_app.learner_test_assignments
+            where school_id = $1 and learner_user_id = $2 and test_id = $3
+            for share`,
+          [req.params.schoolId, req.params.learnerId, testId]);
+        if (!existing.rowCount) throw new Error("assignment_conflict_not_found");
+        await client.query("commit");
+        return res.status(200).json({ assignment: existing.rows[0], alreadyAssigned: true });
+      }
       await client.query(
         `insert into k53_app.audit_events (actor_user_id, school_id, event_type, target_type, target_id, metadata)
          values ($1, $2, 'learner.test.assigned', 'assignment', $3, $4::jsonb)`,
         [req.k53Actor.userId, req.params.schoolId, assignment.rows[0].id, JSON.stringify({ learnerId: req.params.learnerId, testId })]);
       await client.query("commit");
-      return res.status(201).json({ assignment: assignment.rows[0] });
+      return res.status(201).json({ assignment: assignment.rows[0], alreadyAssigned: false });
     } catch {
       await client.query("rollback").catch(() => {});
       return res.status(503).json({ error: "assignment_unavailable" });
