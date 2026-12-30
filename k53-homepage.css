@@ -228,3 +228,12 @@
 @media (max-width:1000px) {
  .k53-home-features{margin-top:0}
 }
+
+
+/* Correct the first-screen feature-strip placement: overlap the unused hero bottom instead of leaving it below the fold. */
+@media (min-width:1001px) {
+  .k53-home-hero { padding-bottom: 250px !important; }
+  .k53-home-features { margin-top: -250px !important; position: relative !important; z-index: 5 !important; }
+  .k53-home-features-inner { display: grid !important; grid-template-columns: repeat(4,minmax(0,1fr)) !important; gap: 14px !important; }
+  .k53-home-features article { min-height: 76px !important; box-sizing: border-box !important; }
+}
