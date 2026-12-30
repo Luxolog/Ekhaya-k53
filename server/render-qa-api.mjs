@@ -6,7 +6,7 @@ import { createRenderQaSchoolRouter } from "./render-qa-school-routes.mjs";
 import { createRenderQaLearnerRouter } from "./render-qa-learner-routes.mjs";
 import { createRenderQaAttemptRouter } from "./render-qa-attempt-routes.mjs";
 import { createRenderQaMediaRouter } from "./render-qa-media-routes.mjs";
-import { createRenderQaAuthBridgeRouter } from "./render-qa-auth-bridge.mjs";
+import { createRenderQaAuthBridgeRouter } from "./render-qa-auth-bridge.mjs";\nimport { createSupabasePrivateK53Storage } from "./render-qa-supabase-private-storage.mjs";
 
 const { Pool } = pg;
 const app = express();
@@ -67,7 +67,7 @@ app.use("/api/builder", createRenderQaBuilderRouter(pool));
 app.use("/api/schools", createRenderQaSchoolRouter(pool));
 app.use("/api/learners", createRenderQaLearnerRouter(pool));
 app.use("/api/attempts", createRenderQaAttemptRouter(pool));
-app.use("/api/media", createRenderQaMediaRouter(pool, null));
+const privateK53Storage = process.env.SUPABASE_STORAGE_URL && process.env.SUPABASE_STORAGE_SERVICE_ROLE_KEY\n  ? createSupabasePrivateK53Storage()\n  : null;\napp.use("/api/media", createRenderQaMediaRouter(pool, privateK53Storage));
 
 app.all("/api/*", (_req, res) => {
   res.status(501).json({
