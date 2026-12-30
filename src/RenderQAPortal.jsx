@@ -1,30 +1,28 @@
 import React,{useEffect,useState} from "react";
 import {exchangeForRenderQaSession,isRenderQaEnabled,renderQaRequest,clearRenderQaSession} from "./renderQaClient";
-import {LogOut,RefreshCw,ShieldCheck} from "lucide-react";
+import {LogOut,RefreshCw,ShieldCheck,Plus,BookOpen,ClipboardList} from "lucide-react";
 
 export default function RenderQAPortal({supabase,user,onSignOut}){
- const [status,setStatus]=useState("connecting"),[error,setError]=useState(""),[schools,setSchools]=useState(null),[busy,setBusy]=useState(false);
+ const [status,setStatus]=useState("connecting"),[error,setError]=useState(""),[schools,setSchools]=useState([]),[busy,setBusy]=useState(false);
+ const [tests,setTests]=useState([]),[questions,setQuestions]=useState([]),[selectedTest,setSelectedTest]=useState(""),[preview,setPreview]=useState(null);
+ const [testTitle,setTestTitle]=useState(""),[prompt,setPrompt]=useState(""),[opts,setOpts]=useState(["","","",""]),[correct,setCorrect]=useState(0);
+ async function loadBuilder(){const [t,q]=await Promise.all([renderQaRequest("/api/builder/tests"),renderQaRequest("/api/builder/questions")]);setTests(t.tests||[]);setQuestions(q.questions||[]);}
  async function connect(){
   setBusy(true);setError("");setStatus("connecting");
-  try{
-   const identity=await exchangeForRenderQaSession(supabase);
-   setStatus("authenticated");
-   // School list is a secondary check; keep auth success distinct from endpoint readiness.
-   try{const data=await renderQaRequest("/api/schools");setSchools(data?.schools||data||[])}
-   catch(e){setError("Render identity verified. School API check: "+e.message)}
-   return identity;
-  }catch(e){setStatus("failed");setError(e.message||"Render QA identity exchange failed.")}
+  try{await exchangeForRenderQaSession(supabase);setStatus("authenticated");try{const data=await renderQaRequest("/api/schools");setSchools(data?.schools||data||[]);await loadBuilder()}catch(e){setError("Render identity verified, but QA data could not load: "+e.message)}}
+  catch(e){setStatus("failed");setError(e.message||"Render QA identity exchange failed.")}
   finally{setBusy(false)}
  }
  useEffect(()=>{if(isRenderQaEnabled())connect();else{setStatus("disabled");setError("Enable VITE_RENDER_QA_ENABLED=true and set the Render QA API URL to use this isolated portal.")}},[]);
- return <main className="pending-shell"><section className="pending-card" style={{maxWidth:720}}>
-  <div className="brand-mark">E</div><p className="eyebrow">EKHAYA K53 · ISOLATED QA</p><h1>Render QA workspace</h1>
-  <p className="muted">Signed in as <b>{user?.email}</b>. This portal uses the Render QA API only; the existing Supabase application workspace remains the default path.</p>
-  <div className="notice">{status==="authenticated"?"Identity exchange completed.":status==="connecting"?"Verifying identity and opening the QA session…":status==="failed"?"QA identity exchange failed.":"QA frontend is disabled."}</div>
-  {error&&<div className="notice error">{error}</div>}
-  <div className="check-row"><ShieldCheck size={18}/><span>Verified Supabase identity</span><small>{status==="authenticated"?"Confirmed":"Pending"}</small></div>
-  <div className="check-row"><ShieldCheck size={18}/><span>Render QA session</span><small>{status==="authenticated"?"Issued":"Pending"}</small></div>
-  <div className="form-actions" style={{marginTop:20}}><button className="primary" disabled={busy||!isRenderQaEnabled()} onClick={connect}><RefreshCw size={16}/>{busy?"Connecting…":"Retry QA connection"}</button><button className="secondary" onClick={()=>{clearRenderQaSession();onSignOut()}}><LogOut size={16}/> Sign out</button></div>
-  <p className="fine-print">QA only. No production database, live deployment, or Supabase schema change is performed by this portal.</p>
- </section></main>;
+ async function action(fn){setBusy(true);setError("");setPreview(null);try{await fn();await loadBuilder()}catch(e){setError(e.message||"Render QA action failed")}finally{setBusy(false)}}
+ async function createTest(e){e.preventDefault();if(!testTitle.trim())return;await action(async()=>{await renderQaRequest("/api/builder/tests",{method:"POST",body:{title:testTitle.trim()}});setTestTitle("")})}
+ async function createQuestion(e){e.preventDefault();const options=opts.map((text,i)=>({text:text.trim(),correct:i===correct})).filter(o=>o.text);if(!prompt.trim()||options.length<2||options.filter(o=>o.correct).length!==1){setError("Enter a question, at least two options, and select one correct answer.");return}await action(async()=>{await renderQaRequest("/api/builder/questions",{method:"POST",body:{prompt:prompt.trim(),options}});setPrompt("");setOpts(["","","",""]);setCorrect(0)})}
+ async function addQuestion(q){if(!selectedTest){setError("Select a draft test first.");return}await action(()=>renderQaRequest("/api/builder/tests/"+selectedTest+"/questions",{method:"POST",body:{questionId:q.id,displayOrder:tests.find(t=>t.id===selectedTest)?.question_count+1||1}}))}
+ async function showPreview(){try{setPreview(await renderQaRequest("/api/builder/tests/"+selectedTest+"/preview"))}catch(e){setError(e.message)}}
+ return <main className="page-content"><div className="page-title"><div><p className="eyebrow">EKHAYA K53 · ISOLATED QA</p><h1>Render QA workspace</h1><p className="muted">Signed in as <b>{user?.email}</b>. This isolated builder is backed by the Render QA API, not the live Supabase workspace.</p></div><button className="secondary" disabled={busy} onClick={connect}><RefreshCw size={15}/> Retry / refresh</button></div>
+ <div className="notice">{status==="authenticated"?"Render QA identity verified. Builder API loaded.":status==="connecting"?"Verifying identity and opening the QA session…":status==="failed"?"QA identity exchange failed.":"QA frontend is disabled."}</div>{error&&<div className="notice error">{error}</div>}
+ <div className="check-row"><ShieldCheck size={18}/><span>Supabase identity bridge → Render QA session</span><small>{status==="authenticated"?"Confirmed":"Pending"}</small></div>
+ {status==="authenticated"&&<><section className="surface builder-panel"><div className="section-heading"><div><h2><ClipboardList size={18}/> Test Builder</h2><p className="muted">Create a draft test, add questions and inspect its preview.</p></div></div><form onSubmit={createTest} className="form-actions"><input value={testTitle} onChange={e=>setTestTitle(e.target.value)} placeholder="Test title" maxLength={160}/><button className="primary" disabled={busy}><Plus size={15}/> Create draft</button></form><div className="form-actions"><select value={selectedTest} onChange={e=>{setSelectedTest(e.target.value);setPreview(null)}}><option value="">Select a test</option>{tests.map(t=><option key={t.id} value={t.id}>{t.title} · {t.question_count} questions · {t.status}</option>)}</select><button className="secondary" disabled={!selectedTest||busy} onClick={showPreview}>Preview test</button></div>{preview&&<div className="notice"><b>{preview.test?.title||"Test preview"}</b>{(preview.questions||[]).map((q,i)=><article key={q.question_id||q.id}><p>{i+1}. {q.prompt}</p>{(q.options||[]).map(o=><p key={o.id||o.key}>{o.key}. {o.text}</p>)}</article>)}</div>}</section>
+ <section className="surface builder-panel"><h2><BookOpen size={18}/> Question Bank</h2><p className="muted">Create questions with multiple-choice options and one marked correct answer.</p><form onSubmit={createQuestion}><textarea value={prompt} onChange={e=>setPrompt(e.target.value)} placeholder="Question text" rows={3}/>{opts.map((v,i)=><div className="form-actions" key={i}><input value={v} onChange={e=>setOpts(old=>old.map((x,j)=>j===i?e.target.value:x))} placeholder={"Option "+String.fromCharCode(65+i)}/><label><input type="radio" name="correct-option" checked={correct===i} onChange={()=>setCorrect(i)}/> Correct</label></div>)}<button className="primary" disabled={busy}><Plus size={15}/> Save question</button></form>{questions.map(q=><article className="builder-review-question" key={q.id}><b>{q.prompt}</b><div className="form-actions">{(q.options||[]).map(o=><span key={o.id}>{o.key}. {o.text}{o.correct?" ✓":""}</span>)}</div><button className="secondary" disabled={!selectedTest||busy||tests.find(t=>t.id===selectedTest)?.status!=="draft"} onClick={()=>addQuestion(q)}>Add to selected test</button></article>)}</section></>}
+ <div className="form-actions" style={{marginTop:20}}><button className="secondary" onClick={()=>{clearRenderQaSession();onSignOut()}}><LogOut size={16}/> Sign out</button></div><p className="fine-print">QA only. No production database, live deployment, or Supabase schema change is performed by this portal. Image upload, publishing, and learner assignment are not yet wired into this QA screen.</p></main>;
 }
