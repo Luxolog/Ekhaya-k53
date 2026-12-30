@@ -105,8 +105,9 @@ export function createRenderQaBuilderRouter(pool) {
         (imagePath && (imagePath.length > 500 || imagePath.startsWith("/") || imagePath.includes("..") || /^https?:/i.test(imagePath)))) {
       return res.status(400).json({ error: "invalid_question_payload" });
     }
-    const client = await pool.connect();
+    let client;
     try {
+      client = await pool.connect();
       await client.query("begin");
       const question = schoolId
         ? await client.query(
@@ -152,9 +153,9 @@ export function createRenderQaBuilderRouter(pool) {
       await client.query("commit");
       return res.status(201).json({ question: { ...question.rows[0], options: savedOptions } });
     } catch {
-      await client.query("rollback").catch(() => {});
+      if (client) await client.query("rollback").catch(() => {});
       return res.status(503).json({ error: "builder_question_create_unavailable" });
-    } finally { client.release(); }
+    } finally { client?.release(); }
   });
 
   router.patch("/questions/:questionId", async (req, res) => {
@@ -169,8 +170,9 @@ export function createRenderQaBuilderRouter(pool) {
         (imagePath && (imagePath.length > 500 || imagePath.startsWith("/") || imagePath.includes("..") || /^https?:/i.test(imagePath)))) {
       return res.status(400).json({ error: "invalid_question_payload" });
     }
-    const client = await pool.connect();
+    let client;
     try {
+      client = await pool.connect();
       await client.query("begin");
       const existing = await client.query(
         `select id, school_id, content_scope from k53_app.builder_questions where id = $1 and created_by = $2 for update`,
@@ -218,9 +220,9 @@ export function createRenderQaBuilderRouter(pool) {
       await client.query("commit");
       return res.json({ question: { id: req.params.questionId, prompt, image_path: imagePath || null, options: savedOptions } });
     } catch {
-      await client.query("rollback").catch(() => {});
+      if (client) await client.query("rollback").catch(() => {});
       return res.status(503).json({ error: "builder_question_update_unavailable" });
-    } finally { client.release(); }
+    } finally { client?.release(); }
   });
 
   router.delete("/questions/:questionId", async (req, res) => {
@@ -298,8 +300,9 @@ export function createRenderQaBuilderRouter(pool) {
   });
 
   router.post("/tests/:testId/publish", async (req, res) => {
-    const client = await pool.connect();
+    let client;
     try {
+      client = await pool.connect();
       await client.query("begin");
       const test = await client.query(
         `select id, title, status, school_id, content_scope from k53_app.builder_tests
@@ -405,9 +408,9 @@ export function createRenderQaBuilderRouter(pool) {
       await client.query("commit");
       return res.status(201).json({ test: completed.rows[0], release: release.rows[0], questionCount: v.question_count });
     } catch {
-      await client.query("rollback").catch(() => {});
+      if (client) await client.query("rollback").catch(() => {});
       return res.status(503).json({ error: "test_publish_unavailable" });
-    } finally { client.release(); }
+    } finally { client?.release(); }
   });
 
 
