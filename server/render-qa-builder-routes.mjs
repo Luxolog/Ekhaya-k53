@@ -175,7 +175,12 @@ export function createRenderQaBuilderRouter(pool) {
       client = await pool.connect();
       await client.query("begin");
       const existing = await client.query(
-        `select id, school_id, content_scope from k53_app.builder_questions where id = $1 and created_by = $2 for update`,
+        `select id, school_id, content_scope from k53_app.builder_questions where id = $1 and created_by = $2
+           and (school_id is null or exists (
+             select 1 from k53_app.school_memberships m
+              where m.school_id = builder_questions.school_id and m.user_id = $2
+                and m.status = 'active' and m.role = any(array['owner','admin','instructor']::text[])
+           )) for update`,
         [req.params.questionId, req.k53Actor.userId]);
       if (!existing.rowCount) {
         await client.query("rollback");
@@ -229,7 +234,12 @@ export function createRenderQaBuilderRouter(pool) {
     try {
       const result = await pool.query(
         `delete from k53_app.builder_questions
-          where id = $1 and created_by = $2 returning id`,
+          where id = $1 and created_by = $2
+            and (school_id is null or exists (
+              select 1 from k53_app.school_memberships m
+               where m.school_id = builder_questions.school_id and m.user_id = $2
+                 and m.status = 'active' and m.role = any(array['owner','admin','instructor']::text[])
+            )) returning id`,
         [req.params.questionId, req.k53Actor.userId]);
       if (!result.rowCount) return res.status(404).json({ error: "question_not_found_or_in_use" });
       return res.json({ deleted: true, questionId: result.rows[0].id });
