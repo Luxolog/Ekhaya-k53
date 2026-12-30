@@ -66,6 +66,12 @@ as $$
 declare v_test uuid;
 begin
   if tg_op = 'DELETE' then v_test := old.test_id; else v_test := new.test_id; end if;
+  -- Lock the parent test row so link edits serialize with completion, which
+  -- takes the same row lock before validating and switching status to completed.
+  perform 1 from k53_app.builder_tests where id = v_test for update;
+  if tg_op = 'UPDATE' and old.test_id <> new.test_id then
+    perform 1 from k53_app.builder_tests where id = old.test_id for update;
+  end if;
   if exists (select 1 from k53_app.builder_tests t where t.id = v_test and t.status = 'completed')
      or (tg_op = 'UPDATE' and exists (
        select 1 from k53_app.builder_tests t where t.id = old.test_id and t.status = 'completed'
