@@ -36,4 +36,6 @@ test("completed test content, links and assignment history are locked", () => {
   assert.match(sql, /prevent_completed_test_link_mutation/);
   assert.match(sql, /prevent_assignment_reset_after_attempt/);
   assert.match(sql, /builder_test_question_completed_lock_trg/);
+  assert.equal((sql.match(/create or replace function k53_app\\.prevent_assignment_reset_after_attempt\\(/g) ?? []).length, 1);
+  assert.match(sql, /as \\$\\$[\\s\\S]*?begin[\\s\\S]*?end;[\\s\\S]*?\\$\\$;/);
 });
