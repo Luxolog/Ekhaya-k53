@@ -59,7 +59,6 @@ export function createRenderQaAttemptRouter(pool) {
       if (attempt.rows[0].status !== "in_progress") {
         return res.status(409).json({ error: "attempt_closed" });
       }
-      if (!attempt.rowCount) return res.status(404).json({ error: "attempt_not_found" });
       const questions = await pool.query(
         `select q.id, q.prompt_snapshot as prompt, q.image_object_key_snapshot as image_path, q.position as display_order,
                 coalesce(json_agg(json_build_object('id', o.id, 'text', o.option_text_snapshot)
@@ -77,6 +76,14 @@ export function createRenderQaAttemptRouter(pool) {
   router.put("/:attemptId/answers", async (req, res) => {
     if (!UUID.test(req.params.attemptId) || !Array.isArray(req.body?.answers) || req.body.answers.length > 70)
       return res.status(400).json({ error: "invalid_answers" });
+    if (req.body.answers.length === 0) return res.status(400).json({ error: "answers_required" });
+    const seenQuestions = new Set();
+    for (const answer of req.body.answers) {
+      if (typeof answer?.questionId !== "string" || typeof answer?.optionId !== "string" ||
+          !UUID.test(answer.questionId) || !UUID.test(answer.optionId) ||
+          seenQuestions.has(answer.questionId)) return res.status(400).json({ error: "invalid_or_duplicate_answer_item" });
+      seenQuestions.add(answer.questionId);
+    }
     const client = await pool.connect();
     try {
       await client.query("begin");
@@ -84,20 +91,6 @@ export function createRenderQaAttemptRouter(pool) {
         `select id, test_id, school_id, assignment_id, release_id from k53_app.learner_test_attempts
           where id = $1 and learner_user_id = $2 and status = 'in_progress' for update`,
         [req.params.attemptId, req.k53Actor.userId]);
-      if (!Array.isArray(req.body.answers) || req.body.answers.length === 0) {
-        await client.query("rollback");
-        return res.status(400).json({ error: "answers_required" });
-      }
-      const seenQuestions = new Set();
-      for (const answer of req.body.answers) {
-        if (typeof answer?.questionId !== "string" || typeof answer?.optionId !== "string" ||
-            !UUID.test(answer.questionId) || !UUID.test(answer.optionId) ||
-            seenQuestions.has(answer.questionId)) {
-          await client.query("rollback");
-          return res.status(400).json({ error: "invalid_or_duplicate_answer_item" });
-        }
-        seenQuestions.add(answer.questionId);
-      }
       if (!attempt.rowCount) { await client.query("rollback"); return res.status(404).json({ error: "active_attempt_not_found" }); }
       for (const answer of req.body.answers) {
         if (!UUID.test(answer?.questionId) || !UUID.test(answer?.optionId)) { await client.query("rollback"); return res.status(400).json({ error: "invalid_answer_item" }); }
