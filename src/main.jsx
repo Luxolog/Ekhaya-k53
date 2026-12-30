@@ -27,7 +27,7 @@ const sections = [
 ];
 
 function AuthScreen({ branding }) {
-  const [mode, setMode] = useState('signin');
+  const [mode, setMode] = useState(new URLSearchParams(window.location.search).get('auth')==='signup'?'signup':'signin');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
@@ -298,7 +298,7 @@ function App() {
  async function signOut(){try{await revokeCurrentDevice(supabase)}finally{await supabase.auth.signOut()}}
  if(!isSupabaseConfigured)return <div className="config-screen"><div className="brand-mark">E</div><h1>Connect your K53 workspace</h1><p>Add the Supabase project URL and publishable key as environment variables to run this app.</p><code>VITE_SUPABASE_URL</code><code>VITE_SUPABASE_PUBLISHABLE_KEY</code></div>;
  if(loading)return <div className="loading-screen"><div className="brand-mark">E</div><p>Loading your secure workspace…</p></div>;
- if(!session)return <>{new URLSearchParams(window.location.search).has('invite')&&<div className="notice">You have a school invitation. Create an account or sign in using the invited email address, then verify that email to accept it.</div>}<AuthScreen branding={schoolBranding}/></>;
+ if(!session && window.location.pathname==='/' && !new URLSearchParams(window.location.search).has('auth') && !new URLSearchParams(window.location.search).has('invite'))return <K53Homepage/>;\n if(!session)return <>{new URLSearchParams(window.location.search).has('invite')&&<div className="notice">You have a school invitation. Create an account or sign in using the invited email address, then verify that email to accept it.</div>}<AuthScreen branding={schoolBranding}/></>;
  if(!workspaceResolved)return <div className="loading-screen"><div className="brand-mark">E</div><p>Loading your K53 workspace…</p></div>;
  if(recovery)return <PasswordUpdate client={supabase} onDone={async()=>{setRecovery(false);await supabase.auth.signOut()}}/>;
  if(!admin && schoolAccess?.my_role==='learner')return <><LearnerPortal client={supabase} user={session.user} onSignOut={signOut} membershipConfirmed={true} branding={{...(schoolAccess.branding||{}),school_id:schoolAccess.id,school_name:schoolAccess.name}}/>{inviteNotice&&<div className="notice success">{inviteNotice}</div>}</>;
@@ -324,5 +324,35 @@ function App() {
  </div>;
 }
 
-const page = window.location.pathname === '/practice' ? <PublicPractice/> : <App/>;
+
+function K53Homepage(){
+  const go=(mode)=>{window.location.href='/?auth='+mode};
+  return <div className="k53-home">
+    <header className="k53-home-header"><div className="k53-home-header-inner">
+      <a href="/" className="k53-home-brand"><span className="k53-home-mark">⌂</span><span><b>EKHAYA <em>K53</em></b><small>DRIVING SCHOOL PLATFORM</small></span></a>
+      <nav><a href="#features">Features</a><a href="#how">How it works</a><a href="#learners">For learners</a><a href="#contact">Contact</a><button className="k53-home-sign" onClick={()=>go('signin')}>Sign in</button><button className="k53-home-cta" onClick={()=>go('signup')}>Register school <ArrowRight size={16}/></button></nav>
+    </div></header>
+    <section className="k53-home-hero"><div className="k53-home-hero-inner">
+      <div className="k53-home-copy"><div className="k53-home-kicker">DRIVING SCHOOLS&nbsp; / &nbsp;LEARNERS&nbsp; / &nbsp;K53 PREPARATION</div>
+        <h1>Run your driving school online with <span>Ekhaya K53.</span></h1>
+        <p>One connected platform to manage your school, register learners, prepare K53 tests and follow learner progress — all in one place.</p>
+        <div className="k53-home-actions"><button className="k53-home-cta large" onClick={()=>go('signup')}><School size={19}/> Register your driving school <ArrowRight size={17}/></button><a className="k53-home-outline" href="#features"><Activity size={18}/> Explore the platform</a></div>
+        <div className="k53-home-proof"><CheckCircle2 size={16}/> School workspace&nbsp; • &nbsp;Learner accounts&nbsp; • &nbsp;Practice and progress</div>
+      </div>
+      <div className="k53-home-preview"><div className="k53-home-preview-head"><span className="k53-home-mini-brand">⌂ EKHAYA K53</span><small>DRIVING SCHOOL WORKSPACE</small><span className="k53-home-ready">● Workspace overview</span></div>
+        <div className="k53-home-dashboard"><aside><b>EKHAYA K53</b><div className="active"><LayoutDashboard size={15}/> Dashboard</div><div><Users size={15}/> Learners</div><div><ClipboardCheck size={15}/> Tests</div><div><BookOpen size={15}/> Question bank</div><div><Activity size={15}/> Reports</div></aside>
+          <section className="k53-home-dashmain"><small>YOUR SCHOOL AT A GLANCE</small><h2>Keep your school moving.</h2><div className="k53-home-stats"><article><span>LEARNERS</span><b>Manage</b><small>Accounts & profiles</small></article><article><span>PRACTICE TESTS</span><b>Assign</b><small>Prepare & assess</small></article><article><span>PROGRESS</span><b>Track</b><small>Results & readiness</small></article></div>
+          <div className="k53-home-dash-lower"><section><b>Learner progress</b><div className="k53-home-bars"><i/><i/><i/><i/><i/><i/><i/></div><small>See practice activity and results</small></section><section><b>Quick actions</b><p>＋ Register learner</p><p>▣ Create a test</p><p>↗ View reports</p></section></div></section>
+        </div><div className="k53-home-preview-foot"><span><CheckCircle2 size={16}/> School workspace</span><span><ShieldCheck size={16}/> Learner access</span><span><Activity size={16}/> Progress tracking</span></div>
+      </div>
+    </div></section>
+    <section className="k53-home-features" id="features"><div className="k53-home-features-inner"><article><School/><div><b>School management</b><p>Organise your driving school online.</p></div></article><article><Users/><div><b>Learner accounts</b><p>Register learners and manage access.</p></div></article><article><ClipboardCheck/><div><b>K53 practice & tests</b><p>Build, assign and run practice tests.</p></div></article><article><Activity/><div><b>Progress tracking</b><p>Monitor activity, results and readiness.</p></div></article></div></section>
+    <section className="k53-home-how" id="how"><div className="k53-home-section-intro"><div className="k53-home-kicker">GET STARTED WITH YOUR SCHOOL</div><h2>Simple to set up.<br/><span>Powerful to run.</span></h2><p>Bring your school and learners into one connected K53 learning workspace.</p></div><div className="k53-home-steps"><article><span>01</span><School/><b>Register your school</b><p>Create your school workspace and set up your profile.</p></article><article><span>02</span><Users/><b>Add instructors & learners</b><p>Bring your team and learners into your school workspace.</p></article><article><span>03</span><ClipboardCheck/><b>Assign K53 practice</b><p>Use question banks and tests to support learner preparation.</p></article><article><span>04</span><Activity/><b>Track progress</b><p>Review learner activity, scores and areas to improve.</p></article></div></section>
+    <section className="k53-home-benefits" id="learners"><div><div className="k53-home-kicker">BUILT FOR DRIVING SCHOOLS</div><h2>Spend less time managing.<br/><span>More time helping learners succeed.</span></h2><ul><li><CheckCircle2/> Keep learner and school information organised</li><li><CheckCircle2/> Support K53 preparation with structured practice</li><li><CheckCircle2/> Assign tests and follow learner performance</li><li><CheckCircle2/> Bring administration and learning into one place</li></ul></div><div className="k53-home-learner-card"><div className="k53-home-phone"><b>EKHAYA K53</b><small>LEARNER SPACE</small><h3>Your K53 journey.</h3><div><BookOpen/> Study questions</div><div><ClipboardCheck/> Practice tests</div><div><Activity/> My progress</div><button onClick={()=>go('signup')}>Get started <ArrowRight size={15}/></button></div><p>Clear, focused tools for learners to practise and prepare.</p></div></section>
+    <section className="k53-home-bottom" id="contact"><div className="k53-home-kicker">READY TO TAKE YOUR SCHOOL ONLINE?</div><h2>Bring your driving school into the<br/><span>next stage of K53 learning.</span></h2><p>Start by creating your school account. Set up your workspace and invite your learners.</p><button className="k53-home-cta large" onClick={()=>go('signup')}>Register your driving school <ArrowRight size={17}/></button><button className="k53-home-bottom-sign" onClick={()=>go('signin')}>Already registered? Sign in</button></section>
+    <footer className="k53-home-footer"><a href="/" className="k53-home-brand"><span className="k53-home-mark">⌂</span><span><b>EKHAYA <em>K53</em></b><small>DRIVING SCHOOL PLATFORM</small></span></a><span>A product of Ekhaya Technologies</span><nav><a href="#features">Features</a><a href="#how">How it works</a><a href="#contact">Contact</a><button onClick={()=>go('signin')}>School sign in</button></nav></footer>
+  </div>;
+}
+
+\nconst page = window.location.pathname === '/practice' ? <PublicPractice/> : <App/>;
 createRoot(document.getElementById('root')).render(<React.StrictMode>{page}</React.StrictMode>);
