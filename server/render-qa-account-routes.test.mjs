@@ -8,7 +8,7 @@ test("account router exposes read-only account/school routes plus protected logo
   assert.equal(typeof router, "function");
   assert.ok(Array.isArray(router.stack));
   const paths = router.stack.filter(layer => layer.route)
-    .map(layer => ({ path: layer.route.path, methods: layer.route.methods }));
+    .map(layer => ({ path: layer.route.path, methods: { ...layer.route.methods } }));
   assert.deepEqual(paths, [
     { path: "/me", methods: { get: true } },
     { path: "/schools", methods: { get: true } },
