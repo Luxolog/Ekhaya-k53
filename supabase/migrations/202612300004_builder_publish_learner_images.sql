@@ -1,6 +1,8 @@
 -- Bridge the simple Test Builder's saved questions into the learner-facing published assessment system.
 -- Images are registered in question_media so LearnerPortal can sign and render them.
-alter table public.k53_builder_tests add column if not exists learner_test_template_id uuid references public.test_templates(id) on delete set null;\n\ncreate or replace function public.k53_builder_publish_to_learners(p_test_id uuid)
+alter table public.k53_builder_tests add column if not exists learner_test_template_id uuid references public.test_templates(id) on delete set null;
+
+create or replace function public.k53_builder_publish_to_learners(p_test_id uuid)
 returns uuid
 language plpgsql
 security definer
@@ -24,7 +26,8 @@ begin
  end if;
  select * into v_builder from public.k53_builder_tests where id=p_test_id for update;
  if not found then raise exception 'Builder test not found'; end if;
- if v_builder.status<>'completed' then raise exception 'Mark the builder test complete before publishing it to learners'; end if;\n if v_builder.learner_test_template_id is not null then return v_builder.learner_test_template_id; end if;
+ if v_builder.status<>'completed' then raise exception 'Mark the builder test complete before publishing it to learners'; end if;
+ if v_builder.learner_test_template_id is not null then return v_builder.learner_test_template_id; end if;
  select count(*) into v_count from public.k53_builder_test_questions where test_id=p_test_id;
  if v_count<65 or v_count>70 then raise exception 'Learner publishing requires 65–70 questions. This test currently has %.',v_count; end if;
  if exists(
