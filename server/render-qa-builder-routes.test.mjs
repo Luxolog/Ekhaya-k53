@@ -6,7 +6,7 @@ test("builder router has user-scoped test/question CRUD, linking, preview and co
   const router = createRenderQaBuilderRouter({ query: async () => ({ rowCount: 0, rows: [] }), connect: async () => ({ query: async () => ({ rows: [] }), release() {} }) });
   const routes = router.stack.filter(layer => layer.route).map(layer => ({
     path: layer.route.path,
-    methods: layer.route.methods,
+    methods: { ...layer.route.methods },
   }));
   assert.deepEqual(routes, [
     { path: "/tests", methods: { get: true } },
