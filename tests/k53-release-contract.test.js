@@ -344,11 +344,14 @@ test("question bank uses offset-based server pagination and appends subsequent p
   assert.ok(manager.includes("Load more questions"));
 });
 
-test("question bank pagination uses a stable secondary sort", async () => {
+test("question bank pagination delegates consistent ordering to its admin RPC", async () => {
   const manager = await read("src/ContentManager.jsx");
-  assert.equal(manager.split(".order('id',{ascending:false}).range(").length - 1, 2);
+  const migration = await read("supabase/migrations/20261225110000_k53_question_bank_paging_rpc.sql");
+  assert.ok(manager.includes("k53_admin_get_question_bank_page"));
+  assert.ok(migration.includes("order by q.question_code,q.id"));
+  assert.ok(migration.includes("p_offset"));
+  assert.ok(migration.includes("p_page_size"));
 });
-
 
 test("K53 content authoring and import support three-option questions and variable option counts", async () => {
   const manager = await read("src/ContentManager.jsx");
