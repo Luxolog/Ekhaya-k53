@@ -252,6 +252,11 @@ try {
 
   console.log("Reloading learner browser to verify active-session restoration from PostgreSQL.");
   await page.reload();
+  const restoreProbeHeaders = { apikey: anonKey, authorization: "Bearer " + accessToken, "x-k53-device-session": "ci-only-device-token-00000000000000000000000000000000", "accept-profile": "public" };
+  const rawSessionProbe = await fetch(postgrestUrl + "/test_sessions?select=id,test_template_id,school_id,status,expires_at,learner_user_id&learner_user_id=eq." + learnerId + "&order=created_at.desc", { headers: restoreProbeHeaders });
+  console.log("Post-reload active session table probe:", rawSessionProbe.status, await rawSessionProbe.text());
+  const restoreRpcProbe = await fetch(postgrestUrl + "/rpc/k53_get_active_test_session", { method: "POST", headers: { ...restoreProbeHeaders, "content-type": "application/json", "content-profile": "public" }, body: "{}" });
+  console.log("Post-reload active session recovery RPC probe:", restoreRpcProbe.status, await restoreRpcProbe.text());
   try {
     await page.getByText("QUESTION 1 / 1").waitFor({ timeout: 20000 });
   } catch (restoreError) {
