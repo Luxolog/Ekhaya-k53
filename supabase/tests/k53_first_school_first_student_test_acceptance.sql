@@ -91,6 +91,9 @@ $unassigned_denial$;
 
 -- The school-level distribution row is not enough to expose the test to every
 -- learner. Only the individual assignment RPC grants this learner visibility.
+-- Explicitly assume the learner role for these direct SELECT/RLS assertions;
+-- the preceding RPC-denial block runs as the migration/test owner.
+set local role authenticated;
 select count(*)=0 as test_hidden_before_individual_assignment
 from public.test_templates where id='88000000-0000-4000-8000-000000000001' \gset
 \if :test_hidden_before_individual_assignment
