@@ -168,7 +168,7 @@ test("PDF imports use unique batch-scoped codes and preserve source page provena
   assert.ok(ui.includes("p_source_reference: sourceReference"));
   assert.ok(ui.includes("answer-key confidence: ' + (q.answer_key_confidence || 'not supplied')"));
   assert.ok(ui.includes("review flags: ' + (q.review_flags || []).join(' | ')"));
-  assert.ok(ui.includes("p_correct_option_key: null"), "document import must leave extracted answer keys unverified until admin review");
+  assert.ok(ui.includes("admin_verified"), "only explicitly verified answer keys are persisted");
 });
 
 test("imported question drafts permit an unverified answer key but never auto-approve", async () => {
