@@ -311,6 +311,12 @@ export default function TestPaperImport({ client, categories, versions, onImport
           const detail = questionImageDetails[q.id] || {};
           const media = await client.from('question_media').insert({ question_id: questionId, storage_path: objectPath, alt_text: String(detail.alt_text || q.prompt || 'Question illustration').trim(), caption: String(detail.caption || '').trim() || null, media_type: image.type, display_order: 1 });
           if (media.error) { await client.storage.from('k53-content').remove([objectPath]); failed.push(code + ': question draft saved but image metadata failed: ' + media.error.message); saved++; continue; }
+          const persisted = await client.from('question_media').select('id,storage_path,alt_text,caption,media_type').eq('question_id', questionId).eq('storage_path', objectPath).maybeSingle();
+          if (persisted.error || !persisted.data) { await client.from('question_media').delete().eq('question_id', questionId).eq('storage_path', objectPath); await client.storage.from('k53-content').remove([objectPath]); failed.push(code + ': persisted attachment verification failed: ' + (persisted.error?.message || 'metadata row missing')); saved++; continue; }
+          const storedImage = await client.storage.from('k53-content').download(objectPath);
+          if (storedImage.error || !storedImage.data || storedImage.data.size !== image.size) { await client.from('question_media').delete().eq('question_id', questionId).eq('storage_path', objectPath); await client.storage.from('k53-content').remove([objectPath]); failed.push(code + ': stored image verification failed: ' + (storedImage.error?.message || 'file missing or byte length mismatch')); saved++; continue; }
+          const originalBytes = new Uint8Array(await image.arrayBuffer()); const storedBytes = new Uint8Array(await storedImage.data.arrayBuffer());
+          if (originalBytes.some((byte, byteIndex) => byte !== storedBytes[byteIndex])) { await client.from('question_media').delete().eq('question_id', questionId).eq('storage_path', objectPath); await client.storage.from('k53-content').remove([objectPath]); failed.push(code + ': stored image verification failed: byte content differs from upload'); saved++; continue; }
         }
         saved++;
       }
