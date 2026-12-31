@@ -197,7 +197,7 @@ try {
     }
   });
 
-  await page.goto(appUrl + "/login", { waitUntil: "domcontentloaded" });
+  // Align the browser lease token with the disposable CI lease seeded in PostgreSQL.\n  // The app will register/renew this same token on login, so learner RLS policies\n  // exercise the intended authenticated-device path rather than an unregistered token.\n  await page.addInitScript(() => localStorage.setItem("k53_device_session_token", "ci-only-device-token-00000000000000000000000000000000"));\n\n  await page.goto(appUrl + "/login", { waitUntil: "domcontentloaded" });
   await page.getByLabel("Email address").fill(user.email);
   await page.getByLabel("Password").fill("Synthetic-Password-123!");
   await page.getByRole("button", { name: /Sign in/ }).click();
