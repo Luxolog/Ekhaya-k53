@@ -248,6 +248,64 @@ export default function TestPaperImport({ client, categories, versions, onImport
     finally { setBusy(false); }
   }
 
+  function updateDraftQuestion(id, patch) {
+    setRows(old => old.map(q => q.id === id ? { ...q, ...patch } : q));
+  }
+  function updateDraftOption(id, index, value) {
+    setRows(old => old.map(q => q.id === id ? { ...q, options: q.options.map((o, i) => i === index ? { ...o, option_text: value } : o) } : q));
+  }
+  function addDraftOption(id) {
+    setRows(old => old.map(q => q.id === id && q.options.length < 6 ? { ...q, options: [...q.options, { option_key: String.fromCharCode(65 + q.options.length), option_text: '' }] } : q));
+  }
+  function removeDraftOption(id, index) {
+    setRows(old => old.map(q => {
+      if (q.id !== id || q.options.length <= 2) return q;
+      return { ...q, options: q.options.filter((_, i) => i !== index).map((o, i) => ({ ...o, option_key: String.fromCharCode(65 + i) })), correct_option_key: '' };
+    }));
+  }
+  async function saveReviewedDrafts() {
+    const chosen = rows.filter(q => q.selected !== false);
+    if (!chosen.length) { setError('Select at least one reviewed question to save.'); return; }
+    if (!versionId || !categoryId) { setError('Choose an editable draft content version and active category.'); return; }
+    const invalid = chosen.find(q => !String(q.prompt || '').trim() || !Array.isArray(q.options) || q.options.length < 2 || q.options.length > 6 || q.options.some(o => !String(o.option_text || '').trim()));
+    if (invalid) { setError('Every selected question needs wording and 2–6 non-empty options. Review the highlighted question before saving.'); return; }
+    setSaving(true); setError(''); setMessage('');
+    let saved = 0, failed = [];
+    try {
+      for (let i = 0; i < chosen.length; i++) {
+        const q = chosen[i];
+        const code = String(q.question_code || q.question_number || (i + 1)).trim();
+        const options = q.options.map((o, index) => ({ option_key: String.fromCharCode(65 + index), option_text: String(o.option_text || '').trim() }));
+        const correct = String(q.correct_option_key || '').trim().toUpperCase();
+        const answerKey = correct && options.some(o => o.option_key === correct) ? correct : null;
+        const duplicate = await client.rpc('k53_admin_find_question_duplicates', { p_prompt: q.prompt, p_question_code: code, p_exclude_question_id: null });
+        if (duplicate.error) { failed.push(code + ': duplicate check failed: ' + duplicate.error.message); continue; }
+        if ((duplicate.data || []).length) { failed.push(code + ': duplicate question detected against ' + duplicate.data[0].question_code); continue; }
+        const { data: questionId, error: saveError } = await client.rpc('k53_admin_create_imported_question_draft', {
+          p_content_version_id: versionId, p_category_id: categoryId, p_question_code: code,
+          p_prompt: String(q.prompt).trim(), p_explanation: String(q.explanation || '').trim() || null,
+          p_source_reference: (file?.name || 'Document import') + (q.source_page ? '; page ' + q.source_page : '') + '; import batch ' + (importBatchCode || 'manual-review'),
+          p_options: options, p_correct_option_key: answerKey
+        });
+        if (saveError || !questionId) { failed.push(code + ': ' + (saveError?.message || 'draft RPC returned no question ID')); continue; }
+        const image = questionImages[q.id];
+        if (image) {
+          const objectPath = 'imports/' + questionId + '/' + crypto.randomUUID() + '-' + image.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+          const upload = await client.storage.from('k53-content').upload(objectPath, image, { contentType: image.type, upsert: false });
+          if (upload.error) { failed.push(code + ': question draft saved but image upload failed: ' + upload.error.message); saved++; continue; }
+          const detail = questionImageDetails[q.id] || {};
+          const media = await client.from('question_media').insert({ question_id: questionId, storage_path: objectPath, alt_text: String(detail.alt_text || q.prompt || 'Question illustration').trim(), caption: String(detail.caption || '').trim() || null, media_type: image.type, display_order: 1 });
+          if (media.error) { await client.storage.from('k53-content').remove([objectPath]); failed.push(code + ': question draft saved but image metadata failed: ' + media.error.message); saved++; continue; }
+        }
+        saved++;
+      }
+      setMessage(saved + ' question(s) saved as unapproved drafts. Correct answers are not assumed; verify answer keys and review source images before approval.' + (failed.length ? ' Some rows need attention: ' + failed.join(' | ') : ''));
+      if (!failed.length) { setRows([]); setQuestionImages({}); setQuestionImageDetails({}); setQuestionImagePreview({}); }
+    } catch (e) {
+      setError('Question import could not be saved. Refresh and retry; already saved drafts will remain in the bank. ' + (e?.message || 'Unexpected save error.'));
+    } finally { setSaving(false); }
+  }
+
 
   return <div className="test-paper-import">
     <h2>Import Test Paper</h2>
@@ -256,7 +314,24 @@ export default function TestPaperImport({ client, categories, versions, onImport
     <label>Instructions <textarea value={aiPrompt} onChange={e => setAiPrompt(e.target.value)} /></label>
     <button type="button" disabled={busy || !sourceBody} onClick={generateQuestions}>{busy ? 'Working…' : 'Generate questions'}</button>
     {error && <p role="alert">{error}</p>}{message && <p>{message}</p>}
-    <p>{rows.length} draft questions extracted/generated. Review before saving or approving.</p>
+    <p>{rows.length} draft questions extracted/generated. Review/edit the output, then save the final draft. Imported questions remain unapproved until answer keys are verified and content is approved.</p>
+    {rows.map((q, index) => <article className="surface import-review-row" key={q.id}>
+      <label><input type="checkbox" checked={q.selected !== false} onChange={e => updateDraftQuestion(q.id, { selected: e.target.checked })}/> Include question {index + 1}</label>
+      <label>Question wording<textarea value={q.prompt || ''} onChange={e => updateDraftQuestion(q.id, { prompt: e.target.value })} rows="3"/></label>
+      <label>Question reference<input value={q.question_code || q.question_number || ''} onChange={e => updateDraftQuestion(q.id, { question_code: e.target.value })}/></label>
+      <div>{(q.options || []).map((o, optionIndex) => <div key={optionIndex}>
+        <label>Option {o.option_key}<input value={o.option_text || ''} onChange={e => updateDraftOption(q.id, optionIndex, e.target.value)}/></label>
+        <button type="button" disabled={(q.options || []).length <= 2} onClick={() => removeDraftOption(q.id, optionIndex)}>Remove option</button>
+      </div>)}</div>
+      <button type="button" disabled={(q.options || []).length >= 6} onClick={() => addDraftOption(q.id)}>Add option (max 6)</button>
+      <label>Answer key: unverified<select value={q.correct_option_key || ''} onChange={e => updateDraftQuestion(q.id, { correct_option_key: e.target.value })}><option value="">Unverified / leave blank</option>{(q.options || []).map(o => <option key={o.option_key} value={o.option_key}>{o.option_key}</option>)}</select></label>
+      <label>Question image<input type="file" accept="image/jpeg,image/png,image/webp" onChange={e => selectQuestionImage(q.id, e.target.files?.[0])}/></label>
+      {questionImagePreview[q.id] && <img src={questionImagePreview[q.id]} alt="Review attachment preview" style={{maxWidth:'220px'}}/>}
+      {questionImages[q.id] && <label>Image alternative text<input value={questionImageDetails[q.id]?.alt_text || ''} onChange={e => setQuestionImageDetails(old => ({...old,[q.id]:{...old[q.id],alt_text:e.target.value}}))}/></label>}
+      <button type="button" className="secondary" onClick={() => setRows(old => old.filter(item => item.id !== q.id))}>Remove question</button>
+      {q.review_flags?.length > 0 && <ul>{q.review_flags.map((flag,i)=><li key={i}>{flag}</li>)}</ul>}
+    </article>)}
+    <button type="button" disabled={saving || rows.length === 0} onClick={saveReviewedDrafts}>{saving ? 'Saving reviewed drafts…' : 'Save final reviewed draft'}</button>
     <button type="button" onClick={onClose}>Close</button>
   </div>;
 }
