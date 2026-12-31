@@ -252,7 +252,15 @@ try {
 
   console.log("Reloading learner browser to verify active-session restoration from PostgreSQL.");
   await page.reload();
-  const restoreProbeHeaders = { apikey: anonKey, authorization: "Bearer " + accessToken, "x-k53-device-session": "ci-only-device-token-00000000000000000000000000000000", "accept-profile": "public" };
+  // The app registers the device lease during login using a UUID token; reset the
+  // synthetic fixture lease to the exact token currently persisted in browser storage.
+  const browserDeviceToken = await page.evaluate(() => localStorage.getItem("k53_device_session_token"));
+  console.log("Browser device session token after login:", browserDeviceToken);
+  if (browserDeviceToken && browserDeviceToken !== "ci-only-device-token-00000000000000000000000000000000") {
+    const leaseReset = await fetch(postgrestUrl + "/rpc/k53_register_device_session", { method: "POST", headers: { apikey: anonKey, authorization: "Bearer " + accessToken, "content-type": "application/json", "accept-profile": "public", "content-profile": "public" }, body: JSON.stringify({ p_device_token: browserDeviceToken }) });
+    console.log("Synthetic device lease re-registration:", leaseReset.status, await leaseReset.text());
+  }
+  const restoreProbeHeaders = { apikey: anonKey, authorization: "Bearer " + accessToken, "x-k53-device-session": browserDeviceToken || "ci-only-device-token-00000000000000000000000000000000", "accept-profile": "public" };
   const rawSessionProbe = await fetch(postgrestUrl + "/test_sessions?select=id,test_template_id,school_id,status,expires_at,learner_user_id&learner_user_id=eq." + learnerId + "&order=created_at.desc", { headers: restoreProbeHeaders });
   console.log("Post-reload active session table probe:", rawSessionProbe.status, await rawSessionProbe.text());
   const restoreRpcProbe = await fetch(postgrestUrl + "/rpc/k53_get_active_test_session", { method: "POST", headers: { ...restoreProbeHeaders, "content-type": "application/json", "content-profile": "public" }, body: "{}" });
