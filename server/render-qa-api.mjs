@@ -91,14 +91,14 @@ app.use("/api/attempts", createRenderQaAttemptRouter(pool));
 const privateMediaStorage = createRenderQaPrivateStorage();
 app.use("/api/media", createRenderQaMediaRouter(pool, privateMediaStorage));
 
-app.all("/api/*", (_req, res) => {
+app.use("/api", (_req, res) => {
   res.status(501).json({
     error: "render_migration_incomplete",
     message: "This K53 API functionality is not enabled on Render QA yet.",
   });
 });
 
-app.get("*", (_req, res) => {
+app.use((_req, res) => {
   res.status(404).send("K53 Render QA API is online. Frontend routing is not configured here.");
 });
 
