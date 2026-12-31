@@ -183,7 +183,7 @@ test("imported question drafts permit an unverified answer key but never auto-ap
 
 test("AI draft Edge Function is version-controlled and uses the shared CORS allowlist", async () => {
   const edge = await read("supabase/functions/k53-ai-draft-question/index.ts");
-    assert.ok(edge.includes("const allowedOrigins = () =>"));
+    assert.ok(edge.includes("function allowedOrigins()"));
     assert.ok(edge.includes("rejectDisallowedOrigin(req)"));
     assert.ok(edge.includes("corsHeadersFor(req)"));
   assert.ok(edge.includes("rejectDisallowedOrigin(req)"));
@@ -343,7 +343,7 @@ test("question bank uses offset-based server pagination and appends subsequent p
   assert.ok(manager.includes("k53_admin_get_question_bank_page"));
   assert.ok(manager.includes("p_offset:start,p_page_size:10"));
   assert.ok(manager.includes("setHasMoreQuestions((base||[]).length===10)"));
-  assert.ok(manager.includes("setQuestions(old=>[...old,...(base||[]).map(x=>({...x,question_options:x.question_options||[],question_media:x.question_media||[]}))])"));
+  assert.ok(manager.includes("setQuestions(old=>[...old,...(base||[]).map(q=>({...q,question_options:q.question_options||[],question_media:q.question_media||[]}))])"));
   assert.ok(manager.includes("Load more questions"));
 });
 
@@ -678,7 +678,7 @@ test("K53 PDF question import save path reports thrown failures and always relea
  const importer=await read("src/TestPaperImport.jsx");
  assert.ok(importer.includes("Question import could not be saved. Refresh and retry; already saved drafts will remain in the bank."));
  assert.ok(importer.includes("finally { setSaving(false); }"));
- assert.ok(importer.includes("duplicate check failed."));
+ assert.ok(importer.includes("duplicate check failed:"));
  assert.ok(importer.includes("imported answer keys remain blank"));
 });
 
