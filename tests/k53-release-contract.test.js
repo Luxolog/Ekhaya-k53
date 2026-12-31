@@ -348,7 +348,7 @@ test("question bank pagination delegates consistent ordering to its admin RPC", 
   const manager = await read("src/ContentManager.jsx");
   const migration = await read("supabase/migrations/20261228100000_k53_admin_question_bank_paged_rpc.sql");
   assert.ok(manager.includes("k53_admin_get_question_bank_page"));
-  assert.ok(migration.includes("order by q.question_code,q.id"));
+  assert.ok(migration.includes("order by q.created_at desc, q.id desc"));
   assert.ok(migration.includes("p_offset"));
   assert.ok(migration.includes("p_page_size"));
 });
