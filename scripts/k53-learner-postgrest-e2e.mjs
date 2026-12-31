@@ -225,7 +225,7 @@ try {
   // library control that has just been unmounted.
   if (!(await restoredQuestionPlayer.isVisible().catch(() => false))) {
     await page.getByRole("heading", { name: "Available practice tests" }).waitFor({ timeout: 10000 });
-    await page.getByText("Synthetic Postgrest Practice Test", { exact: true }).waitFor({ timeout: 10000 });
+    await page.getByText("Synthetic PostgREST Practice Test", { exact: true }).waitFor({ timeout: 10000 });
     await startOrResume.first().waitFor({ state: "visible", timeout: 10000 });
     if (!(await restoredQuestionPlayer.isVisible().catch(() => false))) {
       await startOrResume.first().click({ timeout: 10000 });
