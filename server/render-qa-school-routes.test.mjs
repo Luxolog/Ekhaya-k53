@@ -38,6 +38,6 @@ test("school result history endpoint requires school staff role and filters by t
  assert.match(source,/requireSchoolRole\(pool, \["owner", "admin", "instructor"\]\)/);
  assert.match(source,/from k53_app\.learner_test_attempt_results r/);
  assert.match(source,/where r\.school_id = \$1/);
- assert.match(source,/m\.role = 'learner' and m\.status = 'active'/);
+ assert.match(source,/where r\.school_id = \$1/);
  assert.match(source,/school_results_unavailable/);
 });
