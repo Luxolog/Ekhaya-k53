@@ -164,6 +164,9 @@ try {
           activeSession = true;
           await respondJson(route, sessionId);
           return;
+        case "k53_get_active_test_session":
+          await respondJson(route, activeSession ? [{ id: sessionId, test_template_id: testTemplateId, expires_at: expiresAt, school_id: schoolId, status: "in_progress", learner_user_id: learnerId, created_at: new Date().toISOString() }] : null);
+          return;
         case "k53_get_test_answer_drafts":
           draftReadCalls++;
           assert.equal(body.p_session_id, sessionId);
