@@ -5,7 +5,7 @@ begin;
 
 -- Turn fixture A into real school-owned published content.
 update public.content_versions
- set status='published',published_at=now(),notes='School-scoped practice content; school_id=70000000-0000-4000-8000-000000000001'
+ set status='published',published_at=now(),school_id='70000000-0000-4000-8000-000000000001',notes='School-scoped practice content; school_id=70000000-0000-4000-8000-000000000001'
  where id='30000000-0000-4000-8000-000000000001';
 update public.questions set school_id='70000000-0000-4000-8000-000000000001',status='approved'
  where id='40000000-0000-4000-8000-000000000001';
@@ -13,9 +13,9 @@ update public.test_templates set content_version_id='30000000-0000-4000-8000-000
  where id='60000000-0000-4000-8000-000000000001';
 
 -- Create a separate School B version/question/options/test (not shared fixture IDs).
-insert into public.content_versions(id,version_code,title,status,notes,created_by,published_at)
+insert into public.content_versions(id,version_code,title,status,notes,school_id,created_by,published_at)
 values ('30000000-0000-4000-8000-000000000002','SEC-SYNTH-B-V1','School B Private Version','published',
- 'School-scoped practice content; school_id=70000000-0000-4000-8000-000000000002',
+ 'School-scoped practice content; school_id=70000000-0000-4000-8000-000000000002','70000000-0000-4000-8000-000000000002',
  '11000000-0000-4000-8000-000000000005',now());
 insert into public.questions(id,school_id,content_version_id,category_id,question_code,prompt,status,created_by)
 values ('40000000-0000-4000-8000-000000000002','70000000-0000-4000-8000-000000000002',
@@ -41,6 +41,14 @@ insert into public.school_test_learner_assignments(school_id,test_template_id,le
  ('70000000-0000-4000-8000-000000000001','60000000-0000-4000-8000-000000000001','11000000-0000-4000-8000-000000000004','11000000-0000-4000-8000-000000000001'),
  ('70000000-0000-4000-8000-000000000002','60000000-0000-4000-8000-000000000002','11000000-0000-4000-8000-000000000008','11000000-0000-4000-8000-000000000006');
 
+-- CI harness registers disposable synthetic identities with one test-only lease;
+-- the separate device-session contract verifies replacement/stale-token denial.
+insert into private.k53_device_sessions(user_id,device_token_hash,created_at,last_seen_at,expires_at)
+select id,md5('ci-only-device-token-00000000000000000000000000000000'),now(),now(),now()+interval '1 day'
+from auth.users on conflict(user_id) do update set device_token_hash=excluded.device_token_hash,
+  created_at=excluded.created_at,last_seen_at=excluded.last_seen_at,expires_at=excluded.expires_at;
+select set_config('request.headers','{"x-k53-device-session":"ci-only-device-token-00000000000000000000000000000000"}',true);
+
 set local role authenticated;
 do $$
 declare
@@ -58,7 +66,7 @@ begin
  or exists(select 1 from public.questions where id='40000000-0000-4000-8000-000000000002')
  or (select count(*) from public.question_options where question_id in ('40000000-0000-4000-8000-000000000001','40000000-0000-4000-8000-000000000002'))<>2
  or (select count(*) from public.test_templates where id in ('60000000-0000-4000-8000-000000000001','60000000-0000-4000-8000-000000000002'))<>1
- then raise exception 'TENANT RLS FAIL: School A learner sees cross-school content or cannot see assigned content'; end if;
+ then raise exception 'TENANT RLS FAIL A: versions %, own %, cross question %, options %, templates %', (select count(*) from public.content_versions where id in ('30000000-0000-4000-8000-000000000001','30000000-0000-4000-8000-000000000002')), exists(select 1 from public.content_versions where id='30000000-0000-4000-8000-000000000001'), exists(select 1 from public.questions where id='40000000-0000-4000-8000-000000000002'), (select count(*) from public.question_options where question_id in ('40000000-0000-4000-8000-000000000001','40000000-0000-4000-8000-000000000002')), (select count(*) from public.test_templates where id in ('60000000-0000-4000-8000-000000000001','60000000-0000-4000-8000-000000000002')); end if;
 
  -- School B learner: own assigned content only.
  perform set_config('request.jwt.claim.sub',v_b::text,true);
@@ -69,7 +77,7 @@ begin
  or exists(select 1 from public.questions where id='40000000-0000-4000-8000-000000000001')
  or (select count(*) from public.question_options where question_id in ('40000000-0000-4000-8000-000000000001','40000000-0000-4000-8000-000000000002'))<>2
  or (select count(*) from public.test_templates where id in ('60000000-0000-4000-8000-000000000001','60000000-0000-4000-8000-000000000002'))<>1
- then raise exception 'TENANT RLS FAIL: School B learner sees cross-school content or cannot see assigned content'; end if;
+ then raise exception 'TENANT RLS FAIL B: versions %, own %, cross question %, options %, templates %', (select count(*) from public.content_versions where id in ('30000000-0000-4000-8000-000000000001','30000000-0000-4000-8000-000000000002')), exists(select 1 from public.content_versions where id='30000000-0000-4000-8000-000000000002'), exists(select 1 from public.questions where id='40000000-0000-4000-8000-000000000001'), (select count(*) from public.question_options where question_id in ('40000000-0000-4000-8000-000000000001','40000000-0000-4000-8000-000000000002')), (select count(*) from public.test_templates where id in ('60000000-0000-4000-8000-000000000001','60000000-0000-4000-8000-000000000002')); end if;
 
  -- Active but unassigned School A learner must not read private published content.
  perform set_config('request.jwt.claim.sub',v_unassigned::text,true);

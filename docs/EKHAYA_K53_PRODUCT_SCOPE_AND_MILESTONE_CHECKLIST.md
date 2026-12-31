@@ -466,3 +466,131 @@ This document is the canonical Milestone-by-Milestone Execution Master Plan for 
 
 
 | 2026-12-17 | Integrated learner assessment journey rendering race | VERIFIED IN TEST ENVIRONMENT | `1cc90b38a9add8044d99c5641dce83c38f745e0c` | K53 CI run `50110608930` PASS: build, unit tests, PostgreSQL migration/contracts, real browser → PostgREST → PostgreSQL learner journey, one server result/entitlement debit, learner browser E2E, Edge Function type-check. Security scan `50110608976` PASS. | Test waits for visible practice-test card after learner library renders, eliminating premature assertion. Branch-only. M0 live migration/security reconciliation, reviewed official K53 content, real email delivery, and live approval remain open. No live changes or deployment. |
+
+
+| 2026-12-19 | First pilot school → verified student invitation → assigned practice test → server-scored result acceptance | VERIFIED IN DISPOSABLE CI; live pilot blocked | `feature/first-school-first-student-test-20261219` | Added disposable PostgreSQL acceptance script `supabase/tests/k53_first_school_first_student_test_acceptance.sql` and wired it into `scripts/k53-ci-postgres-contracts.sh`. Corrected SQL exception quoting in commit `6589c62`. Full K53 CI run `50541733009` / run #602 PASS: PostgreSQL migration replay and acceptance, learner browser E2E, Edge Function type-check, public practice browser journey, unit tests and application build. | Synthetic journey validates owner membership provisioning, invitation acceptance, learner membership, school test assignment, school-scoped session, server scoring and owner visibility of persisted result in disposable PostgreSQL. This is not live Supabase parity: the unrecovered live-only migration is omitted and auth/storage are test stubs. No real email/Auth delivery, live migration, Supabase changes, merge or deployment. Synthetic question fixture is not verified K53 content. Live migration reconciliation, reviewed content and explicit release approval remain required. |
+
+
+## 2026-12-19 M0 follow-up — fresh read-only migration ledger comparison
+
+- Rechecked the connected project `uokpkonbobxsmhfkdxug` (`ekhaya-k53-platform`, ACTIVE_HEALTHY) using Supabase's migration-list operation and compared it with the active pilot branch `feature/first-school-first-student-test-20261219`.
+- Repository contains 45 migration files; the live migration ledger reports 17 entries. The live-only entries are `20261215175029_restrict_platform_owner_bootstrap` and `20261219183232_k53_school_scoped_content_and_school_status_rpc`. The third naming discrepancy is same-version policy cleanup: repository `20261215175005_k53_policy_hardening` vs live `20261215175005_k53_rls_policy_lint_cleanup`.
+- 31 repository migration files are not recorded as applied live. This includes school/invitation/instructor assignment, school content authoring, role elevation and hardening, saved answer/session recovery, and individual school test assignment/RLS migrations. This is a ledger comparison only: it does not prove each migration's effects are absent, nor establish that the migrations are safe to apply in sequence.
+- **Next gate:** perform object-by-object read-only comparison of the 31 branch-only migration effects against live tables, columns, constraints, grants, policies, functions and triggers; recover the source/effect of the live-only bootstrap migration; then produce a reviewed, ordered reconciliation plan with rollback/validation steps.
+- The migration list operation and GitHub branch inspection were read-only. No migration, SQL write, Auth/configuration change, data change, merge or deployment was performed. M0 remains BLOCKED; first-school live pilot is not approved.
+
+| 2026-12-19 | Fresh read-only repository/live migration ledger comparison | BLOCKED — reconciliation plan needed | Pending documentation commit | Supabase migration ledger: 17 entries; branch migration files: 45; 31 branch-only, 2 live-only, 1 same-version name mismatch | Ledger status alone is not effect-level parity. No live changes or deployment. |
+
+
+## 2026-12-20 M0 read-only effect audit — first reconciliation blockers identified
+
+Connected live Supabase catalog inspected read-only for relevant tables, columns, constraints, table grants, RLS policies, functions and triggers. Compared key branch migration SQL against the live catalog.
+
+### Findings
+- Live schema has `schools`, `school_memberships`, school-scoped `questions.school_id` and `test_templates.school_id`, and school-aware `test_sessions.school_id`. The recorded live school-scope migration has therefore created at least these core objects.
+- **Live catalog does not contain `public.school_test_learner_assignments`**, while branch migrations `20261219190000_k53_school_individual_test_assignments.sql` and `20261219191000_k53_school_content_individual_assignment_rls.sql` require it. This blocks the current learner-specific assignment flow on live DB until reconciled.
+- Live catalog inspection surfaced authenticated grants including `TRUNCATE`, `TRIGGER`, and `REFERENCES` on school/content tables (and some anon grants), while migration scripts focus on RLS policy boundaries. These table privileges need an explicit least-privilege review; RLS does not substitute for appropriate table grants.
+- The original live-only bootstrap migration `20261215175029_restrict_platform_owner_bootstrap` is still not present in repository history/path. Its intended security behavior must be reconstructed from trusted history or live function/policy state before any replacement is proposed.
+- The live schema currently exposes the existing school role/status functions and policies, but this catalog snapshot alone does not validate their complete function bodies or end-to-end role behavior.
+
+### Safe next sequence
+1. Recover and review bootstrap migration semantics.
+2. Generate an object-level diff for every missing branch migration, including SQL function bodies, RLS policy predicates, table/sequence/function grants and indexes.
+3. Draft a reconciliation migration bundle and disposable-DB replay/acceptance test; do not mark live ledger versions applied by hand or blindly replay DDL.
+4. Validate in disposable PostgreSQL and obtain explicit approval before any live migration or security grant change.
+5. After approved live reconciliation, run real owner/student invite, assignment, learner session, score/result, email and cross-tenant isolation tests.
+
+Read-only catalog queries only. No live DDL, data, Auth settings, migration ledger, deployment or merge changed.
+
+| 2026-12-20 | Live catalog effect audit and reconciliation blockers | BLOCKED — remediation bundle/test needed | Pending documentation commit | Found live school assignment table absent; broad grants require least-privilege review; bootstrap migration source unrecovered | No live changes; approval required for any production DDL/security changes. |
+
+
+## 2026-12-20 M0 follow-up — live policy/function effect comparison
+
+A further read-only query captured live policy predicates and the full definition of the school-status SECURITY DEFINER RPC. This confirms additional concrete differences from the pilot branch's proposed school/learner assignment hardening:
+
+- Live `content_versions_read_published_or_admin` still exposes every published version without the branch's school-content marker/assignment predicate.
+- Live `questions_read_published_or_admin` still permits approved questions from published content versions without the branch's explicit shared-content-only predicate, and school questions are manager-scoped; the individual-assignment exception is absent.
+- Live `test_templates_read_published_or_admin` still permits all published templates, including school-scoped templates, without learner assignment gating.
+- Live `test_template_questions_read_published_or_admin` exposes questions linked to any published template, without checking school or learner assignment.
+- Live `question_options_read_published_or_admin` and `question_media_read_published_or_admin` permit access through approved/published questions, but their captured predicates do not contain the branch's school-manager or learner-assignment conditions.
+- Live `school_memberships_update_manager` uses manager/platform-admin `USING` and `WITH CHECK` predicates without the branch's explicit self-role-change and owner-role protections. Existing instructor membership SELECT remains school-wide through `private.has_school_role(... instructor ...)`.
+- Live `test_sessions` and `test_submissions` SELECT policies allow school owner/admin/instructor access at school scope; the branch's instructor-to-assigned-learner limitation is not reflected in these live predicates.
+- Live `public.k53_admin_set_school_status(uuid,text)` is SECURITY DEFINER with an empty search_path and checks authenticated platform-admin status, validates status values, updates the school and writes an audit event. The observed ACL lists postgres and authenticated execution. This function's current body is known from the catalog, but it does not recover the missing bootstrap migration source or establish whether that bootstrap's protections are represented elsewhere.
+
+**Reconciliation implication:** This is not just a missing assignment table. Live policy predicates are materially behind the branch's tighter tenant/content/learner restrictions. Do not treat a table-creation-only patch as a safe fix. The full migration bundle must include reviewed function/policy changes and exact privilege review, then be replayed and tested in disposable PostgreSQL before any separate explicit live approval.
+
+The catalog query was read-only. No live database, auth, content, migration ledger, merge or deployment was changed.
+
+
+## 2026-12-20 — bootstrap recovery and privilege audit continuation
+
+Follow-up read-only checks were performed against the connected live Supabase project and repository history:
+
+- Searched the repository branches and commit history for the live-only migration `20261215175029_restrict_platform_owner_bootstrap` and bootstrap-related commit messages. No source file or matching commit was recovered from the connected repository.
+- Read the current live definitions of `private.is_platform_admin()` and `private.can_manage_school(uuid)`. Both are SECURITY DEFINER functions with empty search_path, and their captured ACLs allow postgres and authenticated execution. `is_platform_admin()` checks platform_user_roles for platform_owner/content_admin/support_admin. `can_manage_school()` checks school ownership or school_owner/school_admin role.
+- The current live `k53_admin_set_school_status(uuid,text)` body is available from the prior catalog query; it checks platform admin, validates allowed statuses, updates the school and records an audit event.
+- A read-only `information_schema.role_table_grants` audit confirms numerous unwanted anon/authenticated table privileges in the live schema, including TRUNCATE, TRIGGER, REFERENCES; some school/content tables also have direct INSERT/UPDATE/DELETE/SELECT grants. This is a privilege baseline issue to explicitly remediate and regression-test, not a RLS-only concern.
+
+**Still unresolved:** the original bootstrap migration semantics and intended object list are unavailable in this repository/history. Live catalog evidence is not enough to safely reconstruct it. No replacement migration is being guessed or applied. A complete live-safe reconciliation must be prepared from an authoritative migration artifact or verified desired-state specification, then tested against disposable Supabase-compatible PostgreSQL and separately approved for live application.
+
+
+## 2026-12-24 — Milestone 1: Test-paper import and question-bank draft workflow
+
+**Milestone status: COMPLETE — PENDING LIVE ADMIN ACCEPTANCE TEST.** Implementation and automated release gates are complete; the remaining item is the authenticated live admin test of upload → extraction → review/edit → per-question image upload → save to question bank → refresh/persistence, plus role/tenant boundary confirmation. This pending test is explicitly tracked as acceptance verification, not unfinished implementation.
+
+- PDF/DOCX import and extraction review UI implemented; editable/remove question controls, add/remove options (2–6), editable question numbering, source-page/unverified-answer-key labeling and per-question image upload are present.
+- Import draft RPC and supporting migration deployed/applied; rollback-only live SQL verification confirmed draft creation, three options, draft status and no answer-key leakage.
+- Supabase Edge Function `k53-ai-import-test` deployed and active with JWT verification enabled.
+- Render pilot UI deployed successfully at `https://ekhaya-k53-live-pilot.onrender.com`.
+- CI run `51519029148` PASS on commit `2d528e7bacb50cee8daa658f2e99946b9e019ffa`: build/unit tests, PostgreSQL contracts, browser-to-PostgREST-to-PostgreSQL learner journey, learner browser E2E, public practice E2E and Edge Function type-check.
+- Security scan run `51519029146` PASS.
+- Live authenticated admin document-upload/review/save/persistence and cross-role/tenant acceptance test remains pending; do not represent that manual test as passed.
+
+
+## 2026-12-24 — Milestone 2: Source-driven question generation and regeneration
+
+**Status: IMPLEMENTED IN BRANCH — CI AND STAGING ACCEPTANCE PENDING.** This scoped Milestone 2 is the next test-paper workflow increment requested by the product owner; it does not replace the broader learner-account Milestone 2 in the original platform master plan.
+
+Acceptance scope:
+- [x] Admin can enter generation / regeneration instructions in the import workflow.
+- [x] Upload PDF or DOCX source material; document is prepared and retained in the current workflow state for repeat generation.
+- [x] Generate questions from the uploaded source using the admin's prompt.
+- [x] Revise instructions and regenerate from the same retained source without re-uploading.
+- [x] Review/edit generated question wording, numbering, options and explanations; select/remove questions and attach question images.
+- [x] Save selected reviewed output as final draft questions in the existing question bank, with source reference, duplicate detection and no imported answer keys.
+- [x] Edge Function prompt rules now distinguish faithful extraction from source-grounded regeneration; source material is untrusted, no embedded instructions are followed, and regeneration must not invent unsupported facts or correct answers.
+- [x] Added contract coverage for retained source, generate/regenerate actions, revised prompt payload, final-draft save and safety rules.
+
+Implementation commits:
+- UI generation/regeneration: `f0a7bd762252466dec982eed1e96f37cb371e94d`
+- Source-grounded Edge Function instruction update: `0d5ffbfaec0db72bfb1067eab95c06b59c6c3fc4`
+- Workflow contract tests: `31d9e6eaacb5998b6f672dac3d0f294e56414c75`
+
+CI: `51520547377` and security scan `51520547356` triggered for latest commit; results pending at time of this entry. The updated Edge Function source is committed but not redeployed to the connected live Supabase project; no production/live deployment was performed for this milestone.
+
+### Milestone 2 CI follow-up — 2026-12-24
+
+- Fixed the sole failing assertion in the source prompt contract: explicitly prohibit correct-answer inference even if source pages use red highlighting or other answer marks. Commit: `dd809ae1295f5f7637afa0c7dae698a715f26f01`.
+- Previous CI run `51520547377` reported 94/95 unit/contract tests passing; the failing check was this prompt-wording assertion. Edge Function type-check, learner browser E2E and public practice E2E passed; PostgreSQL learner journey was still in progress when inspected.
+- Revalidation on the corrected commit is required before Milestone 2 can be marked CI-verified. Staging deployment and authenticated end-to-end acceptance are still pending. No live Supabase deployment or Render deployment made.
+
+
+## 2026-12-24 — Milestone 7: Pilot hardening, isolation, navigation and release smoke
+
+**Status: IMPLEMENTED IN M7 BRANCH — AUTOMATED VERIFICATION PENDING; RENDER RELEASE BLOCKED UNTIL EXPLICIT APPROVAL.**
+
+Scope:
+- Added M7 contract tests for the main platform navigation and expected workspace/control surfaces.
+- Added checks that school dashboard reads and result queries are school-bound, school operational controls are role/status-gated, and instructor views originate from explicit instructor-to-learner assignments and remain school-scoped.
+- Added a cross-tenant SQL acceptance contract requiring school A learners and owner to be denied visibility/access to school B membership, test, assignment and test-start routes. Existing disposable PostgreSQL first-school/first-student acceptance script contains the two-school negative checks and is wired into migration-replay CI.
+- Added UI-control checks for learner profile edit, sign out, test start/previous/next/submit, school settings/refresh/learner assignment/results and test authoring/publishing/assignment controls, including submit gating and error-state coverage.
+- CI workflow now triggers on the M7 branch.
+
+Release gates:
+- [ ] CI green on the final M7 commit (unit/contracts, build, migration replay + PostgreSQL tenant isolation, browser E2E, public practice E2E, Edge Function type-check).
+- [ ] Confirm designated Render pilot service/branch and verify successful deployment without altering production.
+- [ ] Post-deploy smoke: app loads; sign-in/role routing; platform navigation; school A and school B boundaries; school dashboard/instructor results; learner assigned test start/resume/answer save/submit/result/review; question and option images; mobile layout; no console/network blocking errors.
+- [ ] Record authenticated staging/pilot evidence and close any defects found.
+
+**No Render deployment or live Supabase migration was triggered by the M7 branch work.** Deployment is still gated by the previously recorded explicit APPROVE requirement; user request to include deployment does not substitute for that exact approval phrase. CI/static contracts do not count as live isolation or post-deploy smoke acceptance.

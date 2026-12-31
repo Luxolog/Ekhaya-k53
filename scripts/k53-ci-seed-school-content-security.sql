@@ -13,7 +13,6 @@ insert into public.schools(id,name,slug,status,owner_user_id) values
  ('70000000-0000-4000-8000-000000000001','Synthetic Security School','k53-security-fixture','active','11000000-0000-4000-8000-000000000001')
 on conflict(id) do nothing;
 insert into public.school_memberships(school_id,user_id,role,status) values
- ('70000000-0000-4000-8000-000000000001','11000000-0000-4000-8000-000000000001','school_owner','active'),
  ('70000000-0000-4000-8000-000000000001','11000000-0000-4000-8000-000000000002','school_admin','active'),
  ('70000000-0000-4000-8000-000000000001','11000000-0000-4000-8000-000000000003','instructor','active'),
  ('70000000-0000-4000-8000-000000000001','11000000-0000-4000-8000-000000000004','learner','active')
@@ -56,7 +55,6 @@ insert into public.schools(id,name,slug,status,owner_user_id) values
  ('70000000-0000-4000-8000-000000000002','Synthetic School B','k53-security-fixture-b','active','11000000-0000-4000-8000-000000000006') on conflict(id) do nothing;
 insert into public.school_memberships(school_id,user_id,role,status) values
  ('70000000-0000-4000-8000-000000000001','11000000-0000-4000-8000-000000000009','learner','active'),
- ('70000000-0000-4000-8000-000000000002','11000000-0000-4000-8000-000000000006','school_owner','active'),
  ('70000000-0000-4000-8000-000000000002','11000000-0000-4000-8000-000000000007','instructor','active'),
  ('70000000-0000-4000-8000-000000000002','11000000-0000-4000-8000-000000000008','learner','active') on conflict(school_id,user_id) do nothing;
 insert into public.school_instructor_learners(school_id,instructor_user_id,learner_user_id,assigned_by) values
@@ -65,4 +63,8 @@ insert into public.school_instructor_learners(school_id,instructor_user_id,learn
 insert into public.test_sessions(id,learner_user_id,school_id,test_template_id,content_version_id,status,expires_at) values
  ('80000000-0000-4000-8000-000000000002','11000000-0000-4000-8000-000000000009','70000000-0000-4000-8000-000000000001','60000000-0000-4000-8000-000000000001','30000000-0000-4000-8000-000000000001','issued',now()+interval '1 hour'),
  ('80000000-0000-4000-8000-000000000003','11000000-0000-4000-8000-000000000008','70000000-0000-4000-8000-000000000002','60000000-0000-4000-8000-000000000002','30000000-0000-4000-8000-000000000001','issued',now()+interval '1 hour') on conflict(id) do nothing;
+insert into private.k53_device_sessions(user_id,device_token_hash,created_at,last_seen_at,expires_at)
+select id,md5('ci-only-device-token-00000000000000000000000000000000'),now(),now(),now()+interval '1 day'
+from auth.users on conflict(user_id) do update set device_token_hash=excluded.device_token_hash,
+  created_at=excluded.created_at,last_seen_at=excluded.last_seen_at,expires_at=excluded.expires_at;
 commit;
