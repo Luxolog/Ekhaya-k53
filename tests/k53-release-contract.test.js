@@ -183,7 +183,9 @@ test("imported question drafts permit an unverified answer key but never auto-ap
 
 test("AI draft Edge Function is version-controlled and uses the shared CORS allowlist", async () => {
   const edge = await read("supabase/functions/k53-ai-draft-question/index.ts");
-  assert.ok(edge.includes("const allowedOrigins = () =>"));
+    assert.ok(edge.includes("const allowedOrigins = () =>"));
+    assert.ok(edge.includes("rejectDisallowedOrigin(req)"));
+    assert.ok(edge.includes("corsHeadersFor(req)"));
   assert.ok(edge.includes("rejectDisallowedOrigin(req)"));
   assert.ok(edge.includes("corsHeadersFor(req)"));
   assert.ok(!edge.includes('Access-Control-Allow-Origin": "*"'));
