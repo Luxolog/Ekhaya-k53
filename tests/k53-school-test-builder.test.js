@@ -12,7 +12,7 @@ test("school dashboard exposes test builder only to school operators", async () 
   assert.ok(builder.includes("Select approved school questions"));
   assert.ok(builder.includes("selected.length<1||selected.length>70"));
   assert.ok(builder.includes("k53_school_create_test_template"));
-  assert.ok(builder.includes("k53_school_publish_test"));
+  assert.ok(builder.includes("k53_school_publish_and_assign_test"));
 });
 
 test("school authoring RPCs enforce school ownership and approved question answer keys", async () => {
@@ -63,12 +63,15 @@ test("individual learner assignment picker displays the fetched profile name", a
 });
 
 
-test("publishing assigns selected learners before publishing the school test", async () => {
+test("publishing uses one atomic server operation for test publication and learner assignment", async () => {
   const builder = await read("src/SchoolTestBuilder.jsx");
-  const assignment = builder.indexOf("k53_school_assign_test_to_learner");
-  const publish = builder.indexOf("k53_school_publish_test");
-  assert.ok(assignment >= 0 && publish > assignment, "learner assignments must be written before publish RPC");
-  assert.ok(builder.includes("Assign all selected learners before publishing"));
+  const migration = await read("supabase/migrations/20261231172000_k53_atomic_school_test_publish_assignment.sql");
+  assert.ok(builder.includes("k53_school_publish_and_assign_test"));
+  assert.ok(migration.includes("perform public.k53_school_publish_test"));
+  assert.ok(migration.includes("public.school_test_templates"));
+  assert.ok(migration.includes("public.k53_school_assign_test_to_learner"));
+  assert.ok(migration.includes("Duplicate learner selections are not allowed"));
+  assert.ok(migration.includes("Active school manager access required"));
 });
 
 
