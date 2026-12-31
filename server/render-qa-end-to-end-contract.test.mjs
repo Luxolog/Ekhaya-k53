@@ -31,7 +31,9 @@ test("answer save validates release ownership and submit uses database scoring t
   const attempts = read("./render-qa-attempt-routes.mjs");
   const scoring = read("../scripts/render-migrations/010_attempt_submission_scoring_lock.sql");
   const history = read("../scripts/render-migrations/011_immutable_learner_result_history.sql");
-  assert.match(attempts, /unnest\(\$2::uuid\[\], \$3::uuid\[\]\) as input\(question_id, option_id\)/);\n  assert.match(attempts, /q\.id = input\.question_id and q\.release_id = \$1/);\n  assert.match(attempts, /o\.id = input\.option_id and o\.release_question_id = q\.id/);
+  assert.match(attempts, /unnest\(\$2::uuid\[\], \$3::uuid\[\]\) as input\(question_id, option_id\)/);
+  assert.match(attempts, /q\.id = input\.question_id and q\.release_id = \$1/);
+  assert.match(attempts, /o\.id = input\.option_id and o\.release_question_id = q\.id/);
   assert.match(attempts, /on conflict \(attempt_id, release_question_id\)/);
   assert.match(attempts, /submit_learner_test_attempt\(\$1\)/);
   assert.match(scoring, /Every release question must be answered exactly once/);
