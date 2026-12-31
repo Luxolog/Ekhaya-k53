@@ -25,7 +25,7 @@ test("school question creation requires category and code and saves options thro
 
 test("school question bank exposes safe edit action and saves changes via school-scoped update RPC", async () => {
   const dashboard = await read("src/SchoolDashboard.jsx");
-  const migration = await read("supabase/migrations/20261217130000_k53_school_content_authoring_rpcs.sql");
+  const migration = await read("supabase/migrations/20261231180000_k53_school_question_editing_rpc.sql");
   assert.ok(dashboard.includes("k53_school_update_question"), "school dashboard should call the school-owned edit RPC");
   assert.ok(dashboard.includes("Edit question"), "saved draft questions should have an edit control");
   assert.ok(migration.includes("create or replace function public.k53_school_update_question"));
