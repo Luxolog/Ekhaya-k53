@@ -248,6 +248,16 @@ export default function TestPaperImport({ client, categories, versions, onImport
     finally { setBusy(false); }
   }
 
+  function selectQuestionImage(questionId, selected) {
+    if (!selected) return;
+    const allowed = ['image/jpeg', 'image/png', 'image/webp'];
+    if (!allowed.includes(selected.type)) { setError('Question image must be JPG, PNG or WebP.'); return; }
+    if (selected.size > 10 * 1024 * 1024) { setError('Question image must be no larger than 10 MB.'); return; }
+    setError('');
+    setQuestionImages(old => ({ ...old, [questionId]: selected }));
+    setQuestionImagePreview(old => ({ ...old, [questionId]: URL.createObjectURL(selected) }));
+    setQuestionImageDetails(old => ({ ...old, [questionId]: { ...old[questionId], alt_text: old[questionId]?.alt_text || 'Question illustration' } }));
+  }
   function updateDraftQuestion(id, patch) {
     setRows(old => old.map(q => q.id === id ? { ...q, ...patch } : q));
   }
