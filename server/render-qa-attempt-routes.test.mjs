@@ -56,7 +56,7 @@ test("closed attempts cannot be reopened for question viewing or answer writes",
  const source=(await import("node:fs")).readFileSync(new URL("./render-qa-attempt-routes.mjs",import.meta.url),"utf8");
  assert.match(source,/attempt\.rows\[0\]\.status !== "in_progress"/);
  assert.match(source,/where a.id = \$1 and a.learner_user_id = \$2 and a.status = 'in_progress'/);
- assert.match(source,/x.release_id = a.release_id[\\s\\S]*for update of a/);
+ assert.match(source,/x\.release_id = a\.release_id[\s\S]*for update of a/);
  assert.match(source,/attempt_closed/);
 });
 
