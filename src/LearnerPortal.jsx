@@ -132,11 +132,11 @@ export default function LearnerPortal({ client, user, onSignOut, branding, membe
     setTests(preparedTests);
     // Recover the learner's own unexpired attempt after a browser refresh.
     const {data:openSession,error:openSessionError}=await client.from('test_sessions')
-      .select('id,test_template_id,expires_at,school_id')
+      .select('id,test_template_id,expires_at,school_id,status,learner_user_id,created_at')
       .eq('learner_user_id',user.id).eq('status','in_progress')
       .gt('expires_at',new Date().toISOString())
       .order('created_at',{ascending:false}).limit(1).maybeSingle();
-    console.info('[K53 learner] session restore query result',{sessionId:openSession?.id,testTemplateId:openSession?.test_template_id,schoolId:openSession?.school_id,error:openSessionError?.message,refreshId,preparedTestIds:preparedTests.map(test=>test.id),schoolContext:branding?.school_id});
+    console.info('[K53 learner] session restore query result',{sessionId:openSession?.id,testTemplateId:openSession?.test_template_id,schoolId:openSession?.school_id,status:openSession?.status,sessionLearnerId:openSession?.learner_user_id,createdAt:openSession?.created_at,error:openSessionError?.message,refreshId,preparedTestIds:preparedTests.map(test=>test.id),schoolContext:branding?.school_id});
     if(openSession){
       const matchingTest=preparedTests.find(test=>test.id===openSession.test_template_id);
       const belongsToContext=branding?.school_id
