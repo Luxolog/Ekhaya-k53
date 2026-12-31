@@ -8,7 +8,8 @@ function formatTime(seconds) {
 }
 
 export default function LearnerPortal({ client, user, onSignOut, branding, membershipConfirmed = false }) {
-  const refreshSequence=useRef(0);\n  const [profile,setProfile]=useState(null);
+  const refreshSequence=useRef(0);
+  const [profile,setProfile]=useState(null);
   const [entitlement,setEntitlement]=useState(null);
   const [tests,setTests]=useState([]);
  const [studyManuals,setStudyManuals]=useState([]),[studyChapters,setStudyChapters]=useState([]),[studyProgress,setStudyProgress]=useState([]),[activeChapter,setActiveChapter]=useState(null);
