@@ -30,7 +30,8 @@ test("learner assignment feed is pinned to the assignment's immutable release sn
  assert.match(source,/r.title_snapshot as title/);
  assert.match(source,/a.release_id, r.release_number/);
  assert.match(source,/r.question_count, r.pass_mark_percent/);
- assert.match(source,/r.release_status in ('published','retired')/);\n assert.match(source,/a.learner_user_id = \$1 and a.status in \('assigned','started'\)/);
+ assert.match(source,/r.release_status in ('published','retired')/);
+ assert.match(source,/a.learner_user_id = \$1 and a.status in \('assigned','started'\)/);
  assert.match(source,/r.test_id = a.test_id/);
 });
 
