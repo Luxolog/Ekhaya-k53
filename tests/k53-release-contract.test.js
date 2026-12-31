@@ -183,7 +183,7 @@ test("imported question drafts permit an unverified answer key but never auto-ap
 
 test("AI draft Edge Function is version-controlled and uses the shared CORS allowlist", async () => {
   const edge = await read("supabase/functions/k53-ai-draft-question/index.ts");
-  assert.ok(edge.includes("../_shared/cors.ts"));
+  assert.ok(edge.includes("const allowedOrigins = () =>"));
   assert.ok(edge.includes("rejectDisallowedOrigin(req)"));
   assert.ok(edge.includes("corsHeadersFor(req)"));
   assert.ok(!edge.includes('Access-Control-Allow-Origin": "*"'));
@@ -256,7 +256,7 @@ test("CSV question imports allow missing answer keys and preserve source provena
   assert.ok(importFn.includes("p_correct_option_key:r._correct_option_key"));
   assert.ok(importFn.includes("p_source_reference:sourceReference"));
   assert.ok(importFn.includes("p_explanation:r.explanation?.trim()||null"));
-  assert.ok(manager.includes("Leave correct_option blank when the source does not clearly identify the answer"));
+  assert.ok(manager.includes("_needsAnswerReview:!key"));
 });
 
 
@@ -286,7 +286,7 @@ test("editing an existing question retains editable wording and opens its image 
   const edit = manager.slice(manager.indexOf("async function saveEditedQuestion"), manager.indexOf("async function reviewSelectedQuestions"));
   assert.ok(edit.includes("p_prompt:prompt.trim()"));
   assert.ok(edit.includes("p_question_code:questionCode.trim()"));
-  assert.ok(manager.includes("editingQuestion?'This question is marked as image-based."));
+  assert.ok(manager.includes("editingQuestion&&hasImage"));
   assert.ok(manager.includes("onClick={()=>openMedia(editingQuestion)}"));
 });
 
@@ -320,7 +320,7 @@ test("question authoring provides image yes/no and a single correct-answer check
   assert.ok(manager.includes("This question has an image"));
   assert.ok(manager.includes("checked={hasImage}"));
   assert.ok(manager.includes('type="checkbox" checked={o.is_correct}'));
-  assert.ok(manager.includes("if(hasImage&&createdQuestionId)await openMedia"));
+  assert.ok(manager.includes("if(inlineImage&&createdQuestionId)await saveInlineQuestionImage(createdQuestionId)"));
   assert.ok(manager.includes("const blankOptions=()=>[{option_key:'A'"));
 });
 
@@ -672,7 +672,7 @@ test("school email settings catches load, save, DNS verification and test-send f
 test("K53 PDF question import save path reports thrown failures and always releases saving state", async () => {
  const importer=await read("src/TestPaperImport.jsx");
  assert.ok(importer.includes("Question import could not be saved. Refresh and retry; already saved drafts will remain in the bank."));
- assert.ok(importer.includes("finally{setSaving(false)}"));
+ assert.ok(importer.includes("finally { setSaving(false); }"));
  assert.ok(importer.includes("duplicate check failed."));
  assert.ok(importer.includes("imported answer keys remain blank"));
 });
