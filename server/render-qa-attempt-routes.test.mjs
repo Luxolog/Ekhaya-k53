@@ -47,13 +47,16 @@ test("learner answer writes reject empty, oversized, malformed and duplicate que
  assert.match(source,/invalid_or_duplicate_answer_item/);
  assert.match(source,/seenQuestions.has(answer.questionId)/);
  assert.match(source,/answer_not_in_test/);
- assert.match(source,/unnest\(\$2::uuid\[\], \$3::uuid\[\]\) as input\(question_id, option_id\)/);\n assert.match(source,/q.id = input.question_id and q.release_id = \$1/);\n assert.match(source,/o.id = input.option_id and o.release_question_id = q.id/);
+ assert.match(source,/unnest\(\$2::uuid\[\], \$3::uuid\[\]\) as input\(question_id, option_id\)/);
+ assert.match(source,/q.id = input.question_id and q.release_id = \$1/);
+ assert.match(source,/o.id = input.option_id and o.release_question_id = q.id/);
 });
 
 test("closed attempts cannot be reopened for question viewing or answer writes", async () => {
  const source=(await import("node:fs")).readFileSync(new URL("./render-qa-attempt-routes.mjs",import.meta.url),"utf8");
  assert.match(source,/attempt.rows[0].status !== "in_progress"/);
- assert.match(source,/where a.id = \$1 and a.learner_user_id = \$2 and a.status = 'in_progress'/);\n assert.match(source,/x.release_id = a.release_id[\\s\\S]*for update of a/);
+ assert.match(source,/where a.id = \$1 and a.learner_user_id = \$2 and a.status = 'in_progress'/);
+ assert.match(source,/x.release_id = a.release_id[\\s\\S]*for update of a/);
  assert.match(source,/attempt_closed/);
 });
 
