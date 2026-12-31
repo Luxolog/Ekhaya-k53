@@ -56,6 +56,7 @@ export default function LearnerPortal({ client, user, onSignOut, branding, membe
   async function refresh() {
     const refreshId=++refreshSequence.current;
     setBusy(true);setError('');
+    try{
     // Existing active memberships are already authenticated and scoped by the parent
     // workspace selector. Domain joining is only for a learner arriving without one.
     const joinResult=branding?.school_id && !membershipConfirmed
@@ -165,7 +166,12 @@ export default function LearnerPortal({ client, user, onSignOut, branding, membe
         } else if(draftError) setError('An unfinished test was found, but saved answers could not be restored: '+draftError.message);
       }
     }
-    if(refreshId===refreshSequence.current)setBusy(false);
+    }catch(refreshError){
+      console.error('[K53 learner] workspace refresh failed',{refreshId,error:refreshError?.message});
+      if(refreshId===refreshSequence.current)setError(refreshError?.message||'Unable to load your learning workspace. Please refresh and try again.');
+    }finally{
+      if(refreshId===refreshSequence.current)setBusy(false);
+    }
   }
   useEffect(()=>{console.info('[K53 learner] portal state committed',{tests:tests.length,testTitles:tests.map(test=>test.title),activeTest:activeTest?.title,busy,refreshSequence:refreshSequence.current});},[tests,activeTest,busy]);
   useEffect(()=>{refresh();return()=>{refreshSequence.current++}},[branding?.school_id,user?.id,client]);
