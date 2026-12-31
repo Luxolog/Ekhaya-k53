@@ -36,9 +36,9 @@ begin
     raise exception 'FAIL: template creation must enforce 1–70 questions';
   end if;
 
-  if v_publish_template !~* 'v_total\s*<\s*1'
+  if v_publish_template !~* 'v_total\s*<\s*65'
      or v_publish_template !~* 'v_total\s*>\s*70' then
-    raise exception 'FAIL: template publication must enforce 1–70 questions';
+    raise exception 'FAIL: production template publication must enforce 65–70 questions';
   end if;
 
   if v_create_question !~* 'v_correct\s*<>\s*1' then
