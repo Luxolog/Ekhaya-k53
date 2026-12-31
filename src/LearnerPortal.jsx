@@ -131,11 +131,11 @@ export default function LearnerPortal({ client, user, onSignOut, branding, membe
     console.info('[K53 learner] prepared tests ready', {count:preparedTests.length, titles:preparedTests.map(x=>x.title), refreshId, latest:refreshSequence.current});
     setTests(preparedTests);
     // Recover the learner's own unexpired attempt after a browser refresh.
-    const {data:openSession,error:openSessionError}=await client.from('test_sessions')
-      .select('id,test_template_id,expires_at,school_id,status,learner_user_id,created_at')
-      .eq('learner_user_id',user.id).eq('status','in_progress')
-      .gt('expires_at',new Date().toISOString())
-      .order('created_at',{ascending:false}).limit(1).maybeSingle();
+    // Recover active attempts through a narrowly scoped server RPC. Direct table
+    // reads can be hidden by layered school/device RLS policies even when the
+    // learner owns the attempt, so let the server validate ownership and scope.
+    const {data:openSessionResult,error:openSessionError}=await client.rpc('k53_get_active_test_session');
+    const openSession=Array.isArray(openSessionResult)?openSessionResult[0]:openSessionResult;
     console.info('[K53 learner] session restore query result',{sessionId:openSession?.id,testTemplateId:openSession?.test_template_id,schoolId:openSession?.school_id,status:openSession?.status,sessionLearnerId:openSession?.learner_user_id,createdAt:openSession?.created_at,error:openSessionError?.message,refreshId,preparedTestIds:preparedTests.map(test=>test.id),schoolContext:branding?.school_id});
     if(openSession){
       const matchingTest=preparedTests.find(test=>test.id===openSession.test_template_id);
