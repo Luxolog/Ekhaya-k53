@@ -168,7 +168,7 @@ export default function TestPaperImport({ client, categories, versions, onImport
       if (prompt && options.length >= 2 && uniqueKeys.size === options.length) {
         questions.push({
           question_number: String(current.number), question_code: '', prompt, options, source_page: (text.match(/\[PAGE (\d+)\]/)?.[1] || null),
-          correct_option_key: '', explanation: '', source_page: null,
+          correct_option_key: '', explanation: '',
           answer_key_confidence: 'not_found',
           review_flags: ['Extracted from source text; compare wording/options against original.', 'No answer key found—verify independently.']
         });
@@ -333,7 +333,7 @@ export default function TestPaperImport({ client, categories, versions, onImport
     <input type="file" accept="application/pdf,.pdf,.docx" onChange={e => extract(e.target.files?.[0])} />
     <label>Title <input value={title} onChange={e => setTitle(e.target.value)} /></label>
     <label>Instructions <textarea value={aiPrompt} onChange={e => setAiPrompt(e.target.value)} /></label>
-    <button type="button" disabled={busy || !sourceBody} onClick={generateQuestions}>{busy ? 'Working…' : 'Generate questions'}</button>
+    <button type="button" disabled={busy || !sourceBody} onClick={generateQuestions}>{busy ? 'Working…' : 'Generate questions from source'}</button>
     {error && <p role="alert">{error}</p>}{message && <p>{message}</p>}
     <p>{rows.length} draft questions extracted/generated. Review/edit the output, then save the final draft. Imported questions remain unapproved until answer keys are verified and content is approved.</p>
     {rows.map((q, index) => <article className="surface import-review-row" key={q.id}>
@@ -349,6 +349,7 @@ export default function TestPaperImport({ client, categories, versions, onImport
       <label>Question image<input type="file" accept="image/jpeg,image/png,image/webp" onChange={e => selectQuestionImage(q.id, e.target.files?.[0])}/></label>
       {questionImagePreview[q.id] && <img src={questionImagePreview[q.id]} alt="Review attachment preview" style={{maxWidth:'220px'}}/>}
       {questionImages[q.id] && <label>Image alt text<input value={questionImageDetails[q.id]?.alt_text || ''} onChange={e => setQuestionImageDetails(old => ({...old,[q.id]:{...old[q.id],alt_text:e.target.value}}))}/></label>}
+      {questionImages[q.id] && <label>Image caption (optional)<input value={questionImageDetails[q.id]?.caption || ''} onChange={e => setQuestionImageDetails(old => ({...old,[q.id]:{...old[q.id],caption:e.target.value}}))}/></label>}
       <button type="button" className="secondary" onClick={() => setRows(old => old.filter(item => item.id !== q.id))}>Remove question</button>
       {q.review_flags?.length > 0 && <ul>{q.review_flags.map((flag,i)=><li key={i}>{flag}</li>)}</ul>}
     </article>)}
