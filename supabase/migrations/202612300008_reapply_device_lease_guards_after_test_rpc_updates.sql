@@ -30,10 +30,8 @@ begin
     if not exists(select 1 from public.school_test_learner_assignments a
       where a.school_id=v_template.school_id and a.test_template_id=v_template.id
         and a.learner_user_id=v_user_id) then
-      raise exception 'This practice test has not been assigned to you';
-    end if;
-  elsif exists(select 1 from public.school_test_templates st
-      where st.test_template_id=v_template.id) then
+      raise exception 'This practice test has not been assigned to you'; end if;
+  elsif exists(select 1 from public.school_test_templates st where st.test_template_id=v_template.id) then
     if not exists(select 1 from public.school_test_templates st
       join public.schools s on s.id=st.school_id and s.status='active'
       join public.school_memberships sm on sm.school_id=s.id and sm.user_id=v_user_id
@@ -41,26 +39,22 @@ begin
       join public.school_test_learner_assignments a on a.school_id=s.id
         and a.test_template_id=v_template.id and a.learner_user_id=v_user_id
       where st.test_template_id=v_template.id) then
-      raise exception 'This central test is not assigned to an active school learner';
-    end if;
+      raise exception 'This central test is not assigned to an active school learner'; end if;
     select s.id into v_template.school_id from public.school_test_templates st
       join public.schools s on s.id=st.school_id and s.status='active'
       join public.school_memberships sm on sm.school_id=s.id and sm.user_id=v_user_id
         and sm.role='learner' and sm.status='active'
       join public.school_test_learner_assignments a on a.school_id=s.id
         and a.test_template_id=v_template.id and a.learner_user_id=v_user_id
-      where st.test_template_id=v_template.id
-      order by s.id limit 1;
+      where st.test_template_id=v_template.id order by s.id limit 1;
   end if;
 
   if v_template.content_version_id is not null then
     if not exists(select 1 from public.content_versions v where v.id=v_template.content_version_id and v.status='published') then
-      raise exception 'Test content is not published';
-    end if;
+      raise exception 'Test content is not published'; end if;
     if not exists(select 1 from public.test_template_questions tq join public.questions q on q.id=tq.question_id
       where tq.test_template_id=v_template.id and q.status='approved' and q.content_version_id=v_template.content_version_id) then
-      raise exception 'Test does not contain approved questions';
-    end if;
+      raise exception 'Test does not contain approved questions'; end if;
   else
     select count(*) into v_linked from public.test_template_questions tq where tq.test_template_id=v_template.id;
     select count(*) into v_valid from public.test_template_questions tq join public.questions q on q.id=tq.question_id
@@ -77,8 +71,7 @@ begin
     if v_entitlement.entitlement_status not in ('active','grace_period') or v_entitlement.billing_period_end is null
       or v_entitlement.billing_period_end<=now() or v_entitlement.paid_tests_quota is null
       or v_entitlement.paid_tests_used>=v_entitlement.paid_tests_quota then
-      raise exception 'No active Premium test allowance is available.' using errcode='P0001';
-    end if;
+      raise exception 'No active Premium test allowance is available.' using errcode='P0001'; end if;
   elsif v_entitlement.plan_code='premium_plus' then
     if v_entitlement.entitlement_status not in ('active','grace_period') or v_entitlement.billing_period_end is null
       or v_entitlement.billing_period_end<=now() then raise exception 'Premium Plus subscription is not active.' using errcode='P0001'; end if;
@@ -91,14 +84,17 @@ begin
 end;
 $start$;
 
--- Reapply the device-lease guard after later migrations replaced the exposed
--- start/submit RPC bodies. Keep the latest business logic behind guarded entrypoints.
-
+-- Preserve the previous unchecked body for audit/rollback, then free the
+-- canonical unchecked function name before promoting the hardened implementation.
+alter function public.k53_start_test_session_unchecked(uuid)
+  rename to k53_start_test_session_pre_school_unchecked;
 alter function public.k53_start_test_session(uuid)
   rename to k53_start_test_session_legacy_unchecked;
 alter function public.k53_start_test_session_school_hardened(uuid)
   rename to k53_start_test_session_unchecked;
 
+-- Reapply the device-lease guard after later migrations replaced the exposed
+-- start/submit RPC bodies. Keep the latest business logic behind guarded entrypoints.
 create or replace function public.k53_start_test_session(p_test_template_id uuid)
 returns uuid language plpgsql security definer set search_path=''
 as $$
@@ -120,7 +116,7 @@ returns jsonb language plpgsql security definer set search_path=''
 as $$
 begin
   if not private.k53_current_device_session_valid() then
-    raise exception 'This device session is no longer authorized. Sign in again on this device.' using errcode='28000';
+    raise exception 'This device session is no longer authorized. Sign in again on this device.';
   end if;
   return public.k53_submit_test_unchecked(p_session_id,p_answers);
 end;
