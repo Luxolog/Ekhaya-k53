@@ -62,7 +62,7 @@ test("closed attempts cannot be reopened for question viewing or answer writes",
 
 test("submission remains actor-bound and database computes result; API does not accept client score fields", async () => {
  const source=(await import("node:fs")).readFileSync(new URL("./render-qa-attempt-routes.mjs",import.meta.url),"utf8");
- assert.match(source,/where id = \$1 and learner_user_id = \$2 and status = 'in_progress' for update/);
+ assert.match(source,/where a\.id = \$1 and a\.learner_user_id = \$2 and a\.status = 'in_progress'[\s\S]*x\.release_id = a\.release_id[\s\S]*for update of a/);
  assert.match(source,/submit_learner_test_attempt\(\$1\)/);
  assert.match(source,/correct_count, total_count, score_percent, passed/);
  assert.doesNotMatch(source,/req.body.(correct_count|score_percent|passed|correct|total_count)/);
