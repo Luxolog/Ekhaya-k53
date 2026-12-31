@@ -73,7 +73,7 @@ const concurrentStart = () => fetch(postgrestUrl + "/rpc/k53_start_or_resume_sch
     p_test_template_id: "64000000-0000-4000-8000-000000000001"
   })
 });
-\nconst corsHeaders = {
+const corsHeaders = {
   "access-control-allow-origin": "*",
   "access-control-allow-methods": "GET,HEAD,POST,PATCH,DELETE,OPTIONS",
   "access-control-allow-headers": "apikey,authorization,content-type,x-client-info,prefer,accept,accept-profile,content-profile,range,x-k53-device-session",
