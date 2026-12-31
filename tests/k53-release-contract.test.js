@@ -335,15 +335,14 @@ test("practice tests allow 1–70 questions and reject counts outside that range
   assert.ok(migration.includes("between 2 and 6"));
 });
 
-test("question bank can page through records beyond the initial 100", async () => {
+test("question bank uses offset-based server pagination and appends subsequent pages", async () => {
   const manager = await read("src/ContentManager.jsx");
-  assert.ok(manager.includes(".range(0,99)"));
-  assert.ok(manager.includes(".range(start,start+99)"));
-  assert.ok(manager.includes("setHasMoreQuestions((q.data||[]).length===100)"));
-  assert.ok(manager.includes("setQuestions(old=>[...old,...(data||[])])"));
-  assert.ok(manager.includes("Load 100 more questions"));
+  assert.ok(manager.includes("k53_admin_get_question_bank_page"));
+  assert.ok(manager.includes("p_offset:start,p_page_size:10"));
+  assert.ok(manager.includes("setHasMoreQuestions((base||[]).length===10)"));
+  assert.ok(manager.includes("setQuestions(old=>[...old,...(base||[]).map(x=>({...x,question_options:x.question_options||[],question_media:x.question_media||[]}))])"));
+  assert.ok(manager.includes("Load more questions"));
 });
-
 
 test("question bank pagination uses a stable secondary sort", async () => {
   const manager = await read("src/ContentManager.jsx");
