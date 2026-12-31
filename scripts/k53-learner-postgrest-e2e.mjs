@@ -109,7 +109,7 @@ try {
   page.on("requestfailed", request => console.log("BROWSER REQUEST FAILED", request.url(), request.failure()?.errorText));
   page.on("response", async response => {
     const isRest = response.url().includes("/rest/v1/");
-    const isTracked = /\/rest\/v1\/(school_memberships|schools|profiles|learner_entitlements|school_test_templates|school_test_learner_assignments|test_templates|test_template_questions|questions|question_options)/.test(response.url());
+    const isTracked = /\/rest\/v1\/(school_memberships|schools|profiles|learner_entitlements|school_test_templates|school_test_learner_assignments|test_sessions|test_templates|test_template_questions|questions|question_options)/.test(response.url());
     if (isRest && (isTracked || response.status() >= 400)) {
       try {
         const body = (await response.text()).slice(0, 2400);
