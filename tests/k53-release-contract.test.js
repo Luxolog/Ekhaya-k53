@@ -320,7 +320,7 @@ test("question authoring provides image yes/no and a single correct-answer check
   assert.ok(manager.includes("This question has an image"));
   assert.ok(manager.includes("checked={hasImage}"));
   assert.ok(manager.includes('type="checkbox" checked={o.is_correct}'));
-  assert.ok(manager.includes("if(hasImage&&createdQuestionId)await openMedia"));
+  assert.ok(manager.includes("if(savedHasImage&&createdQuestionId)await openMedia"));
   assert.ok(manager.includes("const blankOptions=()=>[{option_key:'A'"));
 });
 
@@ -337,8 +337,8 @@ test("practice tests allow 1–70 questions and reject counts outside that range
 
 test("question bank can page through records beyond the initial 100", async () => {
   const manager = await read("src/ContentManager.jsx");
-  assert.ok(manager.includes(".range(0,99)"));
-  assert.ok(manager.includes(".range(start,start+99)"));
+  assert.ok(manager.includes("fetchQuestionRows(0,99)"));
+  assert.ok(manager.includes("fetchQuestionRows(start,start+99)"));
   assert.ok(manager.includes("setHasMoreQuestions((q.data||[]).length===100)"));
   assert.ok(manager.includes("setQuestions(old=>[...old,...(data||[])])"));
   assert.ok(manager.includes("Load 100 more questions"));
@@ -347,7 +347,7 @@ test("question bank can page through records beyond the initial 100", async () =
 
 test("question bank pagination uses a stable secondary sort", async () => {
   const manager = await read("src/ContentManager.jsx");
-  assert.equal(manager.split(".order('id',{ascending:false}).range(").length - 1, 2);
+  assert.ok(manager.includes(".order('created_at',{ascending:false}).order('id',{ascending:false}).range(from,to)"));
 });
 
 
