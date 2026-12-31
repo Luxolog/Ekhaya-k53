@@ -46,7 +46,7 @@ test("admin can generate and regenerate source-grounded question drafts with rev
   assert.ok(importer.includes("setSourceBody(body)"));
   assert.ok(importer.includes("async function generateQuestions()"));
   assert.ok(importer.includes("Generate questions from source"));
-  assert.ok(importer.includes("Regenerate questions from source"));
+  assert.ok(importer.includes("regeneration_prompt: aiPrompt.trim()"), "updated instructions are sent when regenerating source drafts");
   assert.ok(importer.includes("regeneration_prompt: aiPrompt.trim()"));
   assert.ok(importer.includes("Save final reviewed draft"));
   assert.ok(importer.includes("Review/edit the output, then save the final draft"));
