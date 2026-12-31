@@ -12,26 +12,6 @@ export function isRenderQaEnabled() {
   return enabled && /^https:\/\//i.test(apiBase);
 }
 
-export async function exchangeForRenderQaSession(supabase) {
-  if (!isRenderQaEnabled()) throw new Error("Render QA frontend is disabled.");
-  const { data, error } = await supabase.auth.getSession();
-  const accessToken = data?.session?.access_token;
-  if (error || !accessToken) throw new Error("A signed-in Supabase session is required.");
-
-  const response = await fetch(`${apiBase}/api/auth/exchange`, {
-    method: "POST",
-    headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" },
-    body: JSON.stringify({}),
-    credentials: "omit",
-  });
-  const payload = await response.json().catch(() => ({}));
-  if (!response.ok || !payload?.session?.token) {
-    throw new Error(payload?.error || "Render QA identity exchange failed.");
-  }
-  renderQaSessionToken = payload.session.token;
-  return payload.user;
-}
-
 export async function renderQaRequest(path, options = {}) {
   if (!isRenderQaEnabled()) throw new Error("Render QA frontend is disabled.");
   if (!renderQaSessionToken) throw new Error("Exchange the signed-in identity first.");
