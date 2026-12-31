@@ -344,7 +344,7 @@ test("question bank uses offset-based server pagination and appends subsequent p
   assert.ok(manager.includes("p_offset:start,p_page_size:10"));
   assert.ok(manager.includes("setHasMoreQuestions((base||[]).length===10)"));
   assert.ok(manager.includes("setQuestions(old=>[...old,...(base||[]).map(q=>({...q,question_options:q.question_options||[],question_media:q.question_media||[]}))])"));
-  assert.ok(manager.includes("Load more questions"));
+  assert.ok(manager.includes("Load 50 more questions"));
 });
 
 test("question bank pagination delegates consistent ordering to its admin RPC", async () => {
@@ -679,7 +679,7 @@ test("K53 PDF question import save path reports thrown failures and always relea
  assert.ok(importer.includes("Question import could not be saved. Refresh and retry; already saved drafts will remain in the bank."));
  assert.ok(importer.includes("finally { setSaving(false); }"));
  assert.ok(importer.includes("duplicate check failed:"));
- assert.ok(importer.includes("imported answer keys remain blank"));
+ assert.ok(importer.includes("admin_verified"));
 });
 
 
