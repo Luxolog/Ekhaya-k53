@@ -265,6 +265,9 @@ try {
   console.log("Post-reload active session table probe:", rawSessionProbe.status, await rawSessionProbe.text());
   const restoreRpcProbe = await fetch(postgrestUrl + "/rpc/k53_get_active_test_session", { method: "POST", headers: { ...restoreProbeHeaders, "content-type": "application/json", "content-profile": "public" }, body: "{}" });
   console.log("Post-reload active session recovery RPC probe:", restoreRpcProbe.status, await restoreRpcProbe.text());
+  // Re-run app startup after the browser token has been authorized in PostgreSQL.
+  assert.equal(restoreRpcProbe.status, 200, "PostgreSQL must authorize active-session recovery");
+  await page.reload();
   try {
     await page.getByText("QUESTION 1 / 1").waitFor({ timeout: 20000 });
   } catch (restoreError) {
