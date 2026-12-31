@@ -76,3 +76,54 @@ export async function renderQaAttemptImage(attemptId, questionId) {
   if (!response.ok) throw new Error("Learner question image is unavailable.");
   return URL.createObjectURL(await response.blob());
 }
+
+export async function loginRenderQaSession(email, password) {
+  if (!isRenderQaEnabled()) throw new Error("Render QA frontend is disabled.");
+  const response = await fetch(`${apiBase}/api/auth/login`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email, password }),
+    credentials: "omit",
+  });
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok || !payload?.session?.token) throw new Error(payload?.error || "Render QA sign-in failed.");
+  renderQaSessionToken = payload.session.token;
+  return payload.user;
+}
+export async function registerRenderQaAccount(displayName, email, password) {
+  if (!isRenderQaEnabled()) throw new Error("Render QA frontend is disabled.");
+  const response = await fetch(`${apiBase}/api/auth/signup`, {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ displayName, email, password }), credentials: "omit",
+  });
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(payload?.message || payload?.error || "Registration failed.");
+  return payload;
+}
+export async function verifyRenderQaEmail(token) {
+  const response = await fetch(`${apiBase}/api/auth/verify`, {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ token }), credentials: "omit",
+  });
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(payload?.error || "Email verification failed.");
+  return payload;
+}
+export async function requestRenderQaPasswordReset(email) {
+  const response = await fetch(`${apiBase}/api/auth/forgot-password`, {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email }), credentials: "omit",
+  });
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(payload?.error || "Password reset request failed.");
+  return payload;
+}
+export async function resetRenderQaPassword(token, password) {
+  const response = await fetch(`${apiBase}/api/auth/reset-password`, {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ token, password }), credentials: "omit",
+  });
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(payload?.error || "Password reset failed.");
+  return payload;
+}
