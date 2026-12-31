@@ -125,6 +125,14 @@ begin
     raise exception 'FAIL: protected submit implementation is executable by PUBLIC';
   end if;
 
+  -- School-scoped test content must not be exposed to learners outside the school.
+  select p.oid, pg_get_functiondef(p.oid) into v_oid,v_definition
+  from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+  where n.nspname='public' and p.proname='k53_get_school_test_templates' and p.prosecdef;
+  if v_oid is not null and (v_definition not ilike '%school_memberships%' or v_definition not ilike '%status%active%') then
+    raise exception 'FAIL: school test listing RPC lacks active school membership checks';
+  end if;
+
   raise notice 'PASS: exposed SECURITY DEFINER admin, review and submit RPC authorization contracts';
 end;
 $contract$;
