@@ -58,6 +58,19 @@ const membershipProbeRows = JSON.parse(membershipProbeText);
 assert.equal(membershipProbeRows.length, 1, "synthetic learner must see exactly one active school membership");
 assert.equal(membershipProbeRows[0].schools?.name, "Coki Driving School", "learner must be able to read their school identity");
 
+// Verify the school test assignment is learner-scoped and published before the
+// browser starts: learner should see exactly one assigned test, and the fixture
+// includes a single synthetic question for answer-save and scoring assertions.
+const assignmentProbe = await fetch(postgrestUrl + "/school_test_learner_assignments?select=test_template_id&school_id=eq." + schoolId + "&learner_user_id=eq." + learnerId, { headers: { apikey: anonKey, authorization: "Bearer " + accessToken, "x-k53-device-session": "ci-only-device-token-00000000000000000000000000000000", "accept-profile": "public" } });
+const assignmentRows = await assignmentProbe.json();
+assert.equal(assignmentProbe.status, 200, "learner test assignment probe must be authorised");
+assert.deepEqual(assignmentRows.map(row => row.test_template_id), ["64000000-0000-4000-8000-000000000001"], "learner should see only the school-assigned test");
+const publishedTestProbe = await fetch(postgrestUrl + "/test_templates?select=id,title,status&id=eq.64000000-0000-4000-8000-000000000001&status=eq.published", { headers: { apikey: anonKey, authorization: "Bearer " + accessToken, "x-k53-device-session": "ci-only-device-token-00000000000000000000000000000000", "accept-profile": "public" } });
+const publishedTests = await publishedTestProbe.json();
+assert.equal(publishedTestProbe.status, 200, "published school test query must be authorised");
+assert.equal(publishedTests.length, 1, "assigned test must be published and learner-visible");
+assert.equal(publishedTests[0].title, "Synthetic PostgREST Practice Test");
+
 const concurrentStart = () => fetch(postgrestUrl + "/rpc/k53_start_or_resume_school_test_session", {
   method: "POST",
   headers: {
