@@ -25,22 +25,7 @@ begin
     if not exists(select 1 from public.school_test_learner_assignments a
       where a.school_id=v_template.school_id and a.test_template_id=v_template.id
         and a.learner_user_id=v_user_id) then raise exception 'This practice test has not been assigned to you'; end if;
-  elsif exists(select 1 from public.school_test_templates st where st.test_template_id=v_template.id) then
-    if not exists(select 1 from public.school_test_templates st
-      join public.schools s on s.id=st.school_id and s.status='active'
-      join public.school_memberships sm on sm.school_id=s.id and sm.user_id=v_user_id
-        and sm.role='learner' and sm.status='active'
-      join public.school_test_learner_assignments a on a.school_id=s.id
-        and a.test_template_id=v_template.id and a.learner_user_id=v_user_id
-      where st.test_template_id=v_template.id) then
-      raise exception 'This central test is not assigned to an active school learner'; end if;
-    select s.id into v_template.school_id from public.school_test_templates st
-      join public.schools s on s.id=st.school_id and s.status='active'
-      join public.school_memberships sm on sm.school_id=s.id and sm.user_id=v_user_id
-        and sm.role='learner' and sm.status='active'
-      join public.school_test_learner_assignments a on a.school_id=s.id
-        and a.test_template_id=v_template.id and a.learner_user_id=v_user_id
-      where st.test_template_id=v_template.id order by s.id limit 1;
+
   end if;
 
   if v_template.content_version_id is not null then
