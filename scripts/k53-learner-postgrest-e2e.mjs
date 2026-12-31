@@ -110,7 +110,8 @@ try {
   page.on("response", async response => {
     const isRest = response.url().includes("/rest/v1/");
     const isTracked = /\/rest\/v1\/(school_memberships|schools|profiles|learner_entitlements|school_test_templates|school_test_learner_assignments|test_sessions|test_templates|test_template_questions|questions|question_options)/.test(response.url());
-    if (isRest && (isTracked || response.status() >= 400)) {
+    const isActiveRestore = response.url().includes("/rpc/k53_get_active_test_session");
+    if (isRest && (isTracked || isActiveRestore || response.status() >= 400)) {
       try {
         const body = (await response.text()).slice(0, 2400);
         console.log("BROWSER REST", response.status(), response.url(), body);
