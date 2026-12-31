@@ -25,8 +25,10 @@ begin
     if not exists(select 1 from public.school_test_learner_assignments a
       where a.school_id=v_template.school_id and a.test_template_id=v_template.id
         and a.learner_user_id=v_user_id) then raise exception 'This practice test has not been assigned to you'; end if;
-
   end if;
+
+  -- Central tests remain available for personal practice by default. A school
+  -- launch is explicitly scoped and validated by k53_start_school_test_session.
 
   if v_template.content_version_id is not null then
     if not exists(select 1 from public.content_versions v where v.id=v_template.content_version_id and v.status='published') then
