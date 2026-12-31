@@ -1,7 +1,7 @@
 /**
  * Opt-in Render QA API client. Disabled unless explicitly enabled in the
  * frontend build environment; the existing Supabase app path stays default.
- * Render session token is held only in module memory, never localStorage.
+ * Render session token is held only in module memory, never persisted to browser storage.
  */
 let renderQaSessionToken = null;
 
@@ -35,7 +35,6 @@ export async function renderQaRequest(path, options = {}) {
 export function clearRenderQaSession() {
   renderQaSessionToken = null;
 }
-
 
 export async function renderQaQuestionImage(questionId) {
   if (!isRenderQaEnabled() || !renderQaSessionToken) throw new Error("Render QA session is not active.");
