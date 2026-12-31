@@ -134,8 +134,20 @@ export default function LearnerPortal({ client, user, onSignOut, branding, membe
     // Recover active attempts through a narrowly scoped server RPC. Direct table
     // reads can be hidden by layered school/device RLS policies even when the
     // learner owns the attempt, so let the server validate ownership and scope.
-    const {data:openSessionResult,error:openSessionError}=await client.rpc('k53_get_active_test_session');
-    const openSession=Array.isArray(openSessionResult)?openSessionResult[0]:openSessionResult;
+    // Device lease registration and session creation can finish just after the
+    // learner portal's initial refresh. A null recovery result is therefore
+    // retried once after a short delay before we conclude there is no open test.
+    let {data:openSessionResult,error:openSessionError}=await client.rpc('k53_get_active_test_session');
+    let openSession=Array.isArray(openSessionResult)?openSessionResult[0]:openSessionResult;
+    if(!openSession&&!openSessionError&&refreshId===refreshSequence.current){
+      await new Promise(resolve=>setTimeout(resolve,300));
+      if(refreshId===refreshSequence.current){
+        const retryResult=await client.rpc('k53_get_active_test_session');
+        openSessionResult=retryResult.data;
+        openSessionError=retryResult.error;
+        openSession=Array.isArray(openSessionResult)?openSessionResult[0]:openSessionResult;
+      }
+    }
     console.info('[K53 learner] session restore query result',{sessionId:openSession?.id,testTemplateId:openSession?.test_template_id,schoolId:openSession?.school_id,status:openSession?.status,sessionLearnerId:openSession?.learner_user_id,createdAt:openSession?.created_at,error:openSessionError?.message,refreshId,preparedTestIds:preparedTests.map(test=>test.id),schoolContext:branding?.school_id});
     if(openSession){
       const matchingTest=preparedTests.find(test=>test.id===openSession.test_template_id);
