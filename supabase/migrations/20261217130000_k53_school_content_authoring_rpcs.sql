@@ -92,8 +92,10 @@ begin
  if p_question_ids is null or cardinality(p_question_ids)<1 or cardinality(p_question_ids)>70 then raise exception 'Select 1 to 70 questions'; end if;
  select count(*) into v_count from public.questions q where q.id=any(p_question_ids) and q.school_id=p_school_id and q.content_version_id=p_content_version_id and q.category_id=p_category_id and q.status='approved' and (select count(*) from private.question_answer_keys k where k.question_id=q.id and k.is_correct)=1;
  if v_count<>cardinality(p_question_ids) then raise exception 'Selected questions must be approved, school-owned and have verified answer keys'; end if;
+ if nullif(trim(p_code),'') is null or nullif(trim(p_title),'') is null then raise exception 'Test code and title are required'; end if;
+ if exists(select 1 from public.test_templates where school_id=p_school_id and code=trim(p_code)) then raise exception 'This test code already exists in your school. Choose a different code.'; end if;
  insert into public.test_templates(school_id,content_version_id,category_id,code,title,description,duration_minutes,pass_mark_percent,status,created_by)
- values(p_school_id,p_content_version_id,p_category_id,'S-'||replace(p_school_id::text,'-','')||'-'||trim(p_code),trim(p_title),nullif(trim(p_description),''),p_duration_minutes,p_pass_mark_percent,'draft',auth.uid()) returning id into v_id;
+ values(p_school_id,p_content_version_id,p_category_id,trim(p_code),trim(p_title),nullif(trim(p_description),''),p_duration_minutes,p_pass_mark_percent,'draft',auth.uid()) returning id into v_id;
  insert into public.test_template_questions(test_template_id,question_id,display_order) select v_id,x.id,x.ordinality::integer from unnest(p_question_ids) with ordinality x(id,ordinality);
  return v_id;
 end; $$;
