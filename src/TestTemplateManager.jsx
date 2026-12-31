@@ -64,7 +64,8 @@ export default function TestTemplateManager({client}){
   
   if(!versionId||!categoryId)problems.push('Choose a content version and category.');
   if(!Number.isInteger(Number(duration))||Number(duration)<1||Number(duration)>240)problems.push('Duration must be 1–240 minutes.');
-  if(!Number.isInteger(Number(passMark))||Number(passMark)<1||Number(passMark)>100)problems.push('Pass mark must be 1–100%.');\n  if(!Number.isInteger(Number(totalMarks))||Number(totalMarks)<1||Number(totalMarks)>1000)problems.push('Total marks must be 1–1,000.');
+  if(!Number.isInteger(Number(passMark))||Number(passMark)<1||Number(passMark)>100)problems.push('Pass mark must be 1–100%.');
+  if(!Number.isInteger(Number(totalMarks))||Number(totalMarks)<1||Number(totalMarks)>1000)problems.push('Total marks must be 1–1,000.');
   const validQuestionCount=selected.length>=1&&selected.length<=70;
   if(!validQuestionCount)problems.push('Select 1–70 approved questions.');
   if(new Set(selected).size!==selected.length)problems.push('Duplicate question selection detected.');
