@@ -346,7 +346,7 @@ test("question bank uses offset-based server pagination and appends subsequent p
 
 test("question bank pagination delegates consistent ordering to its admin RPC", async () => {
   const manager = await read("src/ContentManager.jsx");
-  const migration = await read("supabase/migrations/20261225110000_k53_question_bank_paging_rpc.sql");
+  const migration = await read("supabase/migrations/20261228100000_k53_admin_question_bank_paged_rpc.sql");
   assert.ok(manager.includes("k53_admin_get_question_bank_page"));
   assert.ok(migration.includes("order by q.question_code,q.id"));
   assert.ok(migration.includes("p_offset"));
