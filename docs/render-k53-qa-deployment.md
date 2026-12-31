@@ -24,7 +24,7 @@ Do not change the existing `ekhaya-k53-staging` service branch as part of this s
   - `K53_RENDER_QA_FRONTEND_ORIGIN` = exact HTTPS origin of the QA frontend
   - `K53_RENDER_PRIVATE_MEDIA_DIR` = persistent-disk mount path, only after a disk is attached
 
-## Frontend settings
+Open the isolated portal at the frontend service URL with `?renderqa=1` (for example, `https://<qa-frontend-host>/?renderqa=1`). This route bypasses the legacy Supabase login screen and uses the native Render QA credentials.\n\n## Frontend settings
 - Repository: `https://github.com/Luxolog/Ekhaya-k53`
 - Branch: `migration/render-postgres-k53-only-20261230`
 - Build: `npm install && npm run build`
