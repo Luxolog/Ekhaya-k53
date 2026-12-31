@@ -92,7 +92,7 @@ returns jsonb language plpgsql security definer set search_path=''
 as $$
 begin
   if not private.k53_current_device_session_valid() then
-    raise exception 'This device session is no longer authorized. Sign in again on this device.';
+    raise exception 'This device session is no longer authorized. Sign in again on this device.' using errcode='28000';
   end if;
   return public.k53_submit_test_unchecked(p_session_id,p_answers);
 end;
