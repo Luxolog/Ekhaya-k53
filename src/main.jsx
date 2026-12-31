@@ -12,7 +12,7 @@ import PublicPractice from './PublicPractice';
 
 import ContentManager from './ContentManager';
 import QuestionBankSimple from './QuestionBankSimple';
-import TestBuilderZero from './TestBuilderZero';
+import TestTemplateManager from './TestTemplateManager';
 import SchoolBranding from './SchoolBranding';
 import SchoolDashboard from './SchoolDashboard';
 import InstructorWorkspace from './InstructorWorkspace';
@@ -321,7 +321,7 @@ function App() {
     {section==='overview'&&<Overview stats={stats} email={session.user.email}/>}
     {section==='schools'&&<Schools client={supabase}/>}
     {section==='content'&&<QuestionBankSimple client={supabase}/>}
-    {section==='tests'&&<TestBuilderZero client={supabase} user={session.user}/>}
+    {section==='tests'&&<TestTemplateManager client={supabase}/>}
     {section==='versions'&&<Versions client={supabase}/>}
     {section==='learners'&&<Learners client={supabase}/>}
     <footer className="app-footer">Ekhaya Technologies · K53 Platform <span>Development workspace · Not a production deployment</span></footer>
