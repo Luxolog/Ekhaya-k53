@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Activity, ArrowRight, BookOpen, CheckCircle2, Clock3, GraduationCap, LogOut, RotateCcw, ShieldCheck } from 'lucide-react';
 
 function formatTime(seconds) {
@@ -8,7 +8,7 @@ function formatTime(seconds) {
 }
 
 export default function LearnerPortal({ client, user, onSignOut, branding, membershipConfirmed = false }) {
-  const [profile,setProfile]=useState(null);
+  const refreshSequence=useRef(0);\n  const [profile,setProfile]=useState(null);
   const [entitlement,setEntitlement]=useState(null);
   const [tests,setTests]=useState([]);
  const [studyManuals,setStudyManuals]=useState([]),[studyChapters,setStudyChapters]=useState([]),[studyProgress,setStudyProgress]=useState([]),[activeChapter,setActiveChapter]=useState(null);
