@@ -197,7 +197,12 @@ try {
     }
   });
 
-  // Align the browser lease token with the disposable CI lease seeded in PostgreSQL.\n  // The app will register/renew this same token on login, so learner RLS policies\n  // exercise the intended authenticated-device path rather than an unregistered token.\n  await page.addInitScript(() => localStorage.setItem("k53_device_session_token", "ci-only-device-token-00000000000000000000000000000000"));\n\n  await page.goto(appUrl + "/", { waitUntil: "domcontentloaded" });
+  // Align the browser lease token with the disposable CI lease seeded in PostgreSQL.\n  // The app will register/renew this same token on login, so learner RLS policies\n  // exercise the intended authenticated-device path rather than an unregistered token.\n  await page.addInitScript(() => localStorage.setItem("k53_device_session_token", "ci-only-device-token-00000000000000000000000000000000"));\n\n  console.log("Navigating integrated learner browser to", appUrl + "/");
+  const navigation = await page.goto(appUrl + "/", { waitUntil: "domcontentloaded", timeout: 30000 });
+  console.log("Learner browser navigation response:", navigation?.status(), "final URL:", page.url());
+  assert.ok(navigation, "Learner browser must receive an HTTP navigation response");
+  assert.equal(navigation.status(), 200, "Learner app root must return HTTP 200");
+  await page.locator("#root").waitFor({ state: "attached", timeout: 15000 });
   await page.locator("body").waitFor({ state: "visible", timeout: 15000 });
   await page.getByLabel("Email address").waitFor({ state: "visible", timeout: 30000 });
   await page.getByLabel("Email address").fill(user.email);
