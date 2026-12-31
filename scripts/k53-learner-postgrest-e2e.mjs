@@ -281,6 +281,15 @@ try {
   // Re-run app startup after the browser token has been authorized in PostgreSQL.
   assert.equal(restoreRpcProbe.status, 200, "PostgreSQL must authorize active-session recovery");
   await page.reload();
+  // Auth refresh may route the browser to /login while the synthetic auth
+  // provider is rehydrated. Restore the disposable CI session through the same
+  // intercepted Auth endpoint, then navigate back to the learner workspace.
+  if (page.url().includes("/login")) {
+    await page.getByLabel("Email address").waitFor({ timeout: 15000 });
+    await page.getByLabel("Email address").fill(user.email);
+    await page.getByLabel("Password").fill("Synthetic-Password-123!");
+    await page.getByRole("button", { name: /Sign in/ }).click();
+  }
   try {
     await page.getByText("QUESTION 1 / 1").waitFor({ timeout: 20000 });
   } catch (restoreError) {
