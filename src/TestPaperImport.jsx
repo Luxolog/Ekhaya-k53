@@ -35,7 +35,7 @@ export default function TestPaperImport({ client, categories, versions, onImport
   }, [categories, categoryId]);
 
   async function extract(selected) {
-    setFile(selected || null); setRows([]); setGenerationBatchIndex(0); setImportBatchCode(''); setError(''); setMessage(''); setExtractionWarnings([]); setQuestionImages({}); setQuestionImageDetails({}); setQuestionImagePreview({}); setSourceBody(null);
+    setFile(selected || null); setRows([]); setGenerationBatchIndex(0); setImportBatchCode('IMP-' + crypto.randomUUID().replace(/-/g, '').slice(0, 8).toUpperCase()); setError(''); setMessage(''); setExtractionWarnings([]); setQuestionImages({}); setQuestionImageDetails({}); setQuestionImagePreview({}); setSourceBody(null);
     if (!selected) return;
     const isPdf = selected.type === 'application/pdf' || selected.name.toLowerCase().endsWith('.pdf');
     const isDocx = selected.name.toLowerCase().endsWith('.docx');
@@ -167,7 +167,7 @@ export default function TestPaperImport({ client, categories, versions, onImport
       const uniqueKeys = new Set(options.map(option => option.option_key));
       if (prompt && options.length >= 2 && uniqueKeys.size === options.length) {
         questions.push({
-          question_number: String(current.number), prompt, options,
+          question_number: String(current.number), question_code: '', prompt, options, source_page: (text.match(/\[PAGE (\d+)\]/)?.[1] || null),
           correct_option_key: '', explanation: '', source_page: null,
           answer_key_confidence: 'not_found',
           review_flags: ['Extracted from source text; compare wording/options against original.', 'No answer key found—verify independently.']
@@ -273,6 +273,9 @@ export default function TestPaperImport({ client, categories, versions, onImport
       return { ...q, options: q.options.filter((_, i) => i !== index).map((o, i) => ({ ...o, option_key: String.fromCharCode(65 + i) })), correct_option_key: '' };
     }));
   }
+  function sourceReferenceFor(q) {
+    return (file?.name || 'Document import') + (q.source_page ? '; source page ' + q.source_page : '') + '; import batch ' + (importBatchCode || 'manual-review') + '; answer-key confidence: ' + (q.answer_key_confidence || 'not supplied') + '; review flags: ' + (q.review_flags || []).join(' | ');
+  }
   async function saveReviewedDrafts() {
     const chosen = rows.filter(q => q.selected !== false);
     if (!chosen.length) { setError('Select at least one reviewed question to save.'); return; }
@@ -284,17 +287,18 @@ export default function TestPaperImport({ client, categories, versions, onImport
     try {
       for (let i = 0; i < chosen.length; i++) {
         const q = chosen[i];
-        const code = String(q.question_code || q.question_number || (i + 1)).trim();
+        const code = String(q.question_code || ((importBatchCode || 'IMP') + '-' + (q.question_number || (i + 1)))).trim();
         const options = q.options.map((o, index) => ({ option_key: String.fromCharCode(65 + index), option_text: String(o.option_text || '').trim() }));
+        const sourceReference = sourceReferenceFor(q);
         const correct = String(q.correct_option_key || '').trim().toUpperCase();
-        const answerKey = correct && options.some(o => o.option_key === correct) ? correct : null;
+        const answerKey = correct && options.some(o => o.option_key === correct) && q.answer_key_confidence === 'admin_verified' ? correct : null;
         const duplicate = await client.rpc('k53_admin_find_question_duplicates', { p_prompt: q.prompt, p_question_code: code, p_exclude_question_id: null });
         if (duplicate.error) { failed.push(code + ': duplicate check failed: ' + duplicate.error.message); continue; }
         if ((duplicate.data || []).length) { failed.push(code + ': duplicate question detected against ' + duplicate.data[0].question_code); continue; }
         const { data: questionId, error: saveError } = await client.rpc('k53_admin_create_imported_question_draft', {
           p_content_version_id: versionId, p_category_id: categoryId, p_question_code: code,
           p_prompt: String(q.prompt).trim(), p_explanation: String(q.explanation || '').trim() || null,
-          p_source_reference: (file?.name || 'Document import') + (q.source_page ? '; page ' + q.source_page : '') + '; import batch ' + (importBatchCode || 'manual-review'),
+          p_source_reference: sourceReference,
           p_options: options, p_correct_option_key: answerKey
         });
         if (saveError || !questionId) { failed.push(code + ': ' + (saveError?.message || 'draft RPC returned no question ID')); continue; }
