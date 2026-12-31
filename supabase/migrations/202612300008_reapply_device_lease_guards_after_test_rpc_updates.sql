@@ -3,7 +3,7 @@ begin;
 
 -- Restore the school authorization and school-stamped session logic inside the
 -- latest independent-test implementation, beneath the device-lease wrapper.
-create or replace function public.k53_start_test_session_unchecked(p_test_template_id uuid)
+create or replace function public.k53_start_test_session_school_hardened(p_test_template_id uuid)
 returns uuid language plpgsql security definer set search_path=''
 as $start$
 declare
@@ -94,9 +94,9 @@ $start$;
 -- Reapply the device-lease guard after later migrations replaced the exposed
 -- start/submit RPC bodies. Keep the latest business logic behind guarded entrypoints.
 
-alter function public.k53_start_test_session_unchecked(uuid)
-  rename to k53_start_test_session_legacy_unchecked;
 alter function public.k53_start_test_session(uuid)
+  rename to k53_start_test_session_legacy_unchecked;
+alter function public.k53_start_test_session_school_hardened(uuid)
   rename to k53_start_test_session_unchecked;
 
 create or replace function public.k53_start_test_session(p_test_template_id uuid)
