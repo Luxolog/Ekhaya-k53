@@ -131,7 +131,7 @@ export default function LearnerPortal({ client, user, onSignOut, branding, membe
     console.info('[K53 learner] prepared tests ready', {count:preparedTests.length, titles:preparedTests.map(x=>x.title), refreshId, latest:refreshSequence.current});
     setTests(preparedTests);
     // Recover the learner's own unexpired attempt after a browser refresh.
-    const {data:openSession}=await client.from('test_sessions')
+    const {data:openSession,error:openSessionError}=await client.from('test_sessions')
       .select('id,test_template_id,expires_at,school_id')
       .eq('learner_user_id',user.id).eq('status','in_progress')
       .gt('expires_at',new Date().toISOString())
@@ -154,7 +154,7 @@ export default function LearnerPortal({ client, user, onSignOut, branding, membe
     }
     if(refreshId===refreshSequence.current)setBusy(false);
   }
-  useEffect(()=>{refresh();return()=>{refreshSequence.current++}},[branding?.school_id,user?.id,client]);
+  useEffect(()=>{console.info('[K53 learner] portal state committed',{tests:tests.length,testTitles:tests.map(test=>test.title),activeTest:activeTest?.title,busy,refreshSequence:refreshSequence.current});},[tests,activeTest,busy]);\n  useEffect(()=>{refresh();return()=>{refreshSequence.current++}},[branding?.school_id,user?.id,client]);
   useEffect(()=>{
     if(!sessionId||!activeTest)return;
     const tick=()=>setRemaining(Math.max(0,Math.floor((new Date(activeTest.expires_at).getTime()-Date.now())/1000)));
