@@ -287,7 +287,8 @@ export default function TestPaperImport({ client, categories, versions, onImport
     try {
       for (let i = 0; i < chosen.length; i++) {
         const q = chosen[i];
-        const code = String(q.question_code || ((importBatchCode || 'IMP') + '-' + (q.question_number || (i + 1)))).trim();
+        const batchCode = importBatchCode || 'IMP';
+        const code = String(q.question_code || (batchCode + '-' + (q.question_number || (i + 1)))).trim();
         const options = q.options.map((o, index) => ({ option_key: String.fromCharCode(65 + index), option_text: String(o.option_text || '').trim() }));
         const sourceReference = sourceReferenceFor(q);
         const correct = String(q.correct_option_key || '').trim().toUpperCase();
@@ -323,7 +324,7 @@ export default function TestPaperImport({ client, categories, versions, onImport
 
   return <div className="test-paper-import">
     <h2>Import Test Paper</h2>
-    <input type="file" accept=".pdf,.docx,application/pdf" onChange={e => extract(e.target.files?.[0])} />
+    <input type="file" accept="application/pdf,.pdf,.docx" onChange={e => extract(e.target.files?.[0])} />
     <label>Title <input value={title} onChange={e => setTitle(e.target.value)} /></label>
     <label>Instructions <textarea value={aiPrompt} onChange={e => setAiPrompt(e.target.value)} /></label>
     <button type="button" disabled={busy || !sourceBody} onClick={generateQuestions}>{busy ? 'Working…' : 'Generate questions'}</button>
@@ -341,7 +342,7 @@ export default function TestPaperImport({ client, categories, versions, onImport
       <label>Answer key: unverified<select value={q.correct_option_key || ''} onChange={e => updateDraftQuestion(q.id, { correct_option_key: e.target.value })}><option value="">Unverified / leave blank</option>{(q.options || []).map(o => <option key={o.option_key} value={o.option_key}>{o.option_key}</option>)}</select></label>
       <label>Question image<input type="file" accept="image/jpeg,image/png,image/webp" onChange={e => selectQuestionImage(q.id, e.target.files?.[0])}/></label>
       {questionImagePreview[q.id] && <img src={questionImagePreview[q.id]} alt="Review attachment preview" style={{maxWidth:'220px'}}/>}
-      {questionImages[q.id] && <label>Image alternative text<input value={questionImageDetails[q.id]?.alt_text || ''} onChange={e => setQuestionImageDetails(old => ({...old,[q.id]:{...old[q.id],alt_text:e.target.value}}))}/></label>}
+      {questionImages[q.id] && <label>Image alt text<input value={questionImageDetails[q.id]?.alt_text || ''} onChange={e => setQuestionImageDetails(old => ({...old,[q.id]:{...old[q.id],alt_text:e.target.value}}))}/></label>}
       <button type="button" className="secondary" onClick={() => setRows(old => old.filter(item => item.id !== q.id))}>Remove question</button>
       {q.review_flags?.length > 0 && <ul>{q.review_flags.map((flag,i)=><li key={i}>{flag}</li>)}</ul>}
     </article>)}
