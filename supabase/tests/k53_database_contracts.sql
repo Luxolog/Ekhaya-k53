@@ -237,3 +237,25 @@ begin
   raise notice 'PASS: K53 database contracts — authoring, 1–70 limits, option media, transactional cleanup queue, membership hardening, instructor scope, invitation grants and token privacy, instructor assignment grants and school test assignment grants.';
 end;
 $$;
+
+
+-- Regression: the saved-question editor must support the same 2–6 option
+-- range as manual authoring and document imports, and persist verified keys.
+do $$
+declare
+  v_update_question text;
+begin
+  select pg_get_functiondef(
+    'public.k53_admin_update_question(uuid,text,text,text,jsonb)'::regprocedure
+  ) into v_update_question;
+
+  if v_update_question !~* 'v_option_count\s*<\s*2'
+     or v_update_question !~* 'v_option_count\s*>\s*6'
+     or v_update_question !~* 'Exactly one option must be marked as correct'
+     or v_update_question !~* 'delete from public\.question_options'
+     or v_update_question !~* 'on conflict\s*\(question_id,option_key\)\s*do update'
+     or v_update_question !~* 'private\.question_answer_keys' then
+    raise exception 'FAIL: saved-question update must accept 2–6 sequential options and persist the correct answer key';
+  end if;
+end;
+$$;
