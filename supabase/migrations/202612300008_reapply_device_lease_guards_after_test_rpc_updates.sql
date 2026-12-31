@@ -43,6 +43,10 @@ begin
       where st.test_template_id=v_template.id) then
       raise exception 'This central test is not assigned to an active school learner';
     end if;
+    select s.id into v_template.school_id from public.school_test_templates st
+      join public.schools s on s.id=st.school_id
+      where st.test_template_id=v_template.id and s.status='active'
+      order by s.id limit 1;
   end if;
 
   if v_template.content_version_id is not null then
