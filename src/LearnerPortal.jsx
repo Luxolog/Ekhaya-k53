@@ -154,7 +154,8 @@ export default function LearnerPortal({ client, user, onSignOut, branding, membe
     }
     if(refreshId===refreshSequence.current)setBusy(false);
   }
-  useEffect(()=>{console.info('[K53 learner] portal state committed',{tests:tests.length,testTitles:tests.map(test=>test.title),activeTest:activeTest?.title,busy,refreshSequence:refreshSequence.current});},[tests,activeTest,busy]);\n  useEffect(()=>{refresh();return()=>{refreshSequence.current++}},[branding?.school_id,user?.id,client]);
+  useEffect(()=>{console.info('[K53 learner] portal state committed',{tests:tests.length,testTitles:tests.map(test=>test.title),activeTest:activeTest?.title,busy,refreshSequence:refreshSequence.current});},[tests,activeTest,busy]);
+  useEffect(()=>{refresh();return()=>{refreshSequence.current++}},[branding?.school_id,user?.id,client]);
   useEffect(()=>{
     if(!sessionId||!activeTest)return;
     const tick=()=>setRemaining(Math.max(0,Math.floor((new Date(activeTest.expires_at).getTime()-Date.now())/1000)));
