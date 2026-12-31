@@ -1,6 +1,6 @@
 import express from "express";
 import pg from "pg";
-import { createRenderQaAuthRouter } from "./render-qa-auth-routes.mjs";
+import { createRenderQaAuthRouter } from "./render-native-auth-routes.mjs";
 import { createRenderQaAccountRouter } from "./render-qa-account-routes.mjs";
 import { createRenderQaBuilderRouter } from "./render-qa-builder-routes.mjs";
 import { createRenderQaSchoolRouter } from "./render-qa-school-routes.mjs";
