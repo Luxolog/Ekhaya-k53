@@ -54,6 +54,7 @@ export default function LearnerPortal({ client, user, onSignOut, branding, membe
   },[user?.id,branding?.school_id,client]);
 
   async function refresh() {
+    const refreshId=++refreshSequence.current;
     setBusy(true);setError('');
     // Existing active memberships are already authenticated and scoped by the parent
     // workspace selector. Domain joining is only for a learner arriving without one.
@@ -92,6 +93,7 @@ export default function LearnerPortal({ client, user, onSignOut, branding, membe
       client.from('test_submissions').select('id,total_questions,correct_answers,score_percent,passed,completed_at,test_sessions(test_template_id,test_templates(title))').eq('learner_user_id',user.id).order('completed_at',{ascending:false}).limit(20)
     ]);
     if(assignedResult?.error)setError(assignedResult.error.message);
+    if(refreshId!==refreshSequence.current)return;
     if(p.error||e.error||t.error||h.error)setError(p.error?.message||e.error?.message||t.error?.message||h.error?.message||'Unable to load your learning workspace.');
     setProfile(p.data);setProfileName(p.data?.full_name||'');setEntitlement(e.data);setHistory(h.data||[]);
     const preparedTests=await Promise.all((t.data||[]).filter(x=>(x.test_template_questions||[]).length>0).map(async test=>{
@@ -121,6 +123,7 @@ export default function LearnerPortal({ client, user, onSignOut, branding, membe
       }));
       return {...test,test_template_questions:preparedQuestions};
     }));
+    if(refreshId!==refreshSequence.current)return;
     setTests(preparedTests);
     // Recover the learner's own unexpired attempt after a browser refresh.
     const {data:openSession}=await client.from('test_sessions')
@@ -144,9 +147,9 @@ export default function LearnerPortal({ client, user, onSignOut, branding, membe
         } else if(draftError) setError('An unfinished test was found, but saved answers could not be restored: '+draftError.message);
       }
     }
-    setBusy(false);
+    if(refreshId===refreshSequence.current)setBusy(false);
   }
-  useEffect(()=>{refresh()},[branding?.school_id]);
+  useEffect(()=>{refresh();return()=>{refreshSequence.current++}},[branding?.school_id,user?.id,client]);
   useEffect(()=>{
     if(!sessionId||!activeTest)return;
     const tick=()=>setRemaining(Math.max(0,Math.floor((new Date(activeTest.expires_at).getTime()-Date.now())/1000)));
