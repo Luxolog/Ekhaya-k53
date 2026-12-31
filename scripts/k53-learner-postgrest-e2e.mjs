@@ -242,8 +242,14 @@ try {
   await saveResponse;
   await page.locator(".answer-option.selected").filter({ hasText: "Incorrect synthetic answer" }).waitFor();
 
+  console.log("Reloading learner browser to verify active-session restoration from PostgreSQL.");
   await page.reload();
-  await page.getByText("QUESTION 1 / 1").waitFor({ timeout: 20000 });
+  try {
+    await page.getByText("QUESTION 1 / 1").waitFor({ timeout: 20000 });
+  } catch (restoreError) {
+    console.error("SESSION RESTORE FAILURE SNAPSHOT", JSON.stringify({url:page.url(),title:await page.title(),bodyText:(await page.locator("body").innerText()).slice(0,6000),startCalls,saveCalls,draftReads}));
+    throw restoreError;
+  }
   await page.locator(".answer-option.selected").filter({ hasText: "Incorrect synthetic answer" }).waitFor();
 
   const submitResponse = page.waitForResponse(response =>
