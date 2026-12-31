@@ -35,7 +35,7 @@ test("question image workflow opens attachment manager after save and validates 
   assert.ok(ui.includes("const MAX_IMAGE_BYTES=10*1024*1024"));
   assert.ok(ui.includes("This question has an image"));
   assert.ok(ui.includes("checked={hasImage}"));
-  assert.ok(create.includes("if(hasImage&&createdQuestionId)await openMedia"));
+  assert.ok(create.includes("if(inlineImage&&createdQuestionId)await saveInlineQuestionImage(createdQuestionId)"));
   assert.ok(upload.includes("if(!IMAGE_TYPES.includes(file.type))"));
   assert.ok(upload.includes("if(file.size>MAX_IMAGE_BYTES)"));
   assert.ok(upload.includes(".storage.from('k53-content').upload(path,file"));
@@ -98,7 +98,7 @@ test("test paper import supports PDF/DOCX integrity checks, review validation an
   assert.ok(ui.includes("mammoth.extractRawText"));
   assert.ok(ui.includes("setExtractionWarnings"));
   assert.ok(ui.includes("Duplicate question number detected"));
-  assert.ok(ui.includes("Upload image for this question"));
+  assert.ok(ui.includes("questionImages[q.id] && <label>Image alt text"));
   assert.ok(ui.includes("selectQuestionImage(q.id, e.target.files?.[0])"));
   assert.ok(ui.includes("client.storage.from('k53-content').upload(objectPath, image"));
   assert.ok(ui.includes("client.from('question_media').insert"));
