@@ -21,7 +21,7 @@ test('Milestone 4 supports ordered questions and learner-facing preview',()=>{
  assert.match(builder,/Final learner order/);
  assert.match(builder,/display_order/);
  assert.match(builder,/LEARNER-FACING PREVIEW/);
- assert.match(builder,/createSignedUrl\(m\.storage_path,3600\)/);
+ assert.match(builder,/createSignedUrl\(m\.storage_path,3600\)/);\n assert.match(builder,/mediaPreviewUrls\[m\.storage_path\]/);\n assert.doesNotMatch(builder,/getPublicUrl\(m\.storage_path\)/);
  assert.match(builder,/Answer key hidden in learner preview/);
 });
 
