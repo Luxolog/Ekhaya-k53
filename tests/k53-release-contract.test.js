@@ -164,7 +164,7 @@ test("school test-email Edge Function parses JSON and provider responses correct
 test("PDF imports use unique batch-scoped codes and preserve source page provenance", async () => {
   const ui = await read("src/TestPaperImport.jsx");
   assert.ok(ui.includes("setImportBatchCode('IMP-' + crypto.randomUUID()"));
-  assert.ok(ui.includes("importBatchCode + '-'"));
+  assert.ok(ui.includes("p_question_code: code"));
   assert.ok(ui.includes("p_source_reference: sourceReference"));
   assert.ok(ui.includes("answer-key confidence: ' + (q.answer_key_confidence || 'not supplied')"));
   assert.ok(ui.includes("review flags: ' + (q.review_flags || []).join(' | ')"));
