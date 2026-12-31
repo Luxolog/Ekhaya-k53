@@ -1,26 +1,28 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-
 const portal = await readFile(new URL("../src/RenderQAPortal.jsx", import.meta.url), "utf8");
 const app = await readFile(new URL("../src/main.jsx", import.meta.url), "utf8");
 const client = await readFile(new URL("../src/renderQaClient.js", import.meta.url), "utf8");
 const api = await readFile(new URL("./render-qa-api.mjs", import.meta.url), "utf8");
 
-test("Render QA portal is explicit, opt-in and separate from default Supabase workspace", () => {
-  assert.match(app, /import RenderQAPortal from '\.\/RenderQAPortal'/);
+test("Render QA portal is explicit, opt-in and independent from the legacy Supabase app", () => {
   assert.match(app, /get\('renderqa'\)==='1'/);
   assert.match(app, /return <RenderQAPortal\/>/);
   assert.match(client, /VITE_RENDER_QA_ENABLED === "true"/);
   assert.match(portal, /Render QA workspace/);
-  assert.match(portal, /isolated QA/i);\n  assert.match(portal, /registerRenderQaAccount/);\n  assert.match(portal, /verifyRenderQaEmail/);
+  assert.match(portal, /isolated QA/i);
+  assert.match(portal, /registerRenderQaAccount/);
+  assert.match(portal, /verifyRenderQaEmail/);
 });
 
-test("Render QA portal exchanges verified identity and never stores token persistently", () => {
+test("Render QA portal uses native Render authentication and memory-only sessions", () => {
   assert.match(portal, /loginRenderQaSession\(authEmail,authPassword\)/);
   assert.match(portal, /renderQaRequest\("\/api\/schools"/);
-  assert.match(client, /let renderQaSessionToken = null/);\n  assert.match(client, /\/api\/auth\/login/);
-  assert.doesNotMatch(client, /localStorage\\s*\\.|sessionStorage\\s*\\./);
+  assert.match(client, /let renderQaSessionToken = null/);
+  assert.match(client, /\/api\/auth\/login/);
+  assert.doesNotMatch(client, /localStorage\s*\.|sessionStorage\s*\./);
+  assert.match(api, /render-native-auth-routes\.mjs/);
 });
 
 test("Render QA API CORS is locked to one configured HTTPS frontend origin", () => {
