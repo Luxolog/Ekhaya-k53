@@ -3,7 +3,7 @@ import {ClipboardCheck,Clock3,Eye,MoveDown,MoveUp,Plus,ShieldCheck} from 'lucide
 
 export default function TestTemplateManager({client}){
  const [versions,setVersions]=useState([]),[categories,setCategories]=useState([]),[questions,setQuestions]=useState([]),[templates,setTemplates]=useState([]),[schools,setSchools]=useState([]),[assignments,setAssignments]=useState([]),[assignSchool,setAssignSchool]=useState(''),[assignTemplate,setAssignTemplate]=useState('');
- const [versionId,setVersionId]=useState(''),[categoryId,setCategoryId]=useState(''),[selected,setSelected]=useState([]);
+ const [versionId,setVersionId]=useState(''),[categoryId,setCategoryId]=useState(''),[selected,setSelected]=useState([]),[questionPage,setQuestionPage]=useState(0),[questionHasMore,setQuestionHasMore]=useState(false),[questionLoading,setQuestionLoading]=useState(false);
  const [manualOpen,setManualOpen]=useState(false),[manualTitle,setManualTitle]=useState(''),[manualDescription,setManualDescription]=useState(''),[manualQuestions,setManualQuestions]=useState([{prompt:'',options:['','',''],correct:0,image:null,imageCaption:''}]),[manualSaving,setManualSaving]=useState(false),[manualSaved,setManualSaved]=useState('');
  const [title,setTitle]=useState(''),[description,setDescription]=useState(''),[duration,setDuration]=useState(30),[passMark,setPassMark]=useState(80),[totalMarks,setTotalMarks]=useState(70);
  const [mediaPreviewUrls,setMediaPreviewUrls]=useState({}); const [previewTemplate,setPreviewTemplate]=useState(null),[deleteTemplate,setDeleteTemplate]=useState(null),[deletePhrase,setDeletePhrase]=useState(''),[editingTemplate,setEditingTemplate]=useState(null);
@@ -37,65 +37,24 @@ export default function TestTemplateManager({client}){
   finally{setBusy(false);}
  }
  useEffect(()=>{loadBase();},[]);
- async function loadQuestions(){
-  if(!versionId||!categoryId){
-   setQuestions([]);
-   return;
-  }
-  setError('');
-  const {data:base,error}=await client
-   .from('questions')
-   .select('id,question_code,prompt,status,content_version_id,category_id')
-   .eq('content_version_id',versionId)
-   .eq('category_id',categoryId)
-   .eq('status','approved')
-   .order('question_code')
-   .limit(100);
-  if(error){
-   setError('Question list failed: '+error.message);
-   setQuestions([]);
-   return;
-  }
-  const ids=(base||[]).map(q=>q.id);
-  if(!ids.length){
-   setQuestions([]);
-   setSelected([]);
-   return;
-  }
-  const [opts,media]=await Promise.all([
-   client.from('question_options')
-    .select('id,question_id,option_key,option_text')
-    .in('question_id',ids)
-    .order('display_order'),
-   client.from('question_media')
-    .select('id,question_id,storage_path,alt_text,caption,media_type,display_order')
-    .in('question_id',ids)
-    .order('display_order')
-  ]);
-  if(opts.error||media.error){
-   setError('Question details failed: '+(opts.error?.message||media.error?.message));
-   setQuestions([]);
-   return;
-  }
-  const group=(rows,key)=>{
-   const grouped={};
-   for(const row of rows||[]){
-    (grouped[row[key]]||(grouped[row[key]]=[])).push(row);
-   }
-   return grouped;
-  };
-  const optionMap=group(opts.data,'question_id');
-  const mediaMap=group(media.data,'question_id');
-  setQuestions((base||[]).map(q=>({
-   ...q,
-   content_versions:{status:versions.find(v=>v.id===q.content_version_id)?.status},
-   question_options:optionMap[q.id]||[],
-   question_media:mediaMap[q.id]||[]
-  })));
-  setSelected([]);
+ async function loadQuestions(page=0,append=false){
+  if(!versionId||!categoryId){setQuestions([]);setQuestionHasMore(false);return;}
+  setError('');setQuestionLoading(true);
+  try{
+   const {data:base,error}=await client.from('questions').select('id,question_code,prompt,status,content_version_id,category_id').eq('content_version_id',versionId).eq('category_id',categoryId).eq('status','approved').order('question_code').order('id').range(page*100,page*100+99);
+   if(error)throw error;
+   const ids=(base||[]).map(q=>q.id);
+   if(!ids.length){if(!append){setQuestions([]);setSelected([]);}setQuestionHasMore(false);setQuestionPage(page);return;}
+   const [opts,media]=await Promise.all([client.from('question_options').select('id,question_id,option_key,option_text').in('question_id',ids).order('display_order'),client.from('question_media').select('id,question_id,storage_path,alt_text,caption,media_type,display_order').in('question_id',ids).order('display_order')]);
+   if(opts.error||media.error)throw opts.error||media.error;
+   const group=(rows,key)=>{const grouped={};for(const row of rows||[])(grouped[row[key]]||(grouped[row[key]]=[])).push(row);return grouped;};
+   const optionMap=group(opts.data,'question_id'),mediaMap=group(media.data,'question_id');
+   const loaded=(base||[]).map(q=>({...q,content_versions:{status:versions.find(v=>v.id===q.content_version_id)?.status},question_options:optionMap[q.id]||[],question_media:mediaMap[q.id]||[]}));
+   setQuestions(old=>append?[...old,...loaded]:loaded);setQuestionHasMore((base||[]).length===100);setQuestionPage(page);
+  }catch(e){setError('Question list failed: '+e.message);if(!append)setQuestions([]);}
+  finally{setQuestionLoading(false);}
  }
- useEffect(()=>{let active=true;async function loadPreviewMedia(){const urls={};for(const q of ordered){for(const m of q.question_media||[]){const {data,error}=await client.storage.from('k53-content').createSignedUrl(m.storage_path,3600);if(!error&&data?.signedUrl)urls[m.id]=data.signedUrl;}}if(active)setMediaPreviewUrls(urls);}if(preview)loadPreviewMedia();return()=>{active=false}},[preview,selected,questions,client]);
- useEffect(()=>{loadQuestions()},[versionId,categoryId]);
+ useEffect(()=>{setQuestionPage(0);loadQuestions(0,false)},[versionId,categoryId]);
  function toggle(id){setSelected(old=>old.includes(id)?old.filter(x=>x!==id):[...old,id])}
  function move(id,delta){setSelected(old=>{const i=old.indexOf(id),j=i+delta;if(i<0||j<0||j>=old.length)return old;const next=[...old];[next[i],next[j]]=[next[j],next[i]];return next})}
  const ordered=selected.map(id=>questions.find(q=>q.id===id)).filter(Boolean);
