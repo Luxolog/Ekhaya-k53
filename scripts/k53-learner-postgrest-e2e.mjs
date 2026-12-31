@@ -213,7 +213,7 @@ try {
     }
   });
 
-  await page.goto(appUrl, { waitUntil: "domcontentloaded" });
+  await page.goto(appUrl + "?auth=signin", { waitUntil: "domcontentloaded" });
   await page.getByLabel("Email address").fill(user.email);
   await page.getByLabel("Password").fill("Synthetic-Password-123!");
   await page.getByRole("button", { name: /Sign in/ }).click();
