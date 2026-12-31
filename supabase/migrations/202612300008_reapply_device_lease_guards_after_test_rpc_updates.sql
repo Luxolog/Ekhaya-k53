@@ -1,8 +1,5 @@
 begin;
 
-
--- Restore the school authorization and school-stamped session logic inside the
--- latest independent-test implementation, beneath the device-lease wrapper.
 create or replace function public.k53_start_test_session_school_hardened(p_test_template_id uuid)
 returns uuid language plpgsql security definer set search_path=''
 as $start$
@@ -21,16 +18,13 @@ begin
 
   if v_template.school_id is not null then
     if not exists(select 1 from public.schools s where s.id=v_template.school_id and s.status='active') then
-      raise exception 'This driving school workspace is not active';
-    end if;
+      raise exception 'This driving school workspace is not active'; end if;
     if not exists(select 1 from public.school_memberships sm where sm.school_id=v_template.school_id
       and sm.user_id=v_user_id and sm.role='learner' and sm.status='active') then
-      raise exception 'You do not have an active learner membership for this driving school';
-    end if;
+      raise exception 'You do not have an active learner membership for this driving school'; end if;
     if not exists(select 1 from public.school_test_learner_assignments a
       where a.school_id=v_template.school_id and a.test_template_id=v_template.id
-        and a.learner_user_id=v_user_id) then
-      raise exception 'This practice test has not been assigned to you'; end if;
+        and a.learner_user_id=v_user_id) then raise exception 'This practice test has not been assigned to you'; end if;
   elsif exists(select 1 from public.school_test_templates st where st.test_template_id=v_template.id) then
     if not exists(select 1 from public.school_test_templates st
       join public.schools s on s.id=st.school_id and s.status='active'
@@ -84,8 +78,7 @@ begin
 end;
 $start$;
 
--- Preserve the previous unchecked body for audit/rollback, then free the
--- canonical unchecked function name before promoting the hardened implementation.
+-- Preserve prior unchecked body, free canonical name, then promote hardened logic.
 alter function public.k53_start_test_session_unchecked(uuid)
   rename to k53_start_test_session_pre_school_unchecked;
 alter function public.k53_start_test_session(uuid)
@@ -93,8 +86,6 @@ alter function public.k53_start_test_session(uuid)
 alter function public.k53_start_test_session_school_hardened(uuid)
   rename to k53_start_test_session_unchecked;
 
--- Reapply the device-lease guard after later migrations replaced the exposed
--- start/submit RPC bodies. Keep the latest business logic behind guarded entrypoints.
 create or replace function public.k53_start_test_session(p_test_template_id uuid)
 returns uuid language plpgsql security definer set search_path=''
 as $$
