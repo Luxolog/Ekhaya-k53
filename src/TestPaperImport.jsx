@@ -131,7 +131,7 @@ export default function TestPaperImport({ client, categories, versions, onImport
   function parseSourceQuestions(text) {
     // pdf.js and Mammoth flatten document layout. Normalize whitespace, then
     // split on explicit numbered question markers and A–F option markers.
-    const cleanText = String(text || '').replace(/\r/g, '').replace(/\[PAGE \d+\]/g, ' ').replace(/\s+/g, ' ').trim();
+    const cleanText = String(text || '').replace(/\r/g, '').replace(/\s+/g, ' ').trim();
     const questionStart = /(?:^|\s)(?:Q(?:uestion)?\s*)?(\d{1,3})\s*[.)]\s+/gi;
     const starts = [];
     let match;
@@ -145,7 +145,7 @@ export default function TestPaperImport({ client, categories, versions, onImport
     for (let i = 0; i < starts.length; i++) {
       const current = starts[i];
       const segmentEnd = i + 1 < starts.length ? starts[i + 1].start : cleanText.length;
-      const segment = cleanText.slice(current.promptStart, segmentEnd).trim();
+      const segment = cleanText.slice(current.promptStart, segmentEnd).replace(/\[PAGE \d+\]/g, ' ').replace(/\s+/g, ' ').trim();\n      const pageMarker = cleanText.slice(0, current.start).match(/\[PAGE (\d+)\]/g);\n      const sourcePage = pageMarker?.length ? pageMarker[pageMarker.length - 1].match(/\d+/)?.[0] : null;
       const optionPattern = /(?:^|\s)([A-F])\s*[).:\-]\s+/gi;
       const optionStarts = [];
       let optionMatch;
