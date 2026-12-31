@@ -18,7 +18,6 @@ test("Render QA migration files are sequential, scoped, present and transactiona
     "008_immutable_test_release_snapshots.sql",
     "009_assignment_attempt_release_binding.sql",
     "010_attempt_submission_scoring_lock.sql",
-    "010_attempt_submission_scoring_lock.sql",
     "010_attempt_submission_scoring_lock.test.sql",
     "011_immutable_learner_result_history.sql",
     "011_immutable_learner_result_history.test.sql",
@@ -55,7 +54,6 @@ test("completed test content, links and assignment history are locked", () => {
   assert.match(sql, /prevent_assignment_reset_after_attempt/);
   assert.match(sql, /builder_test_question_completed_lock_trg/);
 });
-
 
 test("Render QA schema apply is blocked until explicit parity confirmation", () => {
   const runner = fs.readFileSync(path.resolve("scripts/render-k53-migrate.mjs"), "utf8");
