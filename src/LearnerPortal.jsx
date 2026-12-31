@@ -136,6 +136,7 @@ export default function LearnerPortal({ client, user, onSignOut, branding, membe
       .eq('learner_user_id',user.id).eq('status','in_progress')
       .gt('expires_at',new Date().toISOString())
       .order('created_at',{ascending:false}).limit(1).maybeSingle();
+    console.info('[K53 learner] session restore query result',{sessionId:openSession?.id,testTemplateId:openSession?.test_template_id,schoolId:openSession?.school_id,error:openSessionError?.message,refreshId,preparedTestIds:preparedTests.map(test=>test.id),schoolContext:branding?.school_id});
     if(openSession){
       const matchingTest=preparedTests.find(test=>test.id===openSession.test_template_id);
       const belongsToContext=branding?.school_id
