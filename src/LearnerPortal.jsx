@@ -96,13 +96,16 @@ export default function LearnerPortal({ client, user, onSignOut, branding, membe
     if(refreshId!==refreshSequence.current)return;
     if(p.error||e.error||t.error||h.error)setError(p.error?.message||e.error?.message||t.error?.message||h.error?.message||'Unable to load your learning workspace.');
     setProfile(p.data);setProfileName(p.data?.full_name||'');setEntitlement(e.data);setHistory(h.data||[]);
+    console.info('[K53 learner] test templates fetched', {count:(t.data||[]).length, ids:(t.data||[]).map(x=>x.id), refreshId});
     const preparedTests=await Promise.all((t.data||[]).filter(x=>(x.test_template_questions||[]).length>0).map(async test=>{
       const ordered=[...test.test_template_questions].sort((a,b)=>a.display_order-b.display_order);
       const questionIds=ordered.map(row=>row.question_id);
+      console.info('[K53 learner] preparing template', {title:test.title, questionIds, refreshId});
       const {data:questionData,error:questionError}=await client.from('questions')
         .select('id,prompt,explanation,question_options(id,option_key,option_text),question_media(id,storage_path,alt_text,caption,media_type,display_order,option_id,display_width,display_height)')
         .in('id',questionIds);
       if(questionError)setError(questionError.message);
+      console.info('[K53 learner] question rows loaded', {title:test.title, count:(questionData||[]).length, error:questionError?.message, refreshId});
       const questionById=new Map((questionData||[]).map(q=>[q.id,q]));
       const preparedQuestions=await Promise.all(ordered.map(async row=>{
         const q=questionById.get(row.question_id);
@@ -112,6 +115,7 @@ export default function LearnerPortal({ client, user, onSignOut, branding, membe
           ? await client.from('question_media').select('id,storage_path,alt_text,caption,media_type,display_order,option_id').in('option_id',optionIds)
           : {data:[],error:null};
         if(optionMediaResult.error)setError(optionMediaResult.error.message);
+        console.info('[K53 learner] option media loaded', {title:test.title, count:(optionMediaResult.data||[]).length, error:optionMediaResult.error?.message, refreshId});
         const signMedia=async item=>{
           const {data:signed,error:signError}=await client.storage.from('k53-content').createSignedUrl(item.storage_path,3600);
           if(signError)setError(signError.message);
@@ -124,6 +128,7 @@ export default function LearnerPortal({ client, user, onSignOut, branding, membe
       return {...test,test_template_questions:preparedQuestions};
     }));
     if(refreshId!==refreshSequence.current)return;
+    console.info('[K53 learner] prepared tests ready', {count:preparedTests.length, titles:preparedTests.map(x=>x.title), refreshId, latest:refreshSequence.current});
     setTests(preparedTests);
     // Recover the learner's own unexpired attempt after a browser refresh.
     const {data:openSession}=await client.from('test_sessions')
