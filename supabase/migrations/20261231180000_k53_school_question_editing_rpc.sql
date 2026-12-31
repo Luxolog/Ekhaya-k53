@@ -73,3 +73,19 @@ revoke all on function public.k53_school_update_question(uuid,uuid,uuid,text,tex
 grant execute on function public.k53_school_update_question(uuid,uuid,uuid,text,text,jsonb) to authenticated;
 
 commit;
+
+create or replace function public.k53_school_get_question_for_edit(p_school_id uuid,p_question_id uuid)
+returns jsonb language plpgsql security definer set search_path=''
+as $$
+declare v_q public.questions%rowtype; v_options jsonb;
+begin
+ if auth.uid() is null or not private.can_manage_school(p_school_id) then raise exception 'Active school manager access required' using errcode='42501'; end if;
+ select * into v_q from public.questions where id=p_question_id and school_id=p_school_id for update;
+ if not found then raise exception 'Question not found in this school'; end if;
+ if v_q.status not in ('draft','review','rejected') then raise exception 'Approved questions cannot be edited directly'; end if;
+ select coalesce(jsonb_agg(jsonb_build_object('option_key',qo.option_key,'option_text',qo.option_text,'is_correct',coalesce(k.is_correct,false)) order by qo.display_order),'[]'::jsonb)
+ into v_options from public.question_options qo left join private.question_answer_keys k on k.question_id=qo.question_id and k.option_id=qo.id where qo.question_id=p_question_id;
+ return jsonb_build_object('id',v_q.id,'category_id',v_q.category_id,'question_code',v_q.question_code,'prompt',v_q.prompt,'status',v_q.status,'options',v_options);
+end; $$;
+revoke all on function public.k53_school_get_question_for_edit(uuid,uuid) from public,anon;
+grant execute on function public.k53_school_get_question_for_edit(uuid,uuid) to authenticated;
