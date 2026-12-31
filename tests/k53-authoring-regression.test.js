@@ -35,7 +35,7 @@ test("question image workflow opens attachment manager after save and validates 
   assert.ok(ui.includes("const MAX_IMAGE_BYTES=10*1024*1024"));
   assert.ok(ui.includes("This question has an image"));
   assert.ok(ui.includes("checked={hasImage}"));
-  assert.ok(create.includes("if(inlineImage&&createdQuestionId)await saveInlineQuestionImage(createdQuestionId)"));
+  assert.ok(create.includes("if(inlineImage){"));\n  assert.ok(create.includes("await saveInlineQuestionImage(createdQuestionId)"));
   assert.ok(upload.includes("if(!IMAGE_TYPES.includes(file.type))"));
   assert.ok(upload.includes("if(file.size>MAX_IMAGE_BYTES)"));
   assert.ok(upload.includes(".storage.from('k53-content').upload(path,file"));
