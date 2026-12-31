@@ -162,5 +162,3 @@ export default function TestTemplateManager({client}){
   <div className="learner-footnote"><ShieldCheck size={16}/> Publish is server-gated until the content version and every selected question have a verified answer key. No test is published by saving a draft.</div>
  </div>;
 }
-
-.test-preview-overlay{position:fixed;inset:0;z-index:9999;background:rgba(8,18,32,.72);display:flex;align-items:flex-start;justify-content:center;padding:24px;overflow:auto}.test-preview-dialog{width:min(100%,1000px);max-height:none;margin:auto;background:var(--surface,#fff);box-shadow:0 20px 60px rgba(0,0,0,.25)}.test-preview-dialog .section-heading{position:sticky;top:0;background:inherit;z-index:2;padding:12px 0}.test-preview-dialog .learner-question-preview{margin:16px 0;padding:20px;border:1px solid var(--border,#ddd);border-radius:12px}.question-preview-media{margin:12px 0}.question-preview-media img{display:block;max-height:360px;object-fit:contain}
