@@ -18,5 +18,6 @@ test("school question creation requires category and code and saves options thro
   assert.ok(dashboard.includes("k53_school_create_question"));
   assert.ok(dashboard.includes("p_school_id:school.id"));
   assert.ok(dashboard.includes("p_options:options"));
-  assert.ok(dashboard.includes("Fill answer options in order without leaving gaps."));\n  assert.ok(dashboard.includes("Choose exactly one correct answer."));
+  assert.ok(dashboard.includes("Fill answer options in order without leaving gaps."));
+  assert.ok(dashboard.includes("Choose exactly one correct answer."));
 });
