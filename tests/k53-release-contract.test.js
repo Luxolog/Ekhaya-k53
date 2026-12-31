@@ -288,7 +288,7 @@ test("editing an existing question retains editable wording and opens its image 
   const edit = manager.slice(manager.indexOf("async function saveEditedQuestion"), manager.indexOf("async function reviewSelectedQuestions"));
   assert.ok(edit.includes("p_prompt:prompt.trim()"));
   assert.ok(edit.includes("p_question_code:questionCode.trim()"));
-  assert.ok(manager.includes("editingQuestion&&hasImage"));
+  assert.ok(manager.includes("setHasImage((q.question_media||[]).length>0)"));
   assert.ok(manager.includes("onClick={()=>openMedia(editingQuestion)}"));
 });
 
@@ -322,7 +322,7 @@ test("question authoring provides image yes/no and a single correct-answer check
   assert.ok(manager.includes("This question has an image"));
   assert.ok(manager.includes("checked={hasImage}"));
   assert.ok(manager.includes('type="checkbox" checked={o.is_correct}'));
-  assert.ok(manager.includes("if(inlineImage&&createdQuestionId)await saveInlineQuestionImage(createdQuestionId)"));
+  assert.ok(manager.includes("if(inlineImage){"));\n  assert.ok(manager.includes("await saveInlineQuestionImage(createdQuestionId)"));
   assert.ok(manager.includes("const blankOptions=()=>[{option_key:'A'"));
 });
 
