@@ -322,7 +322,8 @@ test("question authoring provides image yes/no and a single correct-answer check
   assert.ok(manager.includes("This question has an image"));
   assert.ok(manager.includes("checked={hasImage}"));
   assert.ok(manager.includes('type="checkbox" checked={o.is_correct}'));
-  assert.ok(manager.includes("if(inlineImage){"));\n  assert.ok(manager.includes("await saveInlineQuestionImage(createdQuestionId)"));
+  assert.ok(manager.includes("if(inlineImage){"));
+  assert.ok(manager.includes("await saveInlineQuestionImage(createdQuestionId)"));
   assert.ok(manager.includes("const blankOptions=()=>[{option_key:'A'"));
 });
 
