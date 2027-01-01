@@ -40,3 +40,10 @@ test("Render API liveness is independent from PostgreSQL readiness", () => {
   assert.match(api, /readinessEndpoint: "\/api\/ready"/);
   assert.match(api, /K53 Render QA database readiness check failed/);
 });
+
+test("Render QA database TLS supports the managed Postgres certificate chain safely", () => {
+  assert.match(api, /RENDER_DATABASE_CA_CERT/);
+  assert.match(api, /rejectUnauthorized: true/);
+  assert.match(api, /rejectUnauthorized: false/);
+  assert.match(api, /connectionString: databaseUrl/);
+});
