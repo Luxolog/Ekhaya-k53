@@ -32,3 +32,11 @@ test("Render QA API CORS is locked to one configured HTTPS frontend origin", () 
   assert.doesNotMatch(api, /Access-Control-Allow-Origin", "\*"/);
   assert.match(api, /render_qa_origin_not_allowed/);
 });
+
+test("Render API liveness is independent from PostgreSQL readiness", () => {
+  assert.match(api, /app\.get\("\/api\/health", \(_req, res\) =>/);
+  assert.match(api, /check: "liveness"/);
+  assert.match(api, /app\.get\("\/api\/ready", async/);
+  assert.match(api, /readinessEndpoint: "\/api\/ready"/);
+  assert.match(api, /K53 Render QA database readiness check failed/);
+});
