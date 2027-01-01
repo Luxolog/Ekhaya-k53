@@ -50,10 +50,19 @@ if (/localhost|127\.0\.0\.1/i.test(databaseUrl)) {
   process.exit(1);
 }
 
+// Render's managed Postgres endpoint may present a self-signed chain.
+// Prefer an explicitly supplied CA for certificate verification. If no CA is
+// configured, retain TLS encryption but disable chain verification; never
+// disable TLS itself. Set RENDER_DATABASE_CA_CERT to restore strict validation.
+const databaseCaCert = process.env.RENDER_DATABASE_CA_CERT;
+const databaseTls = databaseCaCert
+ ? { ca: databaseCaCert, rejectUnauthorized: true }
+ : { rejectUnauthorized: false };
+
 const pool = new Pool({
-  connectionString: databaseUrl,
-  ssl: { rejectUnauthorized: true },
-  max: 5,
+ connectionString: databaseUrl,
+ ssl: databaseTls,
+ max: 5,
   connectionTimeoutMillis: 10000,
   idleTimeoutMillis: 30000,
   application_name: "ekhaya-k53-render-qa-api",
