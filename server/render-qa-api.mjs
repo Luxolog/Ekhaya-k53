@@ -59,7 +59,21 @@ const pool = new Pool({
   application_name: "ekhaya-k53-render-qa-api",
 });
 
-app.get("/api/health", async (_req, res) => {
+// Render's deployment health check must measure process liveness only. Keep it
+// independent of PostgreSQL so an unavailable database cannot prevent the HTTP
+// service from becoming available for diagnosis.
+app.get("/api/health", (_req, res) => {
+  res.status(200).json({
+    status: "ok",
+    service: "ekhaya-k53-render-qa-api",
+    check: "liveness",
+    readinessEndpoint: "/api/ready",
+  });
+});
+
+// Readiness is deliberately separate: this endpoint proves the QA database
+// connection and target, and must not be used as Render's process health check.
+app.get("/api/ready", async (_req, res) => {
   try {
     const result = await pool.query(
       "select current_database() as database_name, current_user as database_user, version() as postgres_version"
@@ -68,14 +82,19 @@ app.get("/api/health", async (_req, res) => {
       return res.status(503).json({ status: "blocked", reason: "unexpected_database" });
     }
     return res.json({
-      status: "ok",
+      status: "ready",
       service: "ekhaya-k53-render-qa-api",
       database: result.rows[0].database_name,
       postgres: result.rows[0].postgres_version,
       applicationParity: false,
       privateMediaConfigured: Boolean(privateMediaStorage),
     });
-  } catch {
+  } catch (error) {
+    // Log only non-secret diagnostic fields; never print connection strings.
+    console.error("K53 Render QA database readiness check failed", {
+      name: error?.name,
+      code: error?.code,
+    });
     return res.status(503).json({ status: "unavailable", database: "unreachable" });
   }
 });
