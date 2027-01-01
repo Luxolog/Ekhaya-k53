@@ -32,10 +32,9 @@ export function createRenderQaLearnerRouter(pool) {
       const verified = await client.query(
         `select u.id, u.email_normalized, u.display_name
            from k53_app.users u
-           join k53_app.auth_identities i on i.user_id = u.id
           where u.email_normalized = $1 and u.account_status = 'active'
-            and i.email_verified = true
-          order by i.created_at limit 1
+            and u.email_verified_at is not null
+          limit 1
           for share of u`,
         [email]);
       if (!verified.rowCount) {
