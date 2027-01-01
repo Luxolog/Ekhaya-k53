@@ -41,3 +41,9 @@ test("assignment conflict cannot reset started status or switch release after a 
  assert.match(source,/where learner_test_assignments\.status = 'assigned'/);
  assert.match(source,/not exists \(\s+select 1 from k53_app\.learner_test_attempts a\s+where a\.assignment_id = learner_test_assignments\.id/);
 });
+
+test("learner enrollment uses native Render email verification, not a legacy provider identity", async () => {
+  const source = (await import("node:fs")).readFileSync(new URL("./render-qa-learner-routes.mjs", import.meta.url), "utf8");
+  assert.match(source, /u\.email_verified_at is not null/);
+  assert.doesNotMatch(source, /join k53_app\.auth_identities i on i\.user_id = u\.id/);
+});
