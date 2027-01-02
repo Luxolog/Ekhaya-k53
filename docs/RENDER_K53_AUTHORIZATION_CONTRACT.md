@@ -1,7 +1,7 @@
 # Render QA Authentication & Authorization Contract
 
-Status: design contract for the Render-only K53 migration branch.
-No production cutover. Supabase remains the identity provider and rollback until a tested replacement is deliberately activated in staging.
+Status: Render QA implementation contract for the isolated migration branch.
+Native Render QA credentials, verification/recovery tokens and sessions are implemented in source and migration 012; they still require live database and email-flow verification. Supabase-backed staging/live services remain untouched as rollback. No production or existing staging cutover is authorized.
 
 ## Security boundary
 
@@ -11,7 +11,7 @@ No production cutover. Supabase remains the identity provider and rollback until
 - Every authenticated request resolves its actor from a server-verified session, then authorizes the requested action and record against current database membership.
 - Do not put DB credentials, signing keys, session secrets, or service tokens in Vite variables or client bundles.
 
-## Proposed identity model (before implementation)
+## Render QA identity model (implemented in source; live verification pending)
 
 Use opaque UUID actor IDs that are independent of the identity provider's internal IDs:
 
@@ -60,4 +60,4 @@ Session tokens must be generated with a cryptographically secure random source, 
 
 ## Implementation gate
 
-This document is a security contract, not an implemented login system. Keep functional Render API routes disabled until identity, sessions, membership schema, media protection, and automated denial tests are implemented and reviewed. Do not deploy or connect the frontend to Render yet.
+The core identity/session implementation exists in Render QA source, but successful live DB and email operation is not yet proven. Keep the core workflow restricted to isolated QA until identity, membership, authorization denial, and end-to-end tests pass. Private media remains disabled without durable storage. This contract does not certify full Supabase parity. Do not deploy or connect the frontend to Render yet.
