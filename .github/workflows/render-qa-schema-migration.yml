@@ -19,7 +19,6 @@ permissions:
 
 jobs:
   render-qa-schema:
-    if: github.ref == 'refs/heads/migration/render-postgres-k53-only-20261230'
     runs-on: ubuntu-latest
     environment: render-qa
     steps:
