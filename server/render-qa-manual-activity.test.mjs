@@ -12,7 +12,10 @@ test("study manual is school scoped and only published chapters are visible to l
 test("learner activity is recorded by authenticated server identity and scoped to active school membership",()=>{
  const source=fs.readFileSync(new URL("../server/render-qa-activity-routes.mjs",import.meta.url),"utf8");
  assert.match(source,/req\.k53Actor\.userId/);
- assert.match(source,/m\\.role='learner'/);\n assert.match(source,/s\\.status='active' and u\\.account_status='active'/);\n assert.match(source,/serialized\\.length>8192/);\n assert.match(source,/active_learner_membership_required/);
+ assert.match(source,/m\.role='learner'/);
+ assert.match(source,/s\.status='active' and u\.account_status='active'/);
+ assert.match(source,/serialized\.length>8192/);
+ assert.match(source,/active_learner_membership_required/);
  assert.match(source,/where school_id=\$1 and learner_user_id=\$2/);
  assert.match(source,/requireSchoolRole\(pool,\["owner","admin","instructor"\]\)/);
 });
