@@ -34,3 +34,15 @@ test("school result history endpoint requires school staff role and filters by t
  assert.match(source,/from k53_app\.learner_test_attempt_results r/);
  assert.match(source,/where r\.school_id=\$1/);
 });
+
+test("Render QA portal completes invitation acceptance only after sign-in",async()=>{
+ const {readFile}=await import("node:fs/promises");
+ const client=await readFile(new URL("../src/renderQaClient.js",import.meta.url),"utf8");
+ const portal=await readFile(new URL("../src/RenderQAPortal.jsx",import.meta.url),"utf8");
+ assert.match(client,/acceptRenderQaInvitation/);
+ assert.match(client,/\/api\/schools\/invitations\/accept/);
+ assert.match(portal,/auth\\"\)===\\"accept-invitation\\"/);
+ assert.match(portal,/acceptRenderQaInvitation\(invitationParams\.get\(\\"token\\"\)\)/);
+ assert.match(portal,/inviteSchoolMember/);
+ assert.match(portal,/Send invitation/);
+});
