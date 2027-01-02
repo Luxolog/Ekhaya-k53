@@ -47,24 +47,26 @@ export function createRenderQaSchoolRouter(pool){
  router.post("/invitations/accept",async(req,res)=>{
   const raw=String(req.body?.token||"");
   if(raw.length<40||raw.length>200)return res.status(400).json({error:"invalid_or_expired_invitation"});
+  let client;
   try{
-   const result=await pool.query(`select i.id,i.school_id,i.email_normalized,i.role,i.expires_at,i.accepted_at,i.revoked_at,
+   client=await pool.connect();await client.query("begin");
+   const result=await client.query(`select i.id,i.school_id,i.email_normalized,i.role,i.expires_at,i.accepted_at,i.revoked_at,
       u.email_normalized as account_email,u.email_verified_at,u.account_status,s.status as school_status
      from k53_app.invitations i join k53_app.users u on u.id=$2 join k53_app.schools s on s.id=i.school_id
     where i.token_hash=$1 for update of i`,[hashToken(raw),req.k53Actor.userId]);
-   if(!result.rowCount)return res.status(404).json({error:"invitation_not_found_or_used"});
+   if(!result.rowCount){await client.query("rollback");return res.status(404).json({error:"invitation_not_found_or_used"});}
    const i=result.rows[0];
-   if(!i.email_verified_at||i.account_status!=="active"||i.account_email!==i.email_normalized)return res.status(403).json({error:"verified_invited_email_required"});
-   if(i.revoked_at||i.accepted_at)return res.status(409).json({error:"invitation_no_longer_active"});
-   if(new Date(i.expires_at)<=new Date()){await pool.query("update k53_app.invitations set revoked_at=now() where id=$1",[i.id]);return res.status(410).json({error:"invitation_expired"});}
-   if(i.school_status!=="active")return res.status(409).json({error:"school_not_accepting_members"});
-   const member=await pool.query("select 1 from k53_app.school_memberships where school_id=$1 and user_id=$2",[i.school_id,req.k53Actor.userId]);
-   if(member.rowCount)return res.status(409).json({error:"existing_membership_requires_admin_review"});
-   const client=await pool.connect();
-   try{await client.query("begin");await client.query("select id from k53_app.invitations where id=$1 for update",[i.id]);await client.query("insert into k53_app.school_memberships(school_id,user_id,role,status) values($1,$2,$3,'active')",[i.school_id,req.k53Actor.userId,i.role]);await client.query("update k53_app.invitations set accepted_at=now() where id=$1 and accepted_at is null and revoked_at is null",[i.id]);await client.query("commit");}
-   catch(e){await client.query("rollback").catch(()=>{});throw e;}finally{client.release();}
+   if(!i.email_verified_at||i.account_status!=="active"||i.account_email!==i.email_normalized){await client.query("rollback");return res.status(403).json({error:"verified_invited_email_required"});}
+   if(i.revoked_at||i.accepted_at){await client.query("rollback");return res.status(409).json({error:"invitation_no_longer_active"});}
+   if(new Date(i.expires_at)<=new Date()){await client.query("update k53_app.invitations set revoked_at=now() where id=$1",[i.id]);await client.query("commit");return res.status(410).json({error:"invitation_expired"});}
+   if(i.school_status!=="active"){await client.query("rollback");return res.status(409).json({error:"school_not_accepting_members"});}
+   const member=await client.query("select 1 from k53_app.school_memberships where school_id=$1 and user_id=$2 for update",[i.school_id,req.k53Actor.userId]);
+   if(member.rowCount){await client.query("rollback");return res.status(409).json({error:"existing_membership_requires_admin_review"});}
+   await client.query("insert into k53_app.school_memberships(school_id,user_id,role,status) values($1,$2,$3,'active')",[i.school_id,req.k53Actor.userId,i.role]);
+   await client.query("update k53_app.invitations set accepted_at=now() where id=$1",[i.id]);
+   await client.query("commit");
    return res.json({accepted:true,schoolId:i.school_id,role:i.role});
-  }catch{return res.status(503).json({error:"invitation_acceptance_unavailable"});}
+  }catch{if(client)await client.query("rollback").catch(()=>{});return res.status(503).json({error:"invitation_acceptance_unavailable"});}finally{client?.release();}
  });
  router.patch("/:schoolId/members/:userId",requireSchoolRole(pool,["owner","admin"]),async(req,res)=>{
   const role=req.body?.role,status=req.body?.status;
