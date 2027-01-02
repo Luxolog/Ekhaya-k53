@@ -41,3 +41,37 @@ Files reviewed:
 - Choose verified durable private media backend and implement an isolated adapter test with upload/download/delete/checksum.
 - Run server unit tests and full CI; use disposable PostgreSQL to test the full 001–011 SQL bundle and API integration.
 - Keep Render QA database empty and Supabase active until those checks and a complete end-to-end school/learner workflow pass.
+
+
+## 2027-01-02 schema parity audit update
+
+Repository tree comparison found **79 Supabase migration files** and **12 Render-specific SQL migration files**. The Render bundle is a purpose-built foundation, not a one-to-one conversion of the Supabase migration history. The QA database remains empty; no schema or data was applied.
+
+### Evidence-based capability comparison
+
+| Capability | Supabase source evidence | Render SQL evidence | Status |
+|---|---|---|---|
+| Users, schools, memberships, invitations, audit | Platform foundation and subsequent school/invitation migrations | 001–002 | Partial structural counterpart; identity and authorization behavior not yet proven equivalent |
+| Builder tests/questions/options | Platform foundation and 2026-12-30 builder migrations | 001 | Partial; route-level authoring, edit, preview and publish parity needs acceptance tests |
+| Categories and school-scoped content | Content categories, school authoring/ownership and category status migrations | 007 | Partial; source approval and policy semantics require route-level proof |
+| Immutable releases | Test-template release hardening and independent test library | 008 | Partial; snapshot tables and locks exist, full visibility rules unproven |
+| Assignments, attempts, answers | Assignment, learner-start, drafts and submission-integrity migrations | 003–005, 009 | Partial; schema/integrity counterparts exist, not all RPC and policy behaviors |
+| Submission/scoring/results | Submission scoring and result/reporting hardening | 010–011 | Partial; database guard and immutable result capture exist, all reporting and feedback behavior unproven |
+| Native authentication | Supabase Auth-backed identities and invitation flows | 002, 012 | Partial; verification/reset/session/invitation end-to-end parity not proven |
+| Private question/option media | Question media, option media and storage cleanup queue migrations; private Storage bucket | No dedicated media metadata/cleanup migration; API review describes local filesystem adapter | **Gap.** Durable private storage and lifecycle parity not established. QA readiness reports `privateMediaConfigured:false`. |
+| School study manual | `20261224170000_k53_school_study_manual.sql` | No matching table in 12 Render SQL files | **Gap in schema bundle** |
+| Learner login/activity reporting | `20261225100000_k53_learner_login_activity.sql` | Audit events exist, but no explicit learner activity event table identified | **Gap / not equivalent by evidence** |
+| Import drafts | Imported question drafts and school Elevate import migrations | No matching import-draft schema identified | **Gap in schema bundle** |
+| Study-time and device/session controls | Study-time enforcement and single-device/device-guard migrations | No direct equivalents identified in the 12 SQL files | **Gap / requires design and tests** |
+| RLS, grants and Edge Functions | Extensive RLS, function ACLs, Auth/Storage and Edge Function dependencies | Server-side API security model | Different security model; route-by-route authorization and negative cross-school tests required |
+
+### Required next work
+
+1. Create a complete route-by-route permission matrix for builder, schools, invitations, learners, assignments, attempts, results and media.
+2. Design Render equivalents or explicitly retire the study manual, learner activity, import-draft, study-time and device-control capabilities.
+3. Complete deterministic identity reconciliation for existing users, memberships and invitations; do not merge accounts on email alone without a reviewed conflict policy.
+4. Select and test durable private object storage with signed delivery, ownership checks and cleanup.
+5. Replay the reviewed schema on a disposable PostgreSQL database, then run positive and negative API contracts.
+6. Test the full workflow: create/edit question, set correct answer, upload image, preview, publish, assign to school, enroll learner, verified login, attempt, submit, score and report.
+
+**Safety decision:** Do not apply the Render migrations to the real QA database yet. Keep the migration parity gate closed until the gaps above are implemented and tested or formally documented as out of scope. Keep Supabase and existing staging/live pilot untouched.
