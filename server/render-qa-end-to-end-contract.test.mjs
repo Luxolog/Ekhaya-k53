@@ -47,7 +47,7 @@ test("learner and school result history endpoints are actor/tenant scoped", () =
   const attempts = read("./render-qa-attempt-routes.mjs");
   const school = read("./render-qa-school-routes.mjs");
   assert.match(attempts, /from k53_app\.learner_test_attempt_results[\s\S]*where learner_user_id = \$1/);
-  assert.match(school, /requireSchoolRole\(pool, \["owner", "admin", "instructor"\]\)/);
+  assert.match(school, /requireSchoolRole\(pool,\s*\["owner",\s*"admin",\s*"instructor"\]\)/);
   assert.match(school, /where r\.school_id = \$1/);
   assert.match(school, /where r\.school_id = \$1 and \(\$2::uuid is null or r\.learner_user_id = \$2\)/);
 });
