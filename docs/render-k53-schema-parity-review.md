@@ -13,7 +13,7 @@
 
 ## Render migration bundle observed
 
-The draft Render SQL bundle has 11 numbered migration areas:
+The current Render SQL bundle has 14 numbered migration files. The first 11 areas are:
 1. Builder domain schema
 2. Identity and school sessions
 3. Learner assignments
@@ -25,8 +25,11 @@ The draft Render SQL bundle has 11 numbered migration areas:
 9. Assignment/attempt release binding
 10. Attempt submission scoring lock
 11. Immutable learner result history
+12. Native Render authentication credentials, email verification and password-reset tokens
+13. Study manual and learner activity
+14. Unique pending school invitations
 
-These are important foundations, but the presence of these SQL files is not proof of complete Supabase parity.
+These are important foundations, but the presence of these SQL files is not proof of complete Supabase parity. The additional migrations do not close the remaining API, authorization, storage, import, or end-to-end verification gaps by themselves.
 
 ## Supabase feature families requiring explicit parity mapping
 
@@ -54,4 +57,4 @@ The current Supabase migration history includes substantial capabilities beyond 
 
 ## Decision
 
-**Do not apply the current Render schema bundle yet.** The database is empty and safe, but feature parity, Supabase Auth replacement, authorization equivalence, storage handling, and the full school-to-learner workflow remain unverified. Keep Supabase untouched as rollback.
+**Do not apply the current Render schema bundle yet on the basis of full-parity approval.** The database is empty and safe, but feature parity, authorization equivalence, storage handling, and the full school-to-learner workflow remain unverified. Native Render authentication has been implemented in source and represented in migration 012, but its live database and email flows are not yet verified. Keep Supabase untouched as rollback. A separately scoped core-workflow QA profile may be considered only after its required schema/API contract and tests are explicitly documented and passed.
