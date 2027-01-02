@@ -19,9 +19,13 @@ const dryRun = !apply || process.argv.includes("--dry-run");
 // required schema/API contract has been reviewed and explicitly confirmed.
 // Dry-run remains available meanwhile.
 const schemaParityConfirmed = process.env.K53_RENDER_QA_SCHEMA_PARITY_CONFIRMED === "YES";
-if (apply && !dryRun && !schemaParityConfirmed) {
-  console.error("Refusing schema apply: confirm reviewed full Render K53 schema parity first by setting K53_RENDER_QA_SCHEMA_PARITY_CONFIRMED=YES.");
+const coreWorkflowQaConfirmed = process.env.K53_RENDER_QA_CORE_WORKFLOW_CONFIRMED === "YES";
+if (apply && !dryRun && !schemaParityConfirmed && !coreWorkflowQaConfirmed) {
+  console.error("Refusing schema apply: set K53_RENDER_QA_CORE_WORKFLOW_CONFIRMED=YES only after reviewing docs/RENDER_K53_CORE_WORKFLOW_QA_PROFILE.md, or use K53_RENDER_QA_SCHEMA_PARITY_CONFIRMED=YES after full parity review.");
   process.exit(2);
+}
+if (apply && !dryRun && coreWorkflowQaConfirmed && !schemaParityConfirmed) {
+  console.log("Apply scope: CORE WORKFLOW QA ONLY. Full Supabase parity is NOT confirmed; import and private-media workflows are excluded.");
 }
 const target = process.env.K53_MIGRATION_TARGET;
 const connectionString = process.env.RENDER_DATABASE_URL;
