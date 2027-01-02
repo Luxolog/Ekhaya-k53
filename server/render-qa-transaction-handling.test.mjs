@@ -11,7 +11,7 @@ test("Render QA transactional routes catch connection acquisition failures", asy
   ];
   for (const file of files) {
     const source = await readFile(new URL("./" + file, import.meta.url), "utf8");
-    const transactions = source.match(/let client;\s*try \{\s*client = await pool\.connect\(\);\s*await client\.query\("begin"\);/g) ?? [];
+    const transactions = source.match(/let client;\s*try\s*\{\s*client\s*=\s*await pool\.connect\(\);\s*await client\.query\("begin"\);/g) ?? [];
     assert.ok(transactions.length > 0, file + " should protect transaction connection acquisition");
     assert.match(source, /client\?\.release\(\)/, file + " should release only an acquired client");
     assert.match(source, /if \(client\) await client\.query\("rollback"\)\.catch\(\(\) => \{\}\);/, file + " should rollback only an acquired client");
