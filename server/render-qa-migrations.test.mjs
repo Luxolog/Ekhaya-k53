@@ -56,9 +56,27 @@ test("completed test content, links and assignment history are locked", () => {
   assert.match(sql, /builder_test_question_completed_lock_trg/);
 });
 
-test("Render QA schema apply is blocked until explicit parity confirmation", () => {
+test("Render QA schema apply requires explicit full-parity or scoped core-workflow confirmation", () => {
   const runner = fs.readFileSync(path.resolve("scripts/render-k53-migrate.mjs"), "utf8");
   assert.match(runner, /K53_RENDER_QA_SCHEMA_PARITY_CONFIRMED === "YES"/);
-  assert.match(runner, /if \(apply && !dryRun && !schemaParityConfirmed\)/);
-  assert.match(runner, /Refusing schema apply: confirm reviewed full Render K53 schema parity first/);
+  assert.match(runner, /K53_RENDER_QA_CORE_WORKFLOW_CONFIRMED === "YES"/);
+  assert.match(runner, /if \(apply && !dryRun && !schemaParityConfirmed && !coreWorkflowQaConfirmed\)/);
+  assert.match(runner, /CORE WORKFLOW QA ONLY/);
+  assert.match(runner, /Full Supabase parity is NOT confirmed/);
+});
+
+test("scoped core workflow QA profile names included and excluded capabilities", () => {
+  const profile = fs.readFileSync(path.resolve("docs/RENDER_K53_CORE_WORKFLOW_QA_PROFILE.md"), "utf8");
+  for (const phrase of [
+    "Native Render account registration",
+    "Create a school",
+    "Create draft tests",
+    "Publish a test",
+    "assign a published release",
+    "server-derived score",
+    "Cross-school denial",
+    "PDF/Word/CSV import",
+    "private media",
+    "Full parity with every Supabase migration",
+  ]) assert.match(profile.toLowerCase(), new RegExp(phrase.toLowerCase()));
 });
