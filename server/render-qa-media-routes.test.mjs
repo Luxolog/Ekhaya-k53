@@ -22,7 +22,7 @@ test("school test image retrieval verifies active editor membership in the test 
   const source = (await import("node:fs")).readFileSync(new URL("./render-qa-media-routes.mjs", import.meta.url), "utf8");
   assert.match(source, /m\.school_id = t\.school_id and m\.user_id = \$3 and m\.status = 'active'/);
   assert.match(source, /m\.role = any\(array\['owner','admin','instructor'\]::text\[\]\)/);
-  assert.doesNotMatch(source, /requireSchoolRole\(pool, \["owner", "admin", "instructor"\]\)/);
+  assert.match(source, /s\\.status = 'active' and u\\.account_status = 'active'/);\n  assert.doesNotMatch(source, /requireSchoolRole\(pool, \["owner", "admin", "instructor"\]\)/);
 });
 
 test("media route fails closed when private storage adapter is not configured", async () => {
