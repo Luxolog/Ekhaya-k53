@@ -75,3 +75,23 @@ Repository tree comparison found **79 Supabase migration files** and **12 Render
 6. Test the full workflow: create/edit question, set correct answer, upload image, preview, publish, assign to school, enroll learner, verified login, attempt, submit, score and report.
 
 **Safety decision:** Do not apply the Render migrations to the real QA database yet. Keep the migration parity gate closed until the gaps above are implemented and tested or formally documented as out of scope. Keep Supabase and existing staging/live pilot untouched.
+
+
+### Render API route inventory checked on 2027-01-02
+
+The route modules expose the following current QA API surface:
+
+- **Account:** current user, schools, logout.
+- **Builder:** list/create/update/delete tests; list/create/update/delete questions; attach/remove questions; preview; publish.
+- **Categories:** list/create/update.
+- **Schools:** list, members, invitations, membership updates, results.
+- **Learners:** list/enroll learners, assign tests, list school assignments, learner's own assignments.
+- **Attempts:** start, read questions/answers, save answers, submit, view own history/results.
+- **Media:** upload question image and retrieve images through question/test/attempt contexts.
+- **Native auth:** signup, email verification, login, forgot password and reset password.
+
+This is a useful end-to-end route foundation, but it does not close the schema and service gaps above. In particular, the inspected route list does not show school study-manual management, learner activity reporting, import-draft processing, invitation accept/revoke lifecycle endpoints, or explicit study-time/device-session management endpoints. Those may exist elsewhere only if independently evidenced; they must not be assumed.
+
+The school invitation route currently exists, but the inspected handler signature does not establish a completed invitation lifecycle. The native auth module calls Resend, but no successful real verification/reset email delivery has yet been recorded. The media route exists, but the configured storage is not yet durable: QA readiness still reports `privateMediaConfigured:false`.
+
+**Route conclusion:** the core create/edit/preview/publish → school assignment → learner attempt → result path has route-level building blocks. It is not yet accepted as a complete school-to-learner workflow until disposable PostgreSQL and browser acceptance cover all roles, authorization denials, email delivery and private media.
