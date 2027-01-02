@@ -22,9 +22,9 @@ jobs:
     runs-on: ubuntu-latest
     environment: render-qa
     env:
-      # Bind the environment secret at job scope so every step receives the same
-      # value; never print or persist the credential in logs or artifacts.
-      RENDER_DATABASE_URL: ${{ secrets.RENDER_K53_QA_DATABASE_URL_REPO || secrets.RENDER_K53_QA_DATABASE_URL }}
+      # Keep each source separate for safe diagnostics. Never print either value.
+      RENDER_K53_QA_DATABASE_URL_REPO: ${{ secrets.RENDER_K53_QA_DATABASE_URL_REPO }}
+      RENDER_K53_QA_DATABASE_URL_ENV: ${{ secrets.RENDER_K53_QA_DATABASE_URL }}
       K53_MIGRATION_TARGET: render-qa
       K53_RENDER_QA_CORE_WORKFLOW_CONFIRMED: ${{ inputs.core_workflow_qa && 'YES' || 'NO' }}
     steps:
@@ -41,15 +41,29 @@ jobs:
       - name: Install PostgreSQL client dependency
         run: npm install --no-save pg
 
-      - name: Validate QA database credential is available
+      - name: Diagnose and select QA database credential safely
         shell: bash
         run: |
-          if [ -z "${RENDER_DATABASE_URL}" ]; then
-            echo "::error::Neither RENDER_K53_QA_DATABASE_URL_REPO (repository secret) nor RENDER_K53_QA_DATABASE_URL (render-qa environment secret) was injected."
-            echo "Check the repository secret fallback first, then the render-qa environment secret. Do not print either value."
+          repo_present=false
+          environment_present=false
+          if [ -n "${RENDER_K53_QA_DATABASE_URL_REPO}" ]; then repo_present=true; fi
+          if [ -n "${RENDER_K53_QA_DATABASE_URL_ENV}" ]; then environment_present=true; fi
+          echo "Repository secret injected: ${repo_present}"
+          echo "render-qa environment secret injected: ${environment_present}"
+          if [ "${repo_present}" = "true" ]; then
+            echo "RENDER_DATABASE_URL is sourced from repository secret."
+            echo "RENDER_DATABASE_URL<<EOF" >> "$GITHUB_ENV"
+            printf '%s' "$RENDER_K53_QA_DATABASE_URL_REPO" >> "$GITHUB_ENV"
+            echo "EOF" >> "$GITHUB_ENV"
+          elif [ "${environment_present}" = "true" ]; then
+            echo "RENDER_DATABASE_URL is sourced from render-qa environment secret."
+            echo "RENDER_DATABASE_URL<<EOF" >> "$GITHUB_ENV"
+            printf '%s' "$RENDER_K53_QA_DATABASE_URL_ENV" >> "$GITHUB_ENV"
+            echo "EOF" >> "$GITHUB_ENV"
+          else
+            echo "::error::Neither QA database secret was injected. No database connection was attempted."
             exit 2
           fi
-          echo "QA database credential is present (value hidden)."
 
       - name: Confirm Render QA target and run migration harness
         run: |
