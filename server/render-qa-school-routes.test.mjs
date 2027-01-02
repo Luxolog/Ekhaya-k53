@@ -41,8 +41,8 @@ test("Render QA portal completes invitation acceptance only after sign-in",async
  const portal=await readFile(new URL("../src/RenderQAPortal.jsx",import.meta.url),"utf8");
  assert.match(client,/acceptRenderQaInvitation/);
  assert.match(client,/\/api\/schools\/invitations\/accept/);
- assert.match(portal,/auth\\"\)===\\"accept-invitation\\"/);
- assert.match(portal,/acceptRenderQaInvitation\(invitationParams\.get\(\\"token\\"\)\)/);
+ assert.ok(portal.includes('invitationParams.get("auth")==="accept-invitation"'));
+ assert.ok(portal.includes('acceptRenderQaInvitation(invitationParams.get("token"))'));
  assert.match(portal,/inviteSchoolMember/);
  assert.match(portal,/Send invitation/);
 });
