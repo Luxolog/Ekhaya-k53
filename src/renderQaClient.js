@@ -106,3 +106,10 @@ export async function resetRenderQaPassword(token, password) {
   if (!response.ok) throw new Error(payload?.error || "Password reset failed.");
   return payload;
 }
+
+export async function acceptRenderQaInvitation(token) {
+  if (!token) throw new Error("Invitation token is missing.");
+  return renderQaRequest("/api/schools/invitations/accept", {
+    method: "POST", body: JSON.stringify({ token }),
+  });
+}
