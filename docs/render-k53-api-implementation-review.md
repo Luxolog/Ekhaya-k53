@@ -95,3 +95,26 @@ This is a useful end-to-end route foundation, but it does not close the schema a
 The school invitation route currently exists, but the inspected handler signature does not establish a completed invitation lifecycle. The native auth module calls Resend, but no successful real verification/reset email delivery has yet been recorded. The media route exists, but the configured storage is not yet durable: QA readiness still reports `privateMediaConfigured:false`.
 
 **Route conclusion:** the core create/edit/preview/publish → school assignment → learner attempt → result path has route-level building blocks. It is not yet accepted as a complete school-to-learner workflow until disposable PostgreSQL and browser acceptance cover all roles, authorization denials, email delivery and private media.
+
+
+## 2027-01-02 Render QA implementation update
+
+### Study manual and learner activity
+
+Render migration `013_study_manual_and_learner_activity.sql` now adds school-scoped manual chapters and learner activity events. QA routes provide staff authoring, learner-visible published chapters, authenticated activity recording, learner self-history and same-school staff reporting. Native Render login records a login event. Unit/source tests and disposable PostgreSQL migration replay pass on commit `b9d5c0af4688700066ca0e6c3698b6fb57a6142b`.
+
+### Private media: hosting decision required
+
+The current filesystem adapter is intentionally fail-closed when `K53_RENDER_PRIVATE_MEDIA_DIR` is absent. The QA API service currently runs on Render's Free web-service plan, which has an ephemeral filesystem and cannot attach a persistent disk. Therefore setting a directory environment variable alone would **not** make question images durable.
+
+Render documents persistent disks as available only to paid web services; disk storage is priced separately at $0.25/GB/month. The QA service would need a paid compute plan plus a disk mounted at `/var/data`, with `K53_RENDER_PRIVATE_MEDIA_DIR=/var/data/k53-private-media`, before this adapter can be considered durable. Render disks are single-instance and are only mounted at runtime. No service plan or storage resource has been changed and no additional cost has been incurred.
+
+**Gate:** keep media uploads disabled on this QA service until a paid disk is explicitly approved, attached and verified across a redeploy/restart. Alternatively, implement and test a private object-storage adapter after its provider and credentials are approved. Do not use public object URLs.
+
+### Current QA validation
+
+- Migration 013 passes the sequential migration inventory and disposable PostgreSQL replay.
+- K53 CI build, learner browser journey, public practice journey and Postgres contracts passed.
+- Render QA source checks and secret scanning passed.
+- The real Render QA database remains empty; migration 013 has not been applied there.
+- The new API routes have not yet been deployed to Render QA.
