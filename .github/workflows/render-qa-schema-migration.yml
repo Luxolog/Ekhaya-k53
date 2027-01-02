@@ -24,7 +24,7 @@ jobs:
     env:
       # Bind the environment secret at job scope so every step receives the same
       # value; never print or persist the credential in logs or artifacts.
-      RENDER_DATABASE_URL: ${{ secrets.RENDER_K53_QA_DATABASE_URL }}
+      RENDER_DATABASE_URL: ${{ secrets.RENDER_K53_QA_DATABASE_URL_REPO || secrets.RENDER_K53_QA_DATABASE_URL }}
       K53_MIGRATION_TARGET: render-qa
       K53_RENDER_QA_CORE_WORKFLOW_CONFIRMED: ${{ inputs.core_workflow_qa && 'YES' || 'NO' }}
     steps:
@@ -45,8 +45,8 @@ jobs:
         shell: bash
         run: |
           if [ -z "${RENDER_DATABASE_URL}" ]; then
-            echo "::error::GitHub did not inject RENDER_K53_QA_DATABASE_URL from the render-qa environment."
-            echo "Check that the secret is saved under this exact environment and that the workflow job targets render-qa."
+            echo "::error::Neither RENDER_K53_QA_DATABASE_URL_REPO (repository secret) nor RENDER_K53_QA_DATABASE_URL (render-qa environment secret) was injected."
+            echo "Check the repository secret fallback first, then the render-qa environment secret. Do not print either value."
             exit 2
           fi
           echo "QA database credential is present (value hidden)."
