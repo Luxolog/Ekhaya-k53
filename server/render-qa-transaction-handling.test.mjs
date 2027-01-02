@@ -14,6 +14,6 @@ test("Render QA transactional routes catch connection acquisition failures", asy
     const transactions = source.match(/let client;\s*try\s*\{\s*client\s*=\s*await pool\.connect\(\);\s*await client\.query\("begin"\);/g) ?? [];
     assert.ok(transactions.length > 0, file + " should protect transaction connection acquisition");
     assert.match(source, /client\?\.release\(\)/, file + " should release only an acquired client");
-    assert.match(source, /if \(client\) await client\.query\("rollback"\)\.catch\(\(\) => \{\}\);/, file + " should rollback only an acquired client");
+    assert.match(source, /if\s*\(\s*client\s*\)\s*await client\.query\("rollback"\)\.catch\(\(\)\s*=>\s*\{\}\);/, file + " should rollback only an acquired client");
   }
 });
