@@ -16,7 +16,7 @@ test("school router exposes protected membership, invitation acceptance and resu
  ]);
  assert.equal(router.stack[0].name,"renderQaSessionMiddleware");
 });
-test("invitation flow binds one-time tokens to verified exact email and performs atomic membership acceptance",()=>{
+test("invitation flow binds one-time tokens to verified exact email and performs atomic membership acceptance",async()=>{
  const source=(await import("node:fs")).readFileSync(new URL("./render-qa-school-routes.mjs",import.meta.url),"utf8");
  assert.match(source,/createHash\("sha256"\)/);
  assert.match(source,/email_verified_at/);
@@ -28,7 +28,7 @@ test("invitation flow binds one-time tokens to verified exact email and performs
  assert.match(source,/revoked_at/);
  assert.match(source,/sendInvitationEmail/);
 });
-test("school result history endpoint requires school staff role and filters by tenant",()=>{
+test("school result history endpoint requires school staff role and filters by tenant",async()=>{
  const source=(await import("node:fs")).readFileSync(new URL("./render-qa-school-routes.mjs",import.meta.url),"utf8");
  assert.match(source,/requireSchoolRole\(pool,\["owner","admin","instructor"\]\)/);
  assert.match(source,/from k53_app\.learner_test_attempt_results r/);
