@@ -8,6 +8,11 @@ on:
         required: true
         type: boolean
         default: false
+      core_workflow_qa:
+        description: "Confirm the documented core workflow QA profile only (not full Supabase parity)"
+        required: true
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -35,6 +40,7 @@ jobs:
         env:
           RENDER_DATABASE_URL: ${{ secrets.RENDER_K53_QA_DATABASE_URL }}
           K53_MIGRATION_TARGET: render-qa
+          K53_RENDER_QA_CORE_WORKFLOW_CONFIRMED: ${{ inputs.core_workflow_qa && 'YES' || 'NO' }}
         run: |
           if [ "${{ inputs.apply }}" = "true" ]; then
             node scripts/render-k53-migrate.mjs --apply
@@ -45,7 +51,7 @@ jobs:
       - name: Report migration mode
         run: |
           if [ "${{ inputs.apply }}" = "true" ]; then
-            echo "Applied reviewed SQL bundle to Render QA only. Data migration and app cutover are NOT complete."
+            echo "Applied reviewed SQL bundle to isolated Render QA only. Full Supabase parity, data migration and app cutover are NOT complete."
           else
             echo "Dry-run complete. No database DDL was applied."
           fi
